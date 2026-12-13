@@ -379,7 +379,6 @@
     <string name="debt_auto_message_whatsapp">Auto WhatsApp</string>
     <string name="debt_auto_message_telegram">Auto Telegram</string>
     <string name="debt_auto_message_email">Auto Email</string>
-    <string name="debt_direct_sms">Direct SMS send</string>
     <string name="debt_notification_hour">Hour</string>
     <string name="debt_notification_exact">Exact</string>
     <string name="debt_notification_battery">Battery</string>

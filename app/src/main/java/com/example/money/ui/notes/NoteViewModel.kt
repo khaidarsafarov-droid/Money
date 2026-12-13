@@ -18,8 +18,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 private const val TEXT_SAVE_DELAY_MS = 500L
 private const val DELETE_UNDO_MS = 5_000L
@@ -33,6 +35,7 @@ private data class NoteTextDraft(
 @OptIn(FlowPreview::class)
 class NoteViewModel(
     private val noteRepository: NoteRepository,
+    private val saveScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) : ViewModel() {
 
     val notes: StateFlow<List<FinanceNote>> = noteRepository.observeNotes()
@@ -82,7 +85,14 @@ class NoteViewModel(
     override fun onCleared() {
         val pending = textDrafts.value
         if (pending.isEmpty()) return
-        runBlocking { flushDrafts(pending) }
+        saveScope.launch {
+            pending.forEach { (_, draft) ->
+                val nextTitle = draft.title.trim().ifBlank { draft.base.title }
+                if (nextTitle != draft.base.title || draft.body != draft.base.body) {
+                    noteRepository.updateNote(draft.base.copy(title = nextTitle, body = draft.body))
+                }
+            }
+        }
     }
 
     private fun stageDraft(note: FinanceNote, title: String, body: String) {
@@ -184,10 +194,11 @@ class NoteViewModel(
 
     class Factory(
         private val noteRepository: NoteRepository,
+        private val saveScope: CoroutineScope,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return NoteViewModel(noteRepository) as T
+            return NoteViewModel(noteRepository, saveScope) as T
         }
     }
 }

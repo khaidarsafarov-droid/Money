@@ -615,7 +615,6 @@
     <string name="debt_auto_message_whatsapp">Авто WhatsApp</string>
     <string name="debt_auto_message_telegram">Авто Telegram</string>
     <string name="debt_auto_message_email">Авто Email</string>
-    <string name="debt_direct_sms">Прямая отправка SMS</string>
     <string name="debt_notification_hour">Час</string>
     <string name="debt_notification_exact">Точные</string>
     <string name="debt_notification_battery">Батарея</string>

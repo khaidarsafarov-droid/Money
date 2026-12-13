@@ -7,9 +7,6 @@ import com.example.money.domain.model.GoalAction
 import com.example.money.domain.model.GoalKind
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.domain.repository.GoalRepository
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -127,19 +124,6 @@ class GoalViewModel(
 
     fun commitStagedDeletes() {
         goalRepository.stagedGoals().forEach { commitDelete(it) }
-    }
-
-    override fun onCleared() {
-        val pending = goalRepository.stagedGoals()
-        if (pending.isNotEmpty()) {
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                pending.forEach { goal ->
-                    goalRepository.deleteGoal(goal)
-                    goalRepository.unstageDelete(goal.id)
-                }
-            }
-        }
-        super.onCleared()
     }
 
     class Factory(

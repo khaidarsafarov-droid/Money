@@ -118,6 +118,7 @@ import com.example.money.ui.debtors.DebtorFilter
 import com.example.money.ui.debtors.dueStatus
 import com.example.money.ui.debtors.DebtorsViewModel
 import com.example.money.ui.goal.GoalViewModel
+import com.example.money.staged.StagedDeleteKind
 import com.example.money.ui.notes.NoteViewModel
 import com.example.money.settings.AppMode
 import com.example.money.settings.CurrencyRegion
@@ -182,7 +183,7 @@ fun HomeScreen(
         factory = DebtListViewModel.Factory(app.debtorRepository, app.preferencesStore),
     )
     val noteViewModel: NoteViewModel = viewModel(
-        factory = NoteViewModel.Factory(app.noteRepository),
+        factory = NoteViewModel.Factory(app.noteRepository, app.applicationScope),
     )
     val debtorsViewModel: DebtorsViewModel = viewModel(
         factory = DebtorsViewModel.Factory(
@@ -399,20 +400,40 @@ fun HomeScreen(
         undoJob.value = job
     }
     fun deleteDebtorWithUndo(debtor: Debtor) {
-        offerUndo(
-            message = debtorDeletedMessage,
-            start = { debtorsViewModel.stageDelete(debtor) },
-            commit = { debtorsViewModel.commitDelete(debtor) },
-            undo = { debtorsViewModel.unstageDelete(debtor.id) },
-        )
+        debtorsViewModel.stageDelete(debtor)
+        app.stagedDeleteCoordinator.stage(StagedDeleteKind.DEBT, debtor.id)
     }
     fun deleteGoalWithUndo(goal: SavingsGoal) {
-        offerUndo(
-            message = goalDeletedMessage,
-            start = { goalViewModel.stageDelete(goal) },
-            commit = { goalViewModel.commitDelete(goal) },
-            undo = { goalViewModel.unstageDelete(goal.id) },
-        )
+        goalViewModel.stageDelete(goal)
+        app.stagedDeleteCoordinator.stage(StagedDeleteKind.GOAL, goal.id)
+    }
+    val pendingDeletes by app.stagedDeleteCoordinator.records.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingDeletes) {
+        val record = pendingDeletes.maxByOrNull { it.stagedUntilUtc } ?: return@LaunchedEffect
+        val message = when (record.kind) {
+            StagedDeleteKind.DEBT -> debtorDeletedMessage
+            StagedDeleteKind.GOAL -> goalDeletedMessage
+        }
+        val remaining = (record.stagedUntilUtc - System.currentTimeMillis()).coerceAtLeast(1L)
+        val result = withTimeoutOrNull(remaining) {
+            snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = undoDeleteLabel,
+                duration = SnackbarDuration.Indefinite,
+            )
+        }
+        when (result) {
+            SnackbarResult.ActionPerformed -> {
+                vibrate(context, HapticStrength.MEDIUM)
+                app.stagedDeleteCoordinator.undoNow(record.kind, record.id)
+                when (record.kind) {
+                    StagedDeleteKind.DEBT -> debtorsViewModel.unstageDelete(record.id)
+                    StagedDeleteKind.GOAL -> goalViewModel.unstageDelete(record.id)
+                }
+            }
+            SnackbarResult.Dismissed -> app.stagedDeleteCoordinator.commitNow(record.kind, record.id)
+            null -> Unit
+        }
     }
     fun markDebtPaidWithUndo(debtor: Debtor) {
         scope.launch {
@@ -524,19 +545,6 @@ fun HomeScreen(
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 hasCalendarPermissions = app.debtCalendarSyncService.hasPermissions()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP &&
-                (debtorsViewModel.hasStagedDeletes() || goalViewModel.hasStagedDeletes())
-            ) {
-                undoJob.value?.cancel()
-                debtorsViewModel.commitStagedDeletes()
-                goalViewModel.commitStagedDeletes()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
