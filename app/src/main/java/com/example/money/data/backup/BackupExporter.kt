@@ -76,6 +76,8 @@ class BackupExporter(
                         deadlineEpochMillis = goal.deadlineMillis,
                         kind = goal.kind,
                         mode = goal.mode,
+                        logicalClock = goal.logicalClock,
+                        originDeviceId = goal.originDeviceId,
                     )
                 },
                 goalActions = goalActions.map { action ->
@@ -140,6 +142,8 @@ class BackupExporter(
                         email = debtor.email,
                         mode = debtor.mode,
                         clientSyncId = debtor.clientId?.let { clientSyncIds[it] },
+                        logicalClock = debtor.logicalClock,
+                        originDeviceId = debtor.originDeviceId,
                     )
                 },
                 debtAdvances = debtAdvances.map { advance ->

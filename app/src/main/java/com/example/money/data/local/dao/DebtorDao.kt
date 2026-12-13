@@ -16,15 +16,15 @@ import kotlinx.coroutines.flow.Flow
 interface DebtorDao {
 
     @Transaction
-    @Query("SELECT * FROM debtor WHERE mode = :mode ORDER BY date_due ASC")
+    @Query("SELECT * FROM debtor WHERE mode = :mode AND is_deleted = 0 AND is_staged_delete = 0 ORDER BY date_due ASC")
     fun getAllDebtorsWithPayments(mode: String): Flow<List<DebtorWithPayments>>
 
     @Transaction
-    @Query("SELECT * FROM debtor WHERE mode = :mode AND status != 'COMPLETED' ORDER BY date_due ASC")
+    @Query("SELECT * FROM debtor WHERE mode = :mode AND status != 'COMPLETED' AND is_deleted = 0 AND is_staged_delete = 0 ORDER BY date_due ASC")
     fun getActiveDebtorsWithPayments(mode: String): Flow<List<DebtorWithPayments>>
 
     @Transaction
-    @Query("SELECT * FROM debtor WHERE mode = :mode AND contact_lookup_key = :lookupKey ORDER BY date_given DESC")
+    @Query("SELECT * FROM debtor WHERE mode = :mode AND contact_lookup_key = :lookupKey AND is_deleted = 0 AND is_staged_delete = 0 ORDER BY date_given DESC")
     fun getDebtorsByContactLookupKey(mode: String, lookupKey: String): Flow<List<DebtorWithPayments>>
 
     @Query("SELECT * FROM debtor WHERE id = :id")
@@ -41,6 +41,8 @@ interface DebtorDao {
         """
         SELECT * FROM debtor
         WHERE mode = :mode
+        AND is_deleted = 0
+        AND is_staged_delete = 0
         AND debt_type = :debtType
         AND (
             :filter = 'ALL'
@@ -91,6 +93,38 @@ interface DebtorDao {
 
     @Query("DELETE FROM debtor")
     suspend fun clearAll()
+
+    @Query(
+        """
+        UPDATE debtor
+        SET is_staged_delete = 1, staged_until_utc = :untilUtc, updated_at_utc = :now
+        WHERE id = :id AND is_deleted = 0
+        """,
+    )
+    suspend fun markStaged(id: Long, untilUtc: Long, now: Long)
+
+    @Query(
+        """
+        UPDATE debtor
+        SET is_staged_delete = 0, staged_until_utc = NULL
+        WHERE id = :id
+        """,
+    )
+    suspend fun clearStaged(id: Long)
+
+    @Query(
+        """
+        UPDATE debtor
+        SET is_deleted = 1,
+            deleted_at_utc = :now,
+            is_staged_delete = 0,
+            staged_until_utc = NULL,
+            logical_clock = logical_clock + 1,
+            updated_at_utc = :now
+        WHERE id = :id
+        """,
+    )
+    suspend fun softDelete(id: Long, now: Long)
 }
 
 @Dao

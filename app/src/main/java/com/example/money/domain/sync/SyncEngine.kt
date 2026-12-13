@@ -3,7 +3,9 @@ package com.example.money.domain.sync
 /**
  * Last-write-wins merge for offline P2P sync.
  * Every record is keyed by its sync UUID (`sync_id`), never by the local Room row id.
- * Tie-breaker: newer [syncUpdatedAt] wins; equal timestamps prefer the remote side.
+ * When both sides carry a logical clock, the higher clock wins even if its wall
+ * time is older. Equal clocks use [LwwRecord.originDeviceId] (greater id wins).
+ * Records that never received a clock still use [syncUpdatedAt], then remote.
  */
 object SyncEngine {
 
@@ -90,6 +92,14 @@ object SyncEngine {
     }
 
     fun <T> pickLww(local: T, remote: T): T where T : LwwRecord {
+        if (local.logicalClock > 0L && remote.logicalClock > 0L) {
+            if (remote.logicalClock != local.logicalClock) {
+                return if (remote.logicalClock > local.logicalClock) remote else local
+            }
+            if (remote.originDeviceId != local.originDeviceId) {
+                return if (remote.originDeviceId > local.originDeviceId) remote else local
+            }
+        }
         return when {
             remote.syncUpdatedAt > local.syncUpdatedAt -> remote
             local.syncUpdatedAt > remote.syncUpdatedAt -> local

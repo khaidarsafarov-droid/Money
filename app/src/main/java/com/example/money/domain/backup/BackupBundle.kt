@@ -14,6 +14,8 @@ data class BackupGoal(
     val deadlineEpochMillis: Long?,
     val kind: String = "MONEY",
     val mode: String = "PERSONAL",
+    val logicalClock: Long = 0L,
+    val originDeviceId: String = "",
 )
 
 data class BackupGoalAction(
@@ -66,6 +68,8 @@ data class BackupDebtor(
     val email: String,
     val mode: String = "PERSONAL",
     val clientSyncId: String? = null,
+    val logicalClock: Long = 0L,
+    val originDeviceId: String = "",
 )
 
 data class BackupClient(

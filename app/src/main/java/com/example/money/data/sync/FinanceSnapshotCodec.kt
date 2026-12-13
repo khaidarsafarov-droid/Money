@@ -106,6 +106,8 @@ object FinanceSnapshotCodec {
             put("syncUpdatedAt", entity.updatedAt)
             put("deleted", deleted)
             put("mode", entity.mode)
+            put("logicalClock", entity.logicalClock)
+            put("originDeviceId", entity.originDeviceId)
         }.toString()
 
     fun encodeDebt(entity: DebtorEntity, syncUpdatedAt: Long, deleted: Boolean = false): String =
@@ -124,6 +126,8 @@ object FinanceSnapshotCodec {
             put("syncUpdatedAt", syncUpdatedAt)
             put("deleted", deleted)
             put("mode", entity.mode)
+            put("logicalClock", entity.logicalClock)
+            put("originDeviceId", entity.originDeviceId)
         }.toString()
 
     fun encodeDebtPayment(
@@ -277,6 +281,8 @@ object FinanceSnapshotCodec {
             goalKind = entity.kind,
             syncUpdatedAt = entity.updatedAt,
             mode = entity.mode,
+            logicalClock = entity.logicalClock,
+            originDeviceId = entity.originDeviceId,
         )
 
     fun toSnapshotDebt(
@@ -299,6 +305,8 @@ object FinanceSnapshotCodec {
             syncUpdatedAt = syncUpdatedAt,
             mode = entity.mode,
             clientSyncId = clientSyncId,
+            logicalClock = entity.logicalClock,
+            originDeviceId = entity.originDeviceId,
         )
 
     fun toSnapshotDebtAdvance(entity: DebtAdvanceEntity, debtorSyncId: String): SnapshotDebtAdvance =
@@ -614,6 +622,8 @@ object FinanceSnapshotCodec {
                         syncUpdatedAt = item.getLong("syncUpdatedAt"),
                         deleted = item.optBoolean("deleted", false),
                         mode = item.optMode(),
+                        logicalClock = item.optLong("logicalClock", 0L),
+                        originDeviceId = item.optString("originDeviceId", ""),
                     ),
                 )
             }
@@ -640,6 +650,8 @@ object FinanceSnapshotCodec {
                         deleted = item.optBoolean("deleted", false),
                         mode = item.optMode(),
                         clientSyncId = item.optString("clientSyncId").takeIf { item.has("clientSyncId") && it.isNotBlank() },
+                        logicalClock = item.optLong("logicalClock", 0L),
+                        originDeviceId = item.optString("originDeviceId", ""),
                     ),
                 )
             }

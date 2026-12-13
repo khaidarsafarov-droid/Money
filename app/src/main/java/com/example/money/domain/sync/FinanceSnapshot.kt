@@ -4,6 +4,8 @@ package com.example.money.domain.sync
 interface LwwRecord {
     val syncUpdatedAt: Long
     val deleted: Boolean
+    val logicalClock: Long get() = 0L
+    val originDeviceId: String get() = ""
 }
 
 data class SnapshotGoal(
@@ -16,6 +18,8 @@ data class SnapshotGoal(
     override val syncUpdatedAt: Long,
     override val deleted: Boolean = false,
     val mode: String = "PERSONAL",
+    override val logicalClock: Long = 0L,
+    override val originDeviceId: String = "",
 ) : LwwRecord
 
 data class SnapshotDebt(
@@ -34,6 +38,8 @@ data class SnapshotDebt(
     override val deleted: Boolean = false,
     val mode: String = "PERSONAL",
     val clientSyncId: String? = null,
+    override val logicalClock: Long = 0L,
+    override val originDeviceId: String = "",
 ) : LwwRecord
 
 data class SnapshotDebtAdvance(

@@ -26,6 +26,8 @@ import com.example.money.settings.AppMode
         Index(value = ["debt_type"]),
         Index(value = ["mode"]),
         Index(value = ["client_id"]),
+        Index(value = ["is_deleted", "is_staged_delete", "currency_code"]),
+        Index(value = ["is_deleted", "deleted_at_utc"]),
     ],
 )
 data class DebtorEntity(
@@ -69,4 +71,21 @@ data class DebtorEntity(
     val mode: String = AppMode.PERSONAL.name,
     @ColumnInfo(name = "client_id")
     val clientId: Long? = null,
+    /** ISO currency for this debt. Kept in step with [currency]. */
+    @ColumnInfo(name = "currency_code", defaultValue = "'USD'")
+    val currencyCode: String = "USD",
+    @ColumnInfo(name = "is_deleted", defaultValue = "0")
+    val isDeleted: Boolean = false,
+    @ColumnInfo(name = "deleted_at_utc")
+    val deletedAtUtc: Long? = null,
+    @ColumnInfo(name = "is_staged_delete", defaultValue = "0")
+    val isStagedDelete: Boolean = false,
+    @ColumnInfo(name = "staged_until_utc")
+    val stagedUntilUtc: Long? = null,
+    @ColumnInfo(name = "logical_clock", defaultValue = "1")
+    val logicalClock: Long = 1,
+    @ColumnInfo(name = "updated_at_utc", defaultValue = "0")
+    val updatedAtUtc: Long = 0,
+    @ColumnInfo(name = "origin_device_id", defaultValue = "''")
+    val originDeviceId: String = "",
 )

@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface SavingsGoalDao {
 
-    @Query("SELECT * FROM savings_goal WHERE mode = :mode ORDER BY updated_at DESC")
+    @Query("SELECT * FROM savings_goal WHERE mode = :mode AND is_deleted = 0 AND is_staged_delete = 0 ORDER BY updated_at DESC")
     fun observeAllGoals(mode: String): Flow<List<SavingsGoalEntity>>
 
     @Query("SELECT * FROM savings_goal WHERE id = :id LIMIT 1")
@@ -38,4 +38,36 @@ interface SavingsGoalDao {
 
     @Query("DELETE FROM savings_goal")
     suspend fun clearAll()
+
+    @Query(
+        """
+        UPDATE savings_goal
+        SET is_staged_delete = 1, staged_until_utc = :untilUtc, updated_at_utc = :now
+        WHERE id = :id AND is_deleted = 0
+        """,
+    )
+    suspend fun markStaged(id: Long, untilUtc: Long, now: Long)
+
+    @Query(
+        """
+        UPDATE savings_goal
+        SET is_staged_delete = 0, staged_until_utc = NULL
+        WHERE id = :id
+        """,
+    )
+    suspend fun clearStaged(id: Long)
+
+    @Query(
+        """
+        UPDATE savings_goal
+        SET is_deleted = 1,
+            deleted_at_utc = :now,
+            is_staged_delete = 0,
+            staged_until_utc = NULL,
+            logical_clock = logical_clock + 1,
+            updated_at_utc = :now
+        WHERE id = :id
+        """,
+    )
+    suspend fun softDelete(id: Long, now: Long)
 }
