@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.AutoMode
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Lock
@@ -61,6 +62,7 @@ internal fun MorePage(
     onOpenAppLanguage: () -> Unit,
     onOpenSyncSettings: () -> Unit,
     onOpenPrivacySettings: () -> Unit,
+    onOpenTrash: () -> Unit = {},
     onOpenDebtNotificationSettings: () -> Unit,
     onOpenCalendarSettings: () -> Unit,
     onAfterClick: () -> Unit = {},
@@ -130,6 +132,14 @@ internal fun MorePage(
                 icon = Icons.Outlined.Sync,
                 onClick = {
                     onOpenSyncSettings()
+                    onAfterClick()
+                },
+            )
+            SettingsDrawerItem(
+                label = stringResource(R.string.trash_title),
+                icon = Icons.Outlined.Delete,
+                onClick = {
+                    onOpenTrash()
                     onAfterClick()
                 },
             )

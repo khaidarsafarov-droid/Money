@@ -85,6 +85,7 @@ class MoneyApplication : Application() {
     val personalDebtMessageScheduler: PersonalDebtMessageScheduler
         get() = container.personalDebtMessageScheduler
     val stagedDeleteCoordinator get() = container.stagedDeleteCoordinator
+    val trashStore get() = container.trashStore
 
     fun googleDriveBackupStorageProvider(accessToken: String): BackupStorageProvider =
         container.googleDriveBackupStorageProvider(accessToken)
@@ -134,6 +135,7 @@ class MoneyApplication : Application() {
         }
         applicationScope.launch {
             try {
+                trashStore.purgeExpired()
                 stagedDeleteCoordinator.recover()
             } catch (exception: CancellationException) {
                 throw exception

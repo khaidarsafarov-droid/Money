@@ -128,6 +128,7 @@ fun TabletHomeLayout(
     onOpenGoalHub: () -> Unit = {},
     onOpenAppLanguage: () -> Unit = {},
     onOpenPrivacySettings: () -> Unit = {},
+    onOpenTrash: () -> Unit = {},
     onOpenAutopilotSettings: () -> Unit = {},
     onOpenCalendarSettings: () -> Unit = {},
     onOpenDebtNotificationSettings: () -> Unit = {},
@@ -312,6 +313,13 @@ fun TabletHomeLayout(
                         onClick = {
                             showSettingsMenu = false
                             onOpenSyncSettings()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.trash_title)) },
+                        onClick = {
+                            showSettingsMenu = false
+                            onOpenTrash()
                         },
                     )
                     DropdownMenuItem(

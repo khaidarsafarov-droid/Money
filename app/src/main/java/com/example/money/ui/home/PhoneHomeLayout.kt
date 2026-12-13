@@ -183,6 +183,7 @@ internal fun PhoneHomeLayout(
     onOpenVoiceSettings: () -> Unit,
     onOpenAppLanguage: () -> Unit,
     onOpenPrivacySettings: () -> Unit,
+    onOpenTrash: () -> Unit = {},
     onOpenAutopilotSettings: () -> Unit,
     onOpenCalendarSettings: () -> Unit,
     onOpenDebtNotificationSettings: () -> Unit,
@@ -306,6 +307,7 @@ internal fun PhoneHomeLayout(
                     onOpenAppLanguage = onOpenAppLanguage,
                     onOpenSyncSettings = onOpenSyncSettings,
                     onOpenPrivacySettings = onOpenPrivacySettings,
+                    onOpenTrash = onOpenTrash,
                     onOpenDebtNotificationSettings = onOpenDebtNotificationSettings,
                     onOpenCalendarSettings = onOpenCalendarSettings,
                     modifier = Modifier

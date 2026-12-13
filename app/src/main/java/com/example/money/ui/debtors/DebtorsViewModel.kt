@@ -475,6 +475,20 @@ class DebtorsViewModel(
         return saved
     }
 
+    suspend fun settleExactSync(debtorId: Long): Boolean {
+        val debtor = debtorRepository.getDebtorById(debtorId) ?: return false
+        val remaining = debtor.remainingAmountCents
+        if (remaining <= 0L) return false
+        return processPaymentSync(debtorId, remaining, false)
+    }
+
+    suspend fun openCounterDebtSync(debtorId: Long, extraCents: Long): Boolean {
+        val createdId = debtorRepository.openCounterDebt(debtorId, extraCents) ?: return false
+        debtReminderScheduler.cancel(debtorId)
+        debtorRepository.getDebtorById(createdId)?.let { scheduleDebtReminders(it) }
+        return true
+    }
+
     suspend fun processPaymentSync(
         debtorId: Long,
         amountCents: Long,

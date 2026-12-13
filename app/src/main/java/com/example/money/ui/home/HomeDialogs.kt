@@ -98,6 +98,9 @@ internal fun HomeDialogs(
     var remindDebtor by remindDebtorState
     var showDebtPaymentDialog by showDebtPaymentDialogState
     var debtPaymentPrefillCents by debtPaymentPrefillCentsState
+    var overpayment by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf<Pair<Debtor, Long>?>(null)
+    }
     var showIncomeIdeas by showIncomeIdeasState
     var showTransferDialog by showTransferDialogState
     var showGoalTransferDialog by showGoalTransferDialogState
@@ -217,6 +220,30 @@ internal fun HomeDialogs(
             onDismiss = { remindDebtor = null },
         )
     }
+    overpayment?.let { (debtor, extra) ->
+        val extraLabel = com.example.money.ui.util.Formatters.currencyFromCents(extra, debtor.currency)
+        val remainingLabel = com.example.money.ui.util.Formatters.currencyFromCents(
+            debtor.remainingAmountCents,
+            debtor.currency,
+        )
+        com.example.money.ui.debtors.OverpaymentSheet(
+            extraLabel = extraLabel,
+            remainingLabel = remainingLabel,
+            onSettle = {
+                scope.launch {
+                    debtorsViewModel.settleExactSync(debtor.id)
+                    overpayment = null
+                }
+            },
+            onCounterDebt = {
+                scope.launch {
+                    debtorsViewModel.openCounterDebtSync(debtor.id, extra)
+                    overpayment = null
+                }
+            },
+            onDismiss = { overpayment = null },
+        )
+    }
     showDebtPaymentDialog?.let { debtor ->
         DebtPaymentDialog(
             debtor = debtor,
@@ -224,6 +251,11 @@ internal fun HomeDialogs(
             initialAmountCents = debtPaymentPrefillCents,
             hideAmounts = privacySettings.hideAmounts,
             onDismiss = {
+                showDebtPaymentDialog = null
+                debtPaymentPrefillCents = 0L
+            },
+            onOverpayment = { entered ->
+                overpayment = debtor to (entered - debtor.remainingAmountCents)
                 showDebtPaymentDialog = null
                 debtPaymentPrefillCents = 0L
             },

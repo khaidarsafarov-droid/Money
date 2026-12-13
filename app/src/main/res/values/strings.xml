@@ -330,6 +330,15 @@
 
     <!-- Privacy (Phase 2) -->
     <string name="privacy_settings_title">Приватность</string>
+    <string name="trash_title">Корзина</string>
+    <string name="trash_subtitle">Хранится 30 дней</string>
+    <string name="trash_empty">Корзина пуста</string>
+    <string name="trash_restore">Восстановить</string>
+    <string name="trash_purge">Удалить навсегда</string>
+    <string name="overpay_title">Переплата +%1$s</string>
+    <string name="overpay_remaining">Остаток: %1$s</string>
+    <string name="overpay_settle">Закрыть долг</string>
+    <string name="overpay_counter">Встречный долг %1$s</string>
     <string name="privacy_hide_amounts">Скрывать суммы в приложении</string>
     <string name="privacy_hide_widget">Скрывать суммы в виджете</string>
     <string name="msg_payment_neutral">Операция сохранена</string>

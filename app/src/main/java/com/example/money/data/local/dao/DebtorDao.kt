@@ -20,7 +20,7 @@ interface DebtorDao {
     fun getAllDebtorsWithPayments(mode: String): Flow<List<DebtorWithPayments>>
 
     @Transaction
-    @Query("SELECT * FROM debtor WHERE mode = :mode AND status != 'COMPLETED' AND is_deleted = 0 AND is_staged_delete = 0 ORDER BY date_due ASC")
+    @Query("SELECT * FROM debtor WHERE mode = :mode AND status NOT IN ('COMPLETED', 'SETTLED', 'ARCHIVED') AND is_deleted = 0 AND is_staged_delete = 0 ORDER BY date_due ASC")
     fun getActiveDebtorsWithPayments(mode: String): Flow<List<DebtorWithPayments>>
 
     @Transaction
@@ -46,10 +46,10 @@ interface DebtorDao {
         AND debt_type = :debtType
         AND (
             :filter = 'ALL'
-            OR (:filter = 'ACTIVE' AND status != 'COMPLETED')
-            OR (:filter = 'PAID' AND status = 'COMPLETED')
-            OR (:filter = 'OVERDUE' AND status != 'COMPLETED' AND date_due > 0 AND date_due < :overdueBefore)
-            OR (:filter = 'DUE_SOON' AND status != 'COMPLETED' AND date_due >= :overdueBefore AND date_due < :soonBefore)
+            OR (:filter = 'ACTIVE' AND status NOT IN ('COMPLETED', 'SETTLED', 'ARCHIVED'))
+            OR (:filter = 'PAID' AND status IN ('COMPLETED', 'SETTLED'))
+            OR (:filter = 'OVERDUE' AND status NOT IN ('COMPLETED', 'SETTLED', 'ARCHIVED') AND date_due > 0 AND date_due < :overdueBefore)
+            OR (:filter = 'DUE_SOON' AND status NOT IN ('COMPLETED', 'SETTLED', 'ARCHIVED') AND date_due >= :overdueBefore AND date_due < :soonBefore)
         )
         AND (
             :searchPattern = '%'
@@ -125,6 +125,36 @@ interface DebtorDao {
         """,
     )
     suspend fun softDelete(id: Long, now: Long)
+
+    @Query(
+        """
+        SELECT * FROM debtor
+        WHERE is_deleted = 1
+        ORDER BY deleted_at_utc DESC
+        """,
+    )
+    suspend fun getDeleted(): List<DebtorEntity>
+
+    @Query(
+        """
+        UPDATE debtor
+        SET is_deleted = 0,
+            deleted_at_utc = NULL,
+            status = 'ACTIVE',
+            logical_clock = logical_clock + 1,
+            updated_at_utc = :now
+        WHERE id = :id
+        """,
+    )
+    suspend fun restore(id: Long, now: Long)
+
+    @Query(
+        """
+        SELECT * FROM debtor
+        WHERE is_deleted = 1 AND deleted_at_utc IS NOT NULL AND deleted_at_utc < :cutoff
+        """,
+    )
+    suspend fun expired(cutoff: Long): List<DebtorEntity>
 }
 
 @Dao
