@@ -20,13 +20,14 @@ class FinanceSnapshotRepositoryImpl(
         val deviceId = deviceIdProvider.getDeviceId()
         val tombstones = database.syncTombstoneDao().getAll()
         val liveGoals = database.savingsGoalDao().getAllGoalsOnce()
+            .filter { !it.isDeleted }
             .map(FinanceSnapshotCodec::toSnapshotGoal)
         val goals = SyncEngine.mergeRecords(
             liveGoals,
             decodeTombstones(tombstones, SyncEntityType.GOAL, FinanceSnapshotCodec::decodeGoal),
         ) { it.id }
         val clientsById = database.clientDao().getAllOnce().associateBy { it.id }
-        val debtors = database.debtorDao().getAllDebtorsOnce()
+        val debtors = database.debtorDao().getAllDebtorsOnce().filter { !it.isDeleted }
         val payments = database.debtPaymentDao().getAllPaymentsOnce()
         val advances = database.debtAdvanceDao().getAllOnce()
         val debtorSyncIds = debtors.associate { it.id to it.syncId }

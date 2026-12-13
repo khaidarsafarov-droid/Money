@@ -258,11 +258,69 @@ class SyncEngineTest {
             deleted = deleted,
         )
 
+    @Test
+    fun merge_higherLogicalClockWinsEvenWhenWallClockIsOlder() {
+        val local = snapshot(
+            debts = listOf(
+                debt(
+                    id = "debt-1",
+                    name = "Local",
+                    syncUpdatedAt = 100L,
+                    logicalClock = 5L,
+                    originDeviceId = "device-a",
+                ),
+            ),
+        )
+        val remote = snapshot(
+            deviceId = deviceB,
+            debts = listOf(
+                debt(
+                    id = "debt-1",
+                    name = "Remote",
+                    syncUpdatedAt = 9_000L,
+                    logicalClock = 2L,
+                    originDeviceId = "device-b",
+                ),
+            ),
+        )
+
+        assertEquals("Local", SyncEngine.merge(local, remote).debts.single().name)
+    }
+
+    @Test
+    fun merge_equalLogicalClockUsesOriginDeviceId() {
+        val local = snapshot(
+            debts = listOf(
+                debt(id = "debt-1", name = "A", syncUpdatedAt = 500L, logicalClock = 4L, originDeviceId = "device-a"),
+            ),
+        )
+        val remote = snapshot(
+            deviceId = deviceB,
+            debts = listOf(
+                debt(id = "debt-1", name = "B", syncUpdatedAt = 100L, logicalClock = 4L, originDeviceId = "device-b"),
+            ),
+        )
+
+        assertEquals("B", SyncEngine.merge(local, remote).debts.single().name)
+        assertTrue(
+            LogicalClock.keepLocal(
+                localClock = 4L,
+                localOrigin = "device-b",
+                localUpdatedAt = 100L,
+                remoteClock = 4L,
+                remoteOrigin = "device-a",
+                remoteUpdatedAt = 9_000L,
+            ),
+        )
+    }
+
     private fun debt(
         id: String,
         name: String,
         syncUpdatedAt: Long,
         deleted: Boolean = false,
+        logicalClock: Long = 0L,
+        originDeviceId: String = "",
     ): SnapshotDebt =
         SnapshotDebt(
             id = id,
@@ -275,6 +333,8 @@ class SyncEngineTest {
             dateDue = null,
             syncUpdatedAt = syncUpdatedAt,
             deleted = deleted,
+            logicalClock = logicalClock,
+            originDeviceId = originDeviceId,
         )
 
     private fun transaction(

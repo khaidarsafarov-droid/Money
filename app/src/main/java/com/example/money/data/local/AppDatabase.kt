@@ -14,6 +14,7 @@ import com.example.money.data.local.dao.FinanceNoteDao
 import com.example.money.data.local.dao.GoalActionDao
 import com.example.money.data.local.dao.DebtorDao
 import com.example.money.data.local.dao.DebtPaymentDao
+import com.example.money.data.local.dao.LedgerDao
 import com.example.money.data.local.dao.LuckDiaryDao
 import com.example.money.data.local.dao.ExpenseDao
 import com.example.money.data.local.dao.SavingsGoalDao
@@ -22,9 +23,11 @@ import com.example.money.data.local.dao.SyncTombstoneDao
 import com.example.money.data.local.dao.TransferDao
 import com.example.money.data.local.entity.ClientEntity
 import com.example.money.data.local.entity.DebtAdvanceEntity
+import com.example.money.data.local.entity.DebtLedgerEntryEntity
 import com.example.money.data.local.entity.FinanceNoteEntity
 import com.example.money.data.local.entity.FinanceNoteLineEntity
 import com.example.money.data.local.entity.GoalActionEntity
+import com.example.money.data.local.entity.GoalLedgerEntryEntity
 import com.example.money.data.local.entity.DebtorEntity
 import com.example.money.data.local.entity.DebtPaymentEntity
 import com.example.money.data.local.entity.LuckDiaryEntryEntity
@@ -32,6 +35,7 @@ import com.example.money.data.local.entity.ExpenseEntity
 import com.example.money.data.local.entity.SavingsGoalEntity
 import com.example.money.data.local.entity.SyncQueueEntity
 import com.example.money.data.local.entity.SyncTombstoneEntity
+import com.example.money.data.local.entity.SyncTombstoneRecordEntity
 import com.example.money.data.local.entity.TransferEntity
 import com.example.money.data.local.migration.MIGRATION_1_2
 import com.example.money.data.local.migration.MIGRATION_2_3
@@ -63,6 +67,7 @@ import com.example.money.data.local.migration.MIGRATION_27_28
 import com.example.money.data.local.migration.MIGRATION_28_29
 import com.example.money.data.local.migration.MIGRATION_29_30
 import com.example.money.data.local.migration.MIGRATION_30_31
+import com.example.money.data.local.migration.MIGRATION_31_32
 
 @Database(
     entities = [
@@ -79,8 +84,11 @@ import com.example.money.data.local.migration.MIGRATION_30_31
         LuckDiaryEntryEntity::class,
         FinanceNoteEntity::class,
         FinanceNoteLineEntity::class,
+        DebtLedgerEntryEntity::class,
+        GoalLedgerEntryEntity::class,
+        SyncTombstoneRecordEntity::class,
     ],
-    version = 31,
+    version = 32,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -98,6 +106,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun goalActionDao(): GoalActionDao
     abstract fun syncQueueDao(): SyncQueueDao
     abstract fun syncTombstoneDao(): SyncTombstoneDao
+    abstract fun ledgerDao(): LedgerDao
 
     companion object {
         private const val DATABASE_NAME = "money.db"
@@ -140,6 +149,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_28_29,
                     MIGRATION_29_30,
                     MIGRATION_30_31,
+                    MIGRATION_31_32,
                 ).build().also { instance = it }
             }
         }

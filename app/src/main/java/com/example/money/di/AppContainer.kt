@@ -342,14 +342,18 @@ class AppContainer(
             debtorRepository = debtorRepository,
             goalRepository = goalRepository,
             savingsGoalDao = database.savingsGoalDao(),
+            ledgerDao = database.ledgerDao(),
             debtCalendarSyncService = debtCalendarSyncService,
             debtReminderScheduler = debtReminderScheduler,
+            debtorDao = database.debtorDao(),
         )
         StagedDeleteCoordinator(
             scope = applicationScope,
             tracker = DataStoreStagedDeleteTracker(application),
             finalizer = actions::finalize,
             onRestored = actions::restoreHidden,
+            onStaged = actions::onStaged,
+            onUndone = actions::onUndone,
         )
     }
 }

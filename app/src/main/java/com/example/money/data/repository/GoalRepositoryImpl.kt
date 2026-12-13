@@ -103,9 +103,12 @@ class GoalRepositoryImpl(
                 targetAmountCents = goal.targetAmountCents,
                 currentAmountCents = existing.currentAmountCents,
                 currency = goal.currency,
+                currencyCode = goal.currency.ifBlank { existing.currencyCode },
                 deadlineMillis = goal.deadlineMillis,
                 updatedAt = now,
                 kind = goal.kind.name,
+                logicalClock = existing.logicalClock + 1,
+                updatedAtUtc = now,
             )
             savingsGoalDao.update(entity)
             syncQueueRecorder.recordGoal(entity)
@@ -143,6 +146,7 @@ class GoalRepositoryImpl(
                 expenses.forEach { expenseDao.delete(it) }
                 actions.forEach { goalActionDao.deleteById(it.id) }
                 val marked = existing.copy(updatedAt = now)
+                database.ledgerDao().deleteGoalEntries(existing.id)
                 savingsGoalDao.delete(existing)
                 transfers.forEach { syncQueueRecorder.recordTransfer(it, deleted = true) }
                 expenses.forEach { syncQueueRecorder.recordExpense(it, deleted = true) }

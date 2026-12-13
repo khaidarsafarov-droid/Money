@@ -79,6 +79,7 @@ fun Debtor.toEntity(): DebtorEntity = DebtorEntity(
     email = email,
     mode = mode.name,
     clientId = clientId,
+    currencyCode = currency.ifBlank { "USD" },
 )
 
 fun DebtAdvanceEntity.toDomain(): DebtAdvance = DebtAdvance(
@@ -191,6 +192,7 @@ fun SavingsGoal.toEntity(): SavingsGoalEntity = SavingsGoalEntity(
     deadlineMillis = deadlineMillis,
     kind = kind.name,
     mode = mode.name,
+    currencyCode = currency.ifBlank { "USD" },
 )
 
 fun GoalActionEntity.toDomain(): GoalAction = GoalAction(

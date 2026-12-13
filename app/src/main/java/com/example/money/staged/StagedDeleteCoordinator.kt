@@ -76,6 +76,8 @@ class StagedDeleteCoordinator(
     private val windowMillis: Long = WINDOW_MILLIS,
     private val finalizer: suspend (StagedDeleteRecord) -> Unit,
     private val onRestored: suspend (StagedDeleteRecord) -> Unit = {},
+    private val onStaged: suspend (StagedDeleteRecord) -> Unit = {},
+    private val onUndone: suspend (StagedDeleteRecord) -> Unit = {},
 ) {
     private val mutex = Mutex()
     private val pending = LinkedHashMap<StagedDeleteKey, StagedDeleteRecord>()
@@ -103,14 +105,19 @@ class StagedDeleteCoordinator(
             scheduleLocked(record)
             persistLocked()
         }
+        onStaged(record)
     }
 
-    suspend fun undoNow(kind: StagedDeleteKind, id: Long): Boolean = mutex.withLock {
-        val key = StagedDeleteKey(kind, id)
-        if (pending.remove(key) == null) return@withLock false
-        jobs.remove(key)?.cancel()
-        persistLocked()
-        true
+    suspend fun undoNow(kind: StagedDeleteKind, id: Long): Boolean {
+        val removed = mutex.withLock {
+            val key = StagedDeleteKey(kind, id)
+            val record = pending.remove(key) ?: return@withLock null
+            jobs.remove(key)?.cancel()
+            persistLocked()
+            record
+        } ?: return false
+        onUndone(removed)
+        return true
     }
 
     suspend fun commitNow(kind: StagedDeleteKind, id: Long) {

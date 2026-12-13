@@ -126,6 +126,14 @@ class DebtorRepositoryImpl(
                 val entity = stamped.toEntity()
                 newId = debtorDao.insert(entity)
                 val stored = debtorDao.getDebtorById(newId) ?: return@withTransaction
+                appendDebtLedger(
+                    debtId = newId,
+                    op = "INITIAL",
+                    delta = stored.targetAmountCents,
+                    currency = stored.currencyCode,
+                    at = stored.dateGiven,
+                    clock = stored.logicalClock,
+                )
                 database.debtAdvanceDao().insert(
                     DebtAdvanceEntity(
                         syncId = DebtAdvanceIds.opening(stored.syncId),
@@ -161,6 +169,14 @@ class DebtorRepositoryImpl(
                 val updated = debtor.toEntity().copy(
                     syncId = existing.syncId,
                     status = resolvedStatus.name,
+                    currencyCode = debtor.currency.ifBlank { existing.currencyCode },
+                    isDeleted = existing.isDeleted,
+                    deletedAtUtc = existing.deletedAtUtc,
+                    isStagedDelete = existing.isStagedDelete,
+                    stagedUntilUtc = existing.stagedUntilUtc,
+                    logicalClock = existing.logicalClock + 1,
+                    updatedAtUtc = syncAt,
+                    originDeviceId = existing.originDeviceId,
                 )
                 debtorDao.update(updated)
                 alignAdvances(updated, syncAt)
@@ -210,8 +226,18 @@ class DebtorRepositoryImpl(
             val updated = debtor.copy(
                 targetAmountCents = newTarget,
                 status = MoneyMath.resolveDebtStatus(newTarget, debtor.currentAmountCents).name,
+                logicalClock = debtor.logicalClock + 1,
+                updatedAtUtc = recordedAt,
             )
             debtorDao.update(updated)
+            appendDebtLedger(
+                debtId = debtId,
+                op = "ADJUSTMENT",
+                delta = amountCents,
+                currency = updated.currencyCode,
+                at = recordedAt,
+                clock = updated.logicalClock,
+            )
             if (updated.affectsBalance) {
                 recordCreationOperation(
                     updated.toDomain().copy(
@@ -298,8 +324,18 @@ class DebtorRepositoryImpl(
             val updatedDebtor = debtor.copy(
                 currentAmountCents = newCurrent,
                 status = newStatus.name,
+                logicalClock = debtor.logicalClock + 1,
+                updatedAtUtc = recordedAt,
             )
             debtorDao.update(updatedDebtor)
+            appendDebtLedger(
+                debtId = debtId,
+                op = "PAYMENT",
+                delta = -cappedPayment,
+                currency = updatedDebtor.currencyCode,
+                at = paidAt,
+                clock = updatedDebtor.logicalClock,
+            )
 
             if (affectsBalance) {
                 recordPaymentOperation(
@@ -338,6 +374,7 @@ class DebtorRepositoryImpl(
             val deletedPayments = debtPaymentDao.getPaymentsForDebtor(existing.mode, debtor.id)
             database.withTransaction {
                 removeAllLinkedOperations(debtor.id)
+                database.ledgerDao().deleteDebtEntries(existing.id)
                 debtorDao.delete(existing)
             }
             deletedPayments.forEach { payment ->
@@ -477,6 +514,30 @@ class DebtorRepositoryImpl(
                 entityId = advance.syncId,
                 payloadJson = FinanceSnapshotCodec.encodeDebtAdvance(snapshot),
                 syncUpdatedAt = at,
+            ),
+        )
+    }
+
+    private suspend fun appendDebtLedger(
+        debtId: Long,
+        op: String,
+        delta: Long,
+        currency: String,
+        at: Long,
+        clock: Long,
+    ) {
+        if (delta == 0L) return
+        val seq = database.ledgerDao().nextDebtSeq(debtId) + 1
+        database.ledgerDao().insertDebtEntry(
+            com.example.money.data.local.entity.DebtLedgerEntryEntity(
+                id = java.util.UUID.randomUUID().toString(),
+                debtId = debtId,
+                op = op,
+                deltaMinor = delta,
+                currencyCode = currency.ifBlank { "USD" },
+                createdAtUtc = at,
+                clientSeq = seq,
+                logicalClock = clock.coerceAtLeast(1L),
             ),
         )
     }

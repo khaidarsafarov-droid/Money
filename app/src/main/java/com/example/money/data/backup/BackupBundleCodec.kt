@@ -425,6 +425,8 @@ class BackupBundleCodec(
                 put(KEY_KIND, goal.kind)
             }
             putMode(goal.mode)
+            put(KEY_LOGICAL_CLOCK, goal.logicalClock)
+            put(KEY_ORIGIN_DEVICE_ID, goal.originDeviceId)
         }
 
     private fun encodeGoalAction(action: BackupGoalAction): JSONObject =
@@ -481,6 +483,8 @@ class BackupBundleCodec(
             put(KEY_EMAIL, debtor.email)
             putMode(debtor.mode)
             putOptional(KEY_CLIENT_SYNC_ID, debtor.clientSyncId)
+            put(KEY_LOGICAL_CLOCK, debtor.logicalClock)
+            put(KEY_ORIGIN_DEVICE_ID, debtor.originDeviceId)
         }
 
     private fun encodeDebtAdvance(advance: com.example.money.domain.backup.BackupDebtAdvance): JSONObject =
@@ -692,6 +696,8 @@ class BackupBundleCodec(
             deadlineEpochMillis = json.optionalLong(KEY_DEADLINE),
             kind = json.optionalString(KEY_KIND) ?: DEFAULT_GOAL_KIND,
             mode = json.optMode(),
+            logicalClock = json.optLong(KEY_LOGICAL_CLOCK, 0L),
+            originDeviceId = json.optString(KEY_ORIGIN_DEVICE_ID, ""),
         )
 
     private fun decodeGoalAction(json: JSONObject): BackupGoalAction =
@@ -748,6 +754,8 @@ class BackupBundleCodec(
             email = json.getString(KEY_EMAIL),
             mode = json.optMode(),
             clientSyncId = json.optionalString(KEY_CLIENT_SYNC_ID),
+            logicalClock = json.optLong(KEY_LOGICAL_CLOCK, 0L),
+            originDeviceId = json.optString(KEY_ORIGIN_DEVICE_ID, ""),
         )
 
     private fun decodeDebtAdvance(json: JSONObject): com.example.money.domain.backup.BackupDebtAdvance =
@@ -1103,6 +1111,8 @@ class BackupBundleCodec(
         private const val KEY_DATE_DUE = "dateDueEpochMillis"
         private const val KEY_LOAN_CATEGORY = "loanCategory"
         private const val KEY_INTEREST_RATE_BPS = "interestRateBps"
+        private const val KEY_LOGICAL_CLOCK = "logicalClock"
+        private const val KEY_ORIGIN_DEVICE_ID = "originDeviceId"
         private const val KEY_PHONE = "phone"
         private const val KEY_EMAIL = "email"
         private const val KEY_DEBTOR_SYNC_ID = "debtorSyncId"
