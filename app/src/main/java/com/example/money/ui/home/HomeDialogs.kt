@@ -146,7 +146,7 @@ internal fun HomeDialogs(
             allDebtors = allDebtors,
             onViewContactHistory = openContactHistory,
             onDismiss = { showAddDebtorDialog = false },
-            onConfirm = { name, amount, dateGiven, dateDue, affectsBalance, note, loanCategory, interestRateBps, contactLookupKey, contactUri, contactPhotoUri, phone, email ->
+            onConfirm = { name, amount, dateGiven, dateDue, affectsBalance, note, loanCategory, interestRateBps, contactLookupKey, contactUri, contactPhotoUri, phone, email, currencyCode ->
                 debtorsViewModel.addDebtor(
                     name = name,
                     amountCents = amount,
@@ -162,6 +162,7 @@ internal fun HomeDialogs(
                     contactPhotoUri = contactPhotoUri,
                     phone = phone,
                     email = email,
+                    currency = currencyCode,
                 )
                 showAddDebtorDialog = false
                 if (dateDue > 0L) onDebtWithDueDateSaved()
@@ -177,7 +178,7 @@ internal fun HomeDialogs(
             allDebtors = allDebtors,
             onViewContactHistory = openContactHistory,
             onDismiss = { editDebtor = null },
-            onConfirm = { name, amount, dateGiven, dateDue, affectsBalance, note, loanCategory, interestRateBps, contactLookupKey, contactUri, contactPhotoUri, phone, email ->
+            onConfirm = { name, amount, dateGiven, dateDue, affectsBalance, note, loanCategory, interestRateBps, contactLookupKey, contactUri, contactPhotoUri, phone, email, currencyCode ->
                 debtorsViewModel.updateDebtor(
                     debtor = debtor,
                     name = name,
@@ -193,6 +194,7 @@ internal fun HomeDialogs(
                     contactPhotoUri = contactPhotoUri,
                     phone = phone,
                     email = email,
+                    currency = currencyCode,
                 )
                 editDebtor = null
                 if (dateDue > 0L) onDebtWithDueDateSaved()

@@ -78,6 +78,13 @@ fun PrivacySettingsScreen(
                 checked = settings.hideOnWidget,
                 onCheckedChange = { checked -> viewModel.update { it.copy(hideOnWidget = checked) } },
             )
+            Text(
+                text = stringResource(R.string.privacy_data_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(stringResource(R.string.privacy_data_local))
+            Text(stringResource(R.string.privacy_data_sync))
         }
     }
 }

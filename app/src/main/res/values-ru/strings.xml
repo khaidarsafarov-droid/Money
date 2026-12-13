@@ -75,7 +75,7 @@
     <string name="note_back">К заметкам</string>
     <string name="note_closed_badge">Закрыта</string>
     <string name="note_edit_line">Исправить</string>
-    <string name="currency_settings_title">Валюта</string>
+    <string name="currency_settings_title">Валюта по умолчанию</string>
     <string name="currency_search">Поиск</string>
 
     <!-- P2P sync -->
@@ -307,6 +307,9 @@
     <string name="overpay_counter">Встречный долг %1$s</string>
     <string name="privacy_hide_amounts">Скрывать суммы в приложении</string>
     <string name="privacy_hide_widget">Скрывать суммы в виджете</string>
+    <string name="privacy_data_title">Приватность и данные</string>
+    <string name="privacy_data_local">Данные хранятся только на устройстве. Без аккаунтов, рекламы и аналитики.</string>
+    <string name="privacy_data_sync">Синхронизация по Wi-Fi и бэкап в Google Drive работают только по вашему действию.</string>
     <string name="msg_payment_neutral">Операция сохранена</string>
 
     <string name="advisor_title">Советник по долгам</string>

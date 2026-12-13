@@ -16,6 +16,7 @@ interface GoalRepository {
         targetAmountCents: Long,
         deadlineMillis: Long? = null,
         kind: GoalKind = GoalKind.MONEY,
+        currency: String = "USD",
     ): Long
 
     suspend fun updateGoal(goal: SavingsGoal)

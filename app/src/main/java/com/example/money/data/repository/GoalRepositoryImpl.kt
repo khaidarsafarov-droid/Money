@@ -77,14 +77,18 @@ class GoalRepositoryImpl(
         targetAmountCents: Long,
         deadlineMillis: Long?,
         kind: GoalKind,
+        currency: String,
     ): Long = SyncWriteGuard.withWriteLock {
         val now = System.currentTimeMillis()
+        val code = currency.ifBlank { "USD" }
         val id = savingsGoalDao.insert(
             SavingsGoalEntity(
                 name = name.trim(),
                 mode = appMode.first().name,
                 targetAmountCents = targetAmountCents,
                 currentAmountCents = 0L,
+                currency = code,
+                currencyCode = code,
                 deadlineMillis = deadlineMillis,
                 updatedAt = now,
                 kind = kind.name,
