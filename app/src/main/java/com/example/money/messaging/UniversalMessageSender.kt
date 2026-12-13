@@ -28,10 +28,10 @@ object UniversalMessageSender {
         channel: MessagingChannel,
         contact: MessagingContact,
         payload: MessagePayload,
-        useDirectSms: Boolean = false,
+        @Suppress("UNUSED_PARAMETER") useDirectSms: Boolean = false,
     ): MessageSendResult {
         return when (channel) {
-            MessagingChannel.SMS -> sendSms(context, contact.phone, payload.body, useDirectSms)
+            MessagingChannel.SMS -> sendSms(context, contact.phone, payload.body)
             MessagingChannel.WHATSAPP -> openWhatsApp(context, contact.phone, payload.body)
             MessagingChannel.TELEGRAM -> openTelegram(context, payload.body)
             MessagingChannel.EMAIL -> openEmail(context, contact.email, payload.subject, payload.body)
@@ -67,11 +67,7 @@ object UniversalMessageSender {
         context: Context,
         phone: String,
         body: String,
-        useDirectSms: Boolean,
     ): MessageSendResult {
-        if (useDirectSms && SmsPermissions.canSendDirect(context)) {
-            return SmsSender.sendDirect(context, phone, body)
-        }
         return if (SmsSender.openSmsApp(context, phone, body)) {
             MessageSendResult.OPENED_APP
         } else {

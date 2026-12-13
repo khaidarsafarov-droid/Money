@@ -28,9 +28,6 @@ import com.example.money.settings.PersonalBranchSettings
 import com.example.money.settings.PrivacySettings
 import com.example.money.settings.UserProfile
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -550,16 +547,6 @@ class DebtorsViewModel(
 
     fun commitStagedDeletes() {
         debtorRepository.stagedDebtors().forEach(::deleteDebtor)
-    }
-
-    override fun onCleared() {
-        val pending = debtorRepository.stagedDebtors()
-        if (pending.isNotEmpty()) {
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                pending.forEach { purgeDebtor(it) }
-            }
-        }
-        super.onCleared()
     }
 
     suspend fun applyMicroPaymentSync(): DebtAutopilotEngine.MicroPaymentPlan? {

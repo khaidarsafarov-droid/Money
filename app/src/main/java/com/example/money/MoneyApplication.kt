@@ -84,6 +84,7 @@ class MoneyApplication : Application() {
     val debtCalendarSyncService: DebtCalendarSyncService get() = container.debtCalendarSyncService
     val personalDebtMessageScheduler: PersonalDebtMessageScheduler
         get() = container.personalDebtMessageScheduler
+    val stagedDeleteCoordinator get() = container.stagedDeleteCoordinator
 
     fun googleDriveBackupStorageProvider(accessToken: String): BackupStorageProvider =
         container.googleDriveBackupStorageProvider(accessToken)
@@ -129,6 +130,15 @@ class MoneyApplication : Application() {
                 throw exception
             } catch (exception: Exception) {
                 Log.w(TAG, "Failed to reschedule reminders", exception)
+            }
+        }
+        applicationScope.launch {
+            try {
+                stagedDeleteCoordinator.recover()
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.w(TAG, "Failed to recover staged deletes", exception)
             }
         }
         startWidgetPipeline()

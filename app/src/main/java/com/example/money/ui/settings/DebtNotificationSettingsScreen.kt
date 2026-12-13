@@ -233,13 +233,6 @@ fun DebtNotificationSettingsScreen(
                     viewModel.updatePersonalBranchSettings { it.copy(debtAutoMessageEmail = enabled) }
                 },
             )
-            SettingsToggle(
-                label = stringResource(R.string.debt_direct_sms),
-                checked = settings.debtDirectSmsEnabled,
-                onCheckedChange = { enabled ->
-                    viewModel.updatePersonalBranchSettings { it.copy(debtDirectSmsEnabled = enabled) }
-                },
-            )
         }
     }
 }
