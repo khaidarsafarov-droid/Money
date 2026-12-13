@@ -136,8 +136,12 @@ fun DebtSectionTotal(
 ) {
     if (tab == DebtTab.Calendar) return
     val type = if (tab == DebtTab.OwesMe) DebtType.CREDITOR else DebtType.DEBTOR
-    val amount = androidx.compose.runtime.remember(debtors, tab) {
-        debtors.filter { it.debtType == type && !it.isPaid }.sumOf { it.remainingAmountCents }
+    val amountLabel = androidx.compose.runtime.remember(debtors, tab) {
+        com.example.money.domain.util.CurrencyTotals.format(
+            debtors.filter { it.debtType == type && !it.isPaid }
+                .groupBy { it.currency.ifBlank { "USD" } }
+                .mapValues { (_, rows) -> rows.sumOf { it.remainingAmountCents } },
+        )
     }
     val late = overdueCount(debtors, tab)
     Row(
@@ -159,7 +163,11 @@ fun DebtSectionTotal(
                 overflow = TextOverflow.Ellipsis,
             )
             AnimatedAmount(
-                text = Formatters.currencyFromCents(amount, hide = hideAmounts),
+                text = if (hideAmounts) {
+                    Formatters.MASKED_AMOUNT
+                } else {
+                    amountLabel.ifBlank { Formatters.currencyFromCents(0) }
+                },
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             )

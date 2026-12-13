@@ -414,6 +414,7 @@ class DebtorsViewModel(
         contactPhotoUri: String? = debtor.contactPhotoUri,
         phone: String = debtor.phone,
         email: String = debtor.email,
+        currency: String = debtor.currency,
     ) {
         viewModelScope.launch {
             val targetCents = amountCents
@@ -432,6 +433,7 @@ class DebtorsViewModel(
                 contactPhotoUri = contactPhotoUri,
                 phone = phone.trim(),
                 email = email.trim(),
+                currency = currency.ifBlank { debtor.currency },
             )
             debtorRepository.updateDebtor(updated, previousAffectsBalance)
             val latest = debtorRepository.getDebtorById(debtor.id) ?: return@launch

@@ -96,6 +96,7 @@ fun DebtorFormDialog(
         contactPhotoUri: String?,
         phone: String,
         email: String,
+        currencyCode: String,
     ) -> Unit,
 ) {
     val isEdit = existingDebtor != null
@@ -133,10 +134,8 @@ fun DebtorFormDialog(
     var loanCategory by remember(existingDebtor?.id, debtType) {
         mutableStateOf(existingDebtor?.loanCategory ?: LoanCategory.OTHER)
     }
-    var interestRateText by remember(existingDebtor?.id, debtType) {
-        mutableStateOf(
-            existingDebtor?.interestRateBps?.let(InputValidators::formatBasisPoints).orEmpty(),
-        )
+    var currencyCode by remember(existingDebtor?.id) {
+        mutableStateOf(existingDebtor?.currency?.ifBlank { null } ?: com.example.money.ui.util.Formatters.activeRegion.currencyCode)
     }
     var pickedContact by remember(existingDebtor?.id, debtType) {
         mutableStateOf(
@@ -164,13 +163,11 @@ fun DebtorFormDialog(
     val amountPositiveError = stringResource(R.string.error_amount_positive)
     val amountBelowPaidError = stringResource(R.string.error_amount_below_paid)
     var dateError by remember { mutableStateOf<String?>(null) }
-    var interestError by remember { mutableStateOf<String?>(null) }
 
-    val canSubmit = remember(name, amountText, dateGiven, dateDue, interestRateText, isEdit, existingDebtor) {
+    val canSubmit = remember(name, amountText, dateGiven, dateDue, isEdit, existingDebtor) {
         InputValidators.validateName(name) == null &&
             InputValidators.validateAmount(amountText) == null &&
             InputValidators.validateDueDate(dateGiven, dateDue) == null &&
-            InputValidators.validatePercent(interestRateText) == null &&
             if (isEdit) {
                 val amount = InputValidators.parseAmount(amountText)
                 amount == null || amount >= (existingDebtor?.currentAmountCents ?: 0L)
@@ -415,6 +412,15 @@ fun DebtorFormDialog(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("USD", "RUB", "EUR", "UZS", "KZT", "GBP").forEach { code ->
+                        FilterChip(
+                            selected = currencyCode == code,
+                            onClick = { currencyCode = code },
+                            label = { Text(code) },
+                        )
+                    }
+                }
                 if (resolvedType == DebtType.DEBTOR) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         LoanCategory.entries.forEach { category ->
@@ -425,20 +431,6 @@ fun DebtorFormDialog(
                             )
                         }
                     }
-                    OutlinedTextField(
-                        value = interestRateText,
-                        onValueChange = {
-                            interestRateText = it
-                            interestError = null
-                        },
-                        label = { Text(stringResource(R.string.loan_interest_rate_label)) },
-                        singleLine = true,
-                        isError = interestError != null,
-                        supportingText = interestError?.let { message -> { Text(message) } },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .imeTextField(textFocus),
-                    )
                 }
             }
             if (!keypadHidden) {
@@ -463,21 +455,19 @@ fun DebtorFormDialog(
                         }
                     }
                     dateError = InputValidators.validateDueDate(dateGiven, dateDue)?.let(context::getString)
-                    interestError = InputValidators.validatePercent(interestRateText)?.let(context::getString)
                     if (isEdit && amountError == null) {
                         val amount = InputValidators.parseAmount(amountText)
                         if (amount != null && amount < existingDebtor.currentAmountCents) {
                             amountError = amountBelowPaidError
                         }
                     }
-                    if (nameError != null || amountError != null || dateError != null || interestError != null) {
+                    if (nameError != null || amountError != null || dateError != null) {
                         if (dateError != null) showDue = true
-                        if (interestError != null) showDetails = true
                         saveView.moneyHaptic(MoneyHaptic.Reject)
                         return@Button
                     }
                     val amount = InputValidators.parseAmount(amountText) ?: return@Button
-                    val interestRateBps = InputValidators.parsePercent(interestRateText) ?: return@Button
+                    val interestRateBps = existingDebtor?.interestRateBps ?: 0
                     onDebtTypeChange(resolvedType)
                     saved = true
                     saveView.moneyHaptic(MoneyHaptic.Confirm)
@@ -495,6 +485,7 @@ fun DebtorFormDialog(
                         pickedContact?.photoUri,
                         phone.trim(),
                         email.trim(),
+                        currencyCode,
                     )
                 },
                 modifier = Modifier

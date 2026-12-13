@@ -89,7 +89,7 @@
     <string name="note_back">Back to notes</string>
     <string name="note_closed_badge">Closed</string>
     <string name="note_edit_line">Edit</string>
-    <string name="currency_settings_title">Currency</string>
+    <string name="currency_settings_title">Default currency</string>
     <string name="currency_search">Search</string>
 
     <!-- P2P sync -->
@@ -331,6 +331,9 @@
     <string name="overpay_counter">Opposite debt %1$s</string>
     <string name="privacy_hide_amounts">Hide amounts in app</string>
     <string name="privacy_hide_widget">Hide amounts on widget</string>
+    <string name="privacy_data_title">Privacy and data</string>
+    <string name="privacy_data_local">Data stays on this device. No accounts, ads, or analytics.</string>
+    <string name="privacy_data_sync">Wi-Fi sync and Google Drive backup run only when you ask.</string>
     <string name="msg_payment_neutral">Transaction saved</string>
 
     <string name="advisor_title">Financial advisor</string>

@@ -53,6 +53,10 @@ data class DebtorEntity(
     val dateDue: Long,
     @ColumnInfo(name = "loan_category")
     val loanCategory: String = "OTHER",
+    /**
+     * Reserved. Hidden from the forms so existing rows and migrations stay intact.
+     * Not shown in the main UI.
+     */
     @ColumnInfo(name = "interest_rate_bps")
     val interestRateBps: Int = 0,
     @ColumnInfo(name = "calendar_event_id")

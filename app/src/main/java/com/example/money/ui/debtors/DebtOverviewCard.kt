@@ -26,8 +26,12 @@ fun DebtOverviewCard(
     modifier: Modifier = Modifier,
 ) {
     val activeDebts = debtors.filter { it.debtType == debtType && !it.isPaid }
-    val totalRemaining = activeDebts.sumOf { it.remainingAmountCents }
+    val totals = activeDebts
+        .groupBy { it.currency.ifBlank { "USD" } }
+        .mapValues { (_, rows) -> rows.sumOf { it.remainingAmountCents } }
+    val totalRemaining = totals.values.sum()
     if (totalRemaining <= 0L) return
+    val splitLabel = com.example.money.domain.util.CurrencyTotals.format(totals)
 
     val titleRes = when (debtType) {
         DebtType.CREDITOR -> R.string.debt_overview_owes_me_title
@@ -57,7 +61,7 @@ fun DebtOverviewCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = Formatters.currencyFromCents(totalRemaining, hide = hideAmounts),
+            text = if (hideAmounts) Formatters.MASKED_AMOUNT else splitLabel,
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
             color = amountColor,
