@@ -59,6 +59,7 @@ import com.example.money.notification.DebtReminderScheduler
 import com.example.money.notification.DebtReminderSchedulerImpl
 import com.example.money.notification.PersonalDebtMessageScheduler
 import com.example.money.notification.PersonalDebtMessageSchedulerImpl
+import com.example.money.data.trash.TrashStore
 import com.example.money.staged.AppStagedDeleteFinalizer
 import com.example.money.staged.DataStoreStagedDeleteTracker
 import com.example.money.staged.StagedDeleteCoordinator
@@ -336,6 +337,16 @@ class AppContainer(
         accessToken: String,
     ): GoogleDriveBackupStorageProvider =
         GoogleDriveBackupStorageProvider(accessToken, googleDriveRestClient)
+
+    val trashStore: TrashStore by lazy {
+        TrashStore(
+            debtorDao = database.debtorDao(),
+            goalDao = database.savingsGoalDao(),
+            ledgerDao = database.ledgerDao(),
+            debtorRepository = debtorRepository,
+            goalRepository = goalRepository,
+        )
+    }
 
     val stagedDeleteCoordinator: StagedDeleteCoordinator by lazy {
         val actions = AppStagedDeleteFinalizer(

@@ -12,6 +12,7 @@ object AppRoutes {
     const val DEBT_NOTIFICATION_SETTINGS = "debt_notification_settings"
     const val BACKUP_SETTINGS = "backup_settings"
     const val SYNC_SETTINGS = "sync_settings"
+    const val TRASH = "trash"
     const val CLIENTS = "clients"
     const val CLIENT_NEW = "clients/new"
     const val CLIENT_EDIT = "clients/{clientId}/edit"

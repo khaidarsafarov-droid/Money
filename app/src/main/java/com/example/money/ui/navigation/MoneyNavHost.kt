@@ -186,6 +186,7 @@ fun MoneyNavHost(
                 onOpenVoiceSettings = { navController.navigate(AppRoutes.VOICE_SETTINGS) },
                 onOpenAppLanguage = { navController.navigate(AppRoutes.APP_LANGUAGE) },
                 onOpenPrivacySettings = { navController.navigate(AppRoutes.PRIVACY_SETTINGS) },
+                onOpenTrash = { navController.navigate(AppRoutes.TRASH) },
                 onOpenAutopilotSettings = { navController.navigate(AppRoutes.AUTOPILOT_SETTINGS) },
                 onOpenCalendarSettings = { navController.navigate(AppRoutes.CALENDAR_SETTINGS) },
                 onOpenDebtNotificationSettings = { navController.navigate(AppRoutes.DEBT_NOTIFICATION_SETTINGS) },
@@ -218,6 +219,9 @@ fun MoneyNavHost(
         }
         composable(AppRoutes.PRIVACY_SETTINGS) {
             PrivacySettingsScreen(onBack = { navController.popBackStack() })
+        }
+        composable(AppRoutes.TRASH) {
+            com.example.money.ui.trash.TrashScreen(onBack = { navController.popBackStack() })
         }
         composable(AppRoutes.AUTOPILOT_SETTINGS) {
             AutopilotSettingsScreen(

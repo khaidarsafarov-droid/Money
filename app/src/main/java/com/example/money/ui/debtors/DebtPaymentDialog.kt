@@ -37,6 +37,7 @@ fun DebtPaymentDialog(
     hideAmounts: Boolean = false,
     onDismiss: () -> Unit,
     onConfirm: (amountCents: Long, affectsBalance: Boolean) -> Unit,
+    onOverpayment: (enteredCents: Long) -> Unit = {},
 ) {
     var amountText by remember(debtor.id, initialAmountCents) {
         mutableStateOf(
@@ -56,7 +57,6 @@ fun DebtPaymentDialog(
     }
 
     val context = LocalContext.current
-    val paymentExceedsRemaining = stringResource(R.string.error_payment_exceeds_remaining)
     val extraHintCents = DebtExtraPaymentEngine.SUGGESTED_EXTRA_CENTS
     val extraImpact = remember(debtor.id, debtor.remainingAmountCents) {
         DebtExtraPaymentEngine.calculateImpact(debtor, extraHintCents)
@@ -113,7 +113,7 @@ fun DebtPaymentDialog(
                     if (amountError != null) return@TextButton
                     val amountCents = InputValidators.parseAmount(amountText) ?: return@TextButton
                     if (amountCents > debtor.remainingAmountCents) {
-                        amountError = paymentExceedsRemaining
+                        onOverpayment(amountCents)
                         return@TextButton
                     }
                     onConfirm(amountCents, false)

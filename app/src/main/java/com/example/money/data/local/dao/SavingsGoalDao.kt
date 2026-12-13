@@ -70,4 +70,24 @@ interface SavingsGoalDao {
         """,
     )
     suspend fun softDelete(id: Long, now: Long)
+
+    @Query("SELECT * FROM savings_goal WHERE is_deleted = 1 ORDER BY deleted_at_utc DESC")
+    suspend fun getDeleted(): List<SavingsGoalEntity>
+
+    @Query(
+        """
+        UPDATE savings_goal
+        SET is_deleted = 0, deleted_at_utc = NULL, logical_clock = logical_clock + 1, updated_at_utc = :now
+        WHERE id = :id
+        """,
+    )
+    suspend fun restore(id: Long, now: Long)
+
+    @Query(
+        """
+        SELECT * FROM savings_goal
+        WHERE is_deleted = 1 AND deleted_at_utc IS NOT NULL AND deleted_at_utc < :cutoff
+        """,
+    )
+    suspend fun expired(cutoff: Long): List<SavingsGoalEntity>
 }

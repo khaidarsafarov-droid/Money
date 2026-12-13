@@ -43,7 +43,7 @@ data class Debtor(
         get() = com.example.money.domain.util.MoneyMath.fromCents(targetAmountCents)
 
     val isPaid: Boolean
-        get() = status == DebtStatus.COMPLETED
+        get() = status.isSettled()
 
     val isHighPriorityDebt: Boolean
         get() = loanCategory.isHighPriority

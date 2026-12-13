@@ -320,6 +320,15 @@
     <string name="voice_report_debt_advice">On debts: %1$s</string>
 
     <string name="privacy_settings_title">Privacy</string>
+    <string name="trash_title">Trash</string>
+    <string name="trash_subtitle">Kept for 30 days</string>
+    <string name="trash_empty">Trash is empty</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_purge">Delete forever</string>
+    <string name="overpay_title">Overpayment +%1$s</string>
+    <string name="overpay_remaining">Remaining: %1$s</string>
+    <string name="overpay_settle">Close the debt</string>
+    <string name="overpay_counter">Opposite debt %1$s</string>
     <string name="privacy_hide_amounts">Hide amounts in app</string>
     <string name="privacy_hide_widget">Hide amounts on widget</string>
     <string name="msg_payment_neutral">Transaction saved</string>
