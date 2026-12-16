@@ -1,0 +1,89 @@
+Архитектура данных Money (Room, версия 32)
+
+База: app/src/main/java/com/example/money/data/local/AppDatabase.kt
+Продакшен открывает SQLCipher (SupportOpenHelperFactory). На JVM .so SQLCipher не грузится,
+поэтому черновая ветка скриншотов при money.robolectric=true подменяет getInstance
+на Room.inMemoryDatabaseBuilder. На master этого шва нет.
+
+Суммы хранятся в сотых (Long *_cents), не в минорных единицах валюты.
+Остаток долга = max(target - current, 0). Баланс цели при наличии движений
+считается как подтверждённые переводы минус расходы, а не из сохранённой колонки.
+
+Мягкое удаление: is_deleted, deleted_at_utc, is_staged_delete, staged_until_utc.
+StagedDeleteCoordinator (5 секунд) живёт в Application. По таймеру строка помечается
+is_deleted=1, физически не удаляется. Корзина показывает такие строки 30 дней
+(TrashStore.RETENTION_MS). purgeExpired и «Удалить навсегда» пишут sync_tombstones,
+удаляют проводки журнала и только потом строку. Старая таблица sync_tombstone (payload) жива.
+
+Журнал: debt_ledger_entries и goal_ledger_entries, FK ON DELETE RESTRICT, delta_minor != 0.
+Миграция 31→32 добивает суммы так, чтобы SUM(delta_minor) совпал с остатком.
+Новые платежи пишут PAYMENT, аванс — ADJUSTMENT, встречный долг — COUNTER_DEBT_OFFSET.
+Операции цели GOAL_DEPOSIT / GOAL_WITHDRAW пишутся при бэкфилле миграции;
+каждый новый перевод и расход после миграции в журнале цели отдельно не дублируется.
+
+Конфликт синка: если у обеих сторон logicalClock > 0 и часы разные, побеждает больший clock,
+даже если wall clock старше. При равных часах побеждает больший origin_device_id.
+Если часы или origin совпали — обычный wall clock (старые тесты tombstone).
+
+Таблицы
+- ClientEntity.kt: tableName = "client"
+- DebtAdvanceEntity.kt: tableName = "debt_advance"
+- DebtLedgerEntryEntity.kt: tableName = "debt_ledger_entries"
+- DebtPaymentEntity.kt: tableName = "debt_payment"
+- DebtorEntity.kt: tableName = "debtor"
+- ExpenseEntity.kt: tableName = "expenses"
+- FinanceNoteEntity.kt: tableName = "finance_notes"
+- FinanceNoteLineEntity.kt: tableName = "finance_note_lines"
+- GoalActionEntity.kt: tableName = "goal_action"
+- GoalLedgerEntryEntity.kt: tableName = "goal_ledger_entries"
+- LuckDiaryEntryEntity.kt: tableName = "luck_diary_entry"
+- SavingsGoalEntity.kt: tableName = "savings_goal"
+- SyncQueueEntity.kt: tableName = "sync_queue"
+- SyncTombstoneEntity.kt: tableName = "sync_tombstone"
+- SyncTombstoneRecordEntity.kt: tableName = "sync_tombstones"
+- TransferEntity.kt: tableName = "transfers"
+
+DAO (AppDatabase)
+- DebtorDao и DebtPaymentDao — data/local/dao/DebtorDao.kt
+- DebtAdvanceDao, TransferDao, ExpenseDao, SavingsGoalDao, GoalActionDao
+- FinanceNoteDao, ClientDao, LuckDiaryDao, SyncQueueDao, SyncTombstoneDao, LedgerDao
+Списки живых долгов и целей фильтруют is_deleted=0 AND is_staged_delete=0.
+getById фильтр не ставит: корзина и восстановление читают удалённую строку.
+
+Миграции 1→32. Полный SQL в app/src/main/java/com/example/money/data/local/migration/.
+Схемы Room лежат в app/schemas. Миграции 1..30 не менялись в последних PR.
+- 1→2: ALTER TABLE transfers ADD COLUMN isConfirmed INTEGER NOT NULL DEFAULT 1
+- 2→3: CREATE TABLE IF NOT EXISTS debtor_new ( id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+- 3→4: DatabaseMigrations.kt
+- 4→5: ALTER TABLE savings_goal ADD COLUMN deadline_ms INTEGER DEFAULT NULL
+- 5→6: ALTER TABLE transfers ADD COLUMN goalId INTEGER DEFAULT NULL
+- 6→7: CREATE TABLE IF NOT EXISTS savings_goal_new ( id INTEGER PRIMARY KEY AUTOINCREMENT NOT
+- 7→8: ALTER TABLE debtor ADD COLUMN debt_type TEXT NOT NULL DEFAULT
+- 8→9: MIGRATION_8_9.kt
+- 9→10: ALTER TABLE debtor ADD COLUMN loan_category TEXT NOT NULL DEFAULT
+- 10→11: CREATE TABLE IF NOT EXISTS luck_diary_entry ( id INTEGER PRIMARY KEY AUTOINCREMENT NOT
+- 11→12: ALTER TABLE debtor ADD COLUMN calendar_event_id TEXT
+- 12→13: ALTER TABLE debtor ADD COLUMN contact_lookup_key TEXT
+- 13→14: CREATE TABLE IF NOT EXISTS business_client ( id INTEGER PRIMARY KEY AUTOINCREMENT NOT
+- 14→15: CREATE TABLE IF NOT EXISTS business_category ( id INTEGER PRIMARY KEY AUTOINCREMENT NO
+- 15→16: CREATE TABLE IF NOT EXISTS business_sms_log ( id INTEGER PRIMARY KEY AUTOINCREMENT NOT
+- 16→17: ALTER TABLE debtor ADD COLUMN phone TEXT NOT NULL DEFAULT
+- 17→18: CREATE TABLE IF NOT EXISTS business_workflow_category ( id INTEGER PRIMARY KEY AUTOINC
+- 18→19: ALTER TABLE business_sms_log ADD COLUMN channel TEXT NOT NULL DEFAULT
+- 19→20: MIGRATION_19_20.kt
+- 20→21: Hot-query indexes for debt lists, budget totals, and sync queue cleanup.
+- 21→22: Durable sync tombstones, plus goal kind and checklist steps.
+- 22→23: Expenses can be taken from a goal without touching the free wallet.
+- 23→24: Notes, including financial calculator lines.
+- 24→25: Stable sync ids for goal tasks and notes so backup and full snapshots can rebuild them on another device. Historical migrations before this one stay untouched.
+- 25→26: Stores transfer and expense amounts as integer cents. Existing REAL values are converted with ROUND(amount * 100) so a stored 0.10 becomes 10 cents.
+- 26→27: Makes sync_id a UUID for every entity. Numeric and other legacy ids are replaced once, and references such as goal_sync_id follow the new goal id.
+- 27→28: Existing rows stay in the personal mode. Clients are a new professional-only table.
+- 28→29: Notes gain pin, archive, soft-delete, and a link to a debt or goal. kind, mark, closed, and finance_note_lines stay so older backups and the migration wizard can still read them.
+- 29→30: Each disbursement of a debt is stored separately. Existing debts keep their amount as the first disbursement, dated with the debt's creation date. The opening sync id is derived fr
+- 30→31: Note lines and goal actions keep a user-visible date. Existing rows inherit their last update time so older records still sort and display a date.
+- 31→32: Adds per-row currency, soft-delete, staged-delete, and logical-clock columns, plus append-only ledgers whose minor-unit sum matches the balance. Migrations 1..31 and their exported
+
+31→32 отдельно: на debtor и savings_goal добавлены currency_code, is_deleted, deleted_at_utc,
+is_staged_delete, staged_until_utc, logical_clock, updated_at_utc, origin_device_id.
+Созданы debt_ledger_entries, goal_ledger_entries, sync_tombstones и индексы.

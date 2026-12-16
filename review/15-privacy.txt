@@ -1,0 +1,121 @@
+15-privacy
+Конфиденциальность / PrivacySettingsScreen
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/settings/PrivacySettingsScreen.kt =====
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PrivacySettingsScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val app = context.applicationContext as MoneyApplication
+    val viewModel: PrivacySettingsViewModel = viewModel(
+        factory = PrivacySettingsViewModel.Factory(app),
+    )
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.privacy_settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_navigate_up))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            PrivacyToggleCard(
+                title = stringResource(R.string.privacy_hide_amounts),
+                checked = settings.hideAmounts,
+                onCheckedChange = { checked -> viewModel.update { it.copy(hideAmounts = checked) } },
+            )
+            PrivacyToggleCard(
+                title = stringResource(R.string.privacy_hide_widget),
+                checked = settings.hideOnWidget,
+                onCheckedChange = { checked -> viewModel.update { it.copy(hideOnWidget = checked) } },
+            )
+            Text(
+                text = stringResource(R.string.privacy_data_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(stringResource(R.string.privacy_data_local))
+            Text(stringResource(R.string.privacy_data_sync))
+        }
+    }
+}
+
+@Composable
+private fun PrivacyToggleCard(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                fontWeight = FontWeight.SemiBold,
+            )
+            Switch(
+                checked = checked,
+                onCheckedChange = withLightHaptic(LocalContext.current, onCheckedChange = onCheckedChange),
+            )
+        }
+    }
+}
+
+===== ui/settings/PrivacySettingsViewModel.kt =====
+
+class PrivacySettingsViewModel(
+    private val preferencesStore: MoneyPreferencesStore,
+) : ViewModel() {
+
+    val settings: StateFlow<PrivacySettings> = preferencesStore.privacySettings.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = PrivacySettings(),
+    )
+
+    fun update(transform: (PrivacySettings) -> PrivacySettings) {
+        viewModelScope.launch {
+            preferencesStore.updatePrivacySettings(transform)
+        }
+    }
+
+    class Factory(
+        private val app: MoneyApplication,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(PrivacySettingsViewModel::class.java)) {
+                return PrivacySettingsViewModel(app.preferencesStore) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+}

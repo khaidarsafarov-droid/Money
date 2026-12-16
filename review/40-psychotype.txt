@@ -1,0 +1,95 @@
+40-psychotype
+Тест психотипа / PsychotypeTestDialog
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/goal/PsychotypeTestDialog.kt =====
+
+private data class PsychotypeQuestion(
+    val textRes: Int,
+    val options: List<Pair<Char, Int>>,
+)
+
+private val PSYCHOTYPE_QUESTIONS = listOf(
+    PsychotypeQuestion(
+        R.string.psychotype_q1,
+        listOf('a' to R.string.psychotype_q1_a, 'b' to R.string.psychotype_q1_b, 'c' to R.string.psychotype_q1_c, 'd' to R.string.psychotype_q1_d),
+    ),
+    PsychotypeQuestion(
+        R.string.psychotype_q2,
+        listOf('a' to R.string.psychotype_q2_a, 'b' to R.string.psychotype_q2_b, 'c' to R.string.psychotype_q2_c, 'd' to R.string.psychotype_q2_d),
+    ),
+    PsychotypeQuestion(
+        R.string.psychotype_q3,
+        listOf('a' to R.string.psychotype_q3_a, 'b' to R.string.psychotype_q3_b, 'c' to R.string.psychotype_q3_c, 'd' to R.string.psychotype_q3_d),
+    ),
+    PsychotypeQuestion(
+        R.string.psychotype_q4,
+        listOf('a' to R.string.psychotype_q4_a, 'b' to R.string.psychotype_q4_b, 'c' to R.string.psychotype_q4_c, 'd' to R.string.psychotype_q4_d),
+    ),
+    PsychotypeQuestion(
+        R.string.psychotype_q5,
+        listOf('a' to R.string.psychotype_q5_a, 'b' to R.string.psychotype_q5_b, 'c' to R.string.psychotype_q5_c, 'd' to R.string.psychotype_q5_d),
+    ),
+)
+
+@Composable
+fun PsychotypeTestDialog(
+    onDismiss: () -> Unit,
+    onComplete: (List<Char>) -> Unit,
+) {
+    var step by remember { mutableIntStateOf(0) }
+    var answers by remember { mutableStateOf(List<Char?>(PSYCHOTYPE_QUESTIONS.size) { null }) }
+    val question = PSYCHOTYPE_QUESTIONS[step]
+    val currentAnswer = answers[step]
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.psychotype_test_title, step + 1, PSYCHOTYPE_QUESTIONS.size)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(question.textRes), style = MaterialTheme.typography.bodyMedium)
+                question.options.forEach { (key, labelRes) ->
+                    FilterChip(
+                        selected = currentAnswer == key,
+                        onClick = {
+                            val updated = answers.toMutableList()
+                            updated[step] = key
+                            answers = updated
+                        },
+                        label = { Text(stringResource(labelRes)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = currentAnswer != null,
+                onClick = {
+                    if (step < PSYCHOTYPE_QUESTIONS.lastIndex) {
+                        step += 1
+                    } else {
+                        val resolved = answers.mapNotNull { it }
+                        if (resolved.size == PSYCHOTYPE_QUESTIONS.size) {
+                            onComplete(resolved)
+                            onDismiss()
+                        }
+                    }
+                },
+            ) {
+                Text(
+                    if (step < PSYCHOTYPE_QUESTIONS.lastIndex) {
+                        stringResource(R.string.action_next)
+                    } else {
+                        stringResource(R.string.action_done)
+                    },
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}

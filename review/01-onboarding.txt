@@ -1,0 +1,169 @@
+01-onboarding
+Онбординг / OnboardingScreen
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/onboarding/OnboardingScreen.kt =====
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun OnboardingScreen(
+    onComplete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val app = context.applicationContext as MoneyApplication
+    val viewModel: OnboardingViewModel = viewModel(
+        factory = OnboardingViewModel.Factory(app.preferencesStore),
+    )
+    val draft by viewModel.draft.collectAsStateWithLifecycle()
+
+    fun finish() {
+        OnboardingPreferences.markCompleted(context)
+        WelcomePreferences.markWelcomeSeen(context)
+        onComplete()
+    }
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .imePadding()
+                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                shape = RoundedCornerShape(28.dp),
+            ) {
+                Column(
+                    Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.onboarding_name_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    OutlinedTextField(
+                        value = draft.firstName,
+                        onValueChange = viewModel::updateFirstName,
+                        label = { Text(stringResource(R.string.onboarding_first_name_label)) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewOnFocus(),
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = draft.lastName,
+                        onValueChange = viewModel::updateLastName,
+                        label = { Text(stringResource(R.string.onboarding_last_name_label)) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewOnFocus(),
+                        singleLine = true,
+                    )
+                    Button(
+                        onClick = { viewModel.complete(::finish) },
+                        enabled = viewModel.canContinue(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.onboarding_continue))
+                    }
+                    TextButton(
+                        onClick = { viewModel.skip(::finish) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.onboarding_skip))
+                    }
+                }
+            }
+        }
+    }
+}
+
+===== ui/onboarding/OnboardingViewModel.kt =====
+
+data class OnboardingDraft(
+    val firstName: String = "",
+    val lastName: String = "",
+)
+
+/** Joins a first and last name into the single stored display name. */
+internal fun combinePersonName(firstName: String, lastName: String): String =
+    listOf(firstName.trim(), lastName.trim()).filter { it.isNotEmpty() }.joinToString(" ")
+
+/** A required part must be a real name. A blank optional part is accepted. */
+internal fun isPersonNamePart(value: String, required: Boolean): Boolean {
+    val trimmed = value.trim()
+    if (trimmed.isEmpty()) return !required
+    return trimmed.length >= 2 && trimmed.all { it.isLetter() || it == ' ' || it == '-' || it == '\'' }
+}
+
+class OnboardingViewModel(
+    private val preferencesStore: MoneyPreferencesStore,
+) : ViewModel() {
+
+    private val _draft = MutableStateFlow(OnboardingDraft())
+    val draft: StateFlow<OnboardingDraft> = _draft.asStateFlow()
+
+    fun updateFirstName(name: String) {
+        _draft.value = _draft.value.copy(firstName = name)
+    }
+
+    fun updateLastName(name: String) {
+        _draft.value = _draft.value.copy(lastName = name)
+    }
+
+    fun canContinue(): Boolean {
+        val draft = _draft.value
+        return isPersonNamePart(draft.firstName, required = true) &&
+            isPersonNamePart(draft.lastName, required = true)
+    }
+
+    /** Saves the name and leaves any previously stored answers untouched. */
+    fun complete(onFinished: () -> Unit) {
+        if (!canContinue()) return
+        val name = combinePersonName(_draft.value.firstName, _draft.value.lastName)
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                preferencesStore.updateUserProfile { current ->
+                    current.copy(
+                        displayName = name,
+                        onboardingCompleted = true,
+                    )
+                }
+            }
+            onFinished()
+        }
+    }
+
+    /** Finishes first launch without changing a name or stored answers. */
+    fun skip(onFinished: () -> Unit) {
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                preferencesStore.updateUserProfile { current ->
+                    current.copy(onboardingCompleted = true)
+                }
+            }
+            onFinished()
+        }
+    }
+
+    class Factory(
+        private val preferencesStore: MoneyPreferencesStore,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(OnboardingViewModel::class.java)) {
+                return OnboardingViewModel(preferencesStore) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+}

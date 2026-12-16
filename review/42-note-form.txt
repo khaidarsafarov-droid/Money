@@ -1,0 +1,679 @@
+42-note-form
+Новая заметка / NoteFormDialog
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/notes/NotesPage.kt =====
+
+@Composable
+fun NoteFormDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (title: String, kind: NoteKind) -> Unit,
+) {
+    var title by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf(NoteKind.TEXT) }
+    var titleError by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+
+    MoneyDialog(
+        title = stringResource(R.string.note_add_title),
+        onDismiss = onDismiss,
+        confirmLabel = stringResource(R.string.goal_add_confirm),
+        onConfirm = {
+            titleError = InputValidators.validateName(title)?.let(context::getString)
+            if (titleError != null) return@MoneyDialog
+            onConfirm(title.trim(), kind)
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(
+                value = title,
+                onValueChange = {
+                    title = it
+                    titleError = null
+                },
+                label = { Text(stringResource(R.string.note_title_label)) },
+                isError = titleError != null,
+                supportingText = titleError?.let { { Text(it) } },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewOnFocus(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = kind == NoteKind.TEXT,
+                    onClick = { kind = NoteKind.TEXT },
+                    label = { Text(stringResource(R.string.note_kind_text)) },
+                )
+                FilterChip(
+                    selected = kind == NoteKind.FINANCIAL,
+                    onClick = { kind = NoteKind.FINANCIAL },
+                    label = { Text(stringResource(R.string.note_kind_financial)) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun NotesPage(
+    notes: List<FinanceNote>,
+    lines: List<FinanceNoteLine>,
+    openNoteId: Long?,
+    onOpenNote: (Long) -> Unit,
+    onCloseNote: () -> Unit,
+    onUpdateNote: (FinanceNote) -> Unit,
+    onSetMark: (FinanceNote, NoteMark) -> Unit,
+    onSetClosed: (FinanceNote, Boolean) -> Unit,
+    onDeleteNote: (Long) -> Unit,
+    onAddLine: (Long, String, Long, Long) -> Unit,
+    onUpdateLine: (FinanceNoteLine) -> Unit,
+    onDeleteLine: (Long, Long) -> Unit,
+    hideAmounts: Boolean = false,
+    onNoteTitleChange: (FinanceNote, String) -> Unit = { _, _ -> },
+    onNoteBodyChange: (FinanceNote, String) -> Unit = { _, _ -> },
+    onFlushNoteDraft: (FinanceNote, String, String) -> Unit = { note, title, body ->
+        persistText(note, title, body, onUpdateNote)
+    },
+    noteDraftBlocksRemote: (Long) -> Boolean = { false },
+    modifier: Modifier = Modifier,
+) {
+    val openNote = notes.firstOrNull { it.id == openNoteId }
+    if (openNote == null) {
+        NotesList(
+            notes = notes,
+            lines = lines,
+            onOpenNote = onOpenNote,
+            hideAmounts = hideAmounts,
+            modifier = modifier,
+        )
+    } else {
+        NoteEditor(
+            note = openNote,
+            lines = lines.filter { it.noteId == openNote.id },
+            hideAmounts = hideAmounts,
+            onBack = onCloseNote,
+            onUpdateNote = onUpdateNote,
+            onSetMark = { onSetMark(openNote, it) },
+            onSetClosed = { onSetClosed(openNote, it) },
+            onDeleteNote = {
+                onDeleteNote(openNote.id)
+                onCloseNote()
+            },
+            onAddLine = { label, cents, occurredAt -> onAddLine(openNote.id, label, cents, occurredAt) },
+            onUpdateLine = onUpdateLine,
+            onDeleteLine = { lineId -> onDeleteLine(openNote.id, lineId) },
+            onNoteTitleChange = { title -> onNoteTitleChange(openNote, title) },
+            onNoteBodyChange = { body -> onNoteBodyChange(openNote, body) },
+            onFlushNoteDraft = { title, body -> onFlushNoteDraft(openNote, title, body) },
+            noteDraftBlocksRemote = { noteDraftBlocksRemote(openNote.id) },
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun NotesList(
+    notes: List<FinanceNote>,
+    lines: List<FinanceNoteLine>,
+    onOpenNote: (Long) -> Unit,
+    hideAmounts: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(MoneySpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(MoneySpacing.sm),
+    ) {
+        Text(
+            text = stringResource(R.string.tab_notes),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        if (notes.isEmpty()) {
+            EmptyStateMessage(
+                title = stringResource(R.string.notes_empty_title),
+                illustration = EmptyIllustration.Notes,
+            )
+        } else {
+            notes.forEach { note ->
+                val total = NoteCalculator.totalCents(lines.filter { it.noteId == note.id })
+                NoteListRow(
+                    note = note,
+                    totalCents = total,
+                    hideAmounts = hideAmounts,
+                    onClick = { onOpenNote(note.id) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoteListRow(
+    note: FinanceNote,
+    totalCents: Long,
+    hideAmounts: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val markColor = markColor(note.mark)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(markColor.copy(alpha = if (note.mark == NoteMark.NONE) 0.08f else 0.18f))
+            .clickable(onClick = onClick)
+            .padding(MoneySpacing.md),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(text = note.title, fontWeight = FontWeight.SemiBold)
+        val subtitle = when (note.kind) {
+            NoteKind.TEXT -> stringResource(R.string.note_kind_text)
+            NoteKind.FINANCIAL -> Formatters.currencyFromCents(totalCents, hide = hideAmounts)
+        }
+        Text(
+            text = if (note.closed) {
+                stringResource(R.string.note_closed_badge) + " · " + subtitle
+            } else {
+                subtitle
+            },
+            color = if (note.mark == NoteMark.NONE) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                markColor
+            },
+        )
+    }
+}
+
+@Composable
+private fun NoteEditor(
+    note: FinanceNote,
+    lines: List<FinanceNoteLine>,
+    onBack: () -> Unit,
+    onUpdateNote: (FinanceNote) -> Unit,
+    onSetMark: (NoteMark) -> Unit,
+    onSetClosed: (Boolean) -> Unit,
+    onDeleteNote: () -> Unit,
+    onAddLine: (String, Long, Long) -> Unit,
+    onUpdateLine: (FinanceNoteLine) -> Unit,
+    onDeleteLine: (Long) -> Unit,
+    hideAmounts: Boolean = false,
+    onNoteTitleChange: (String) -> Unit = {},
+    onNoteBodyChange: (String) -> Unit = {},
+    onFlushNoteDraft: (String, String) -> Unit = { title, body ->
+        persistText(note, title, body, onUpdateNote)
+    },
+    noteDraftBlocksRemote: () -> Boolean = { false },
+    modifier: Modifier = Modifier,
+) {
+    var title by remember(note.id) { mutableStateOf(note.title) }
+    var body by remember(note.id) { mutableStateOf(note.body) }
+    LaunchedEffect(note.updatedAt, note.title, note.body) {
+        if (!noteDraftBlocksRemote()) {
+            title = note.title
+            body = note.body
+        }
+    }
+    BackHandler(enabled = true) {
+        onFlushNoteDraft(title, body)
+        onBack()
+    }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .scrollAboveIme(rememberScrollState())
+            .padding(MoneySpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = {
+                onFlushNoteDraft(title, body)
+                onBack()
+            }) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.note_back))
+            }
+            Text(
+                text = stringResource(R.string.tab_notes),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        OutlinedTextField(
+            value = title,
+            onValueChange = {
+                title = it
+                onNoteTitleChange(it)
+            },
+            label = { Text(stringResource(R.string.note_title_label)) },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .bringIntoViewOnFocus(),
+        )
+        when (note.kind) {
+            NoteKind.TEXT -> {
+                OutlinedTextField(
+                    value = body,
+                    onValueChange = {
+                        body = it
+                        onNoteBodyChange(it)
+                    },
+                    label = { Text(stringResource(R.string.note_body_label)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bringIntoViewOnFocus(),
+                    minLines = 6,
+                )
+            }
+            NoteKind.FINANCIAL -> {
+                FinancialNoteBody(
+                    note = note,
+                    lines = lines,
+                    hideAmounts = hideAmounts,
+                    onSetMark = onSetMark,
+                    onAddLine = onAddLine,
+                    onUpdateLine = onUpdateLine,
+                    onDeleteLine = onDeleteLine,
+                    onTitleCommit = {
+                        if (title.isNotBlank() && title.trim() != note.title) {
+                            onUpdateNote(note.copy(title = title.trim()))
+                        }
+                    },
+                )
+            }
+        }
+        TextButton(onClick = { onSetClosed(!note.closed) }) {
+            Text(
+                stringResource(if (note.closed) R.string.note_reopen else R.string.note_close),
+            )
+        }
+        TextButton(onClick = onDeleteNote) {
+            Text(stringResource(R.string.note_delete), color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+private fun persistText(
+    note: FinanceNote,
+    title: String,
+    body: String,
+    onUpdateNote: (FinanceNote) -> Unit,
+) {
+    val nextTitle = title.trim().ifBlank { note.title }
+    if (nextTitle != note.title || body != note.body) {
+        onUpdateNote(note.copy(title = nextTitle, body = body))
+    }
+}
+
+@Composable
+private fun FinancialNoteBody(
+    note: FinanceNote,
+    lines: List<FinanceNoteLine>,
+    onSetMark: (NoteMark) -> Unit,
+    onAddLine: (String, Long, Long) -> Unit,
+    onUpdateLine: (FinanceNoteLine) -> Unit,
+    hideAmounts: Boolean = false,
+    onDeleteLine: (Long) -> Unit,
+    onTitleCommit: () -> Unit,
+) {
+    var label by remember(note.id) { mutableStateOf("") }
+    var amountText by remember(note.id) { mutableStateOf("") }
+    var occurredAt by remember(note.id) { mutableStateOf(System.currentTimeMillis()) }
+    var editing by remember(note.id) { mutableStateOf<FinanceNoteLine?>(null) }
+    val total = NoteCalculator.totalCents(lines)
+    val totalColor = markColor(note.mark)
+
+    lines.forEach { line ->
+        key(line.id) {
+            if (editing?.id == line.id) {
+                LineEditor(
+                    lineId = line.id,
+                    initialLabel = line.label,
+                    initialAmountCents = line.amountCents,
+                    onCancel = { editing = null },
+                    initialOccurredAt = line.occurredAt,
+                    onSave = { nextLabel, cents, nextOccurredAt ->
+                        onUpdateLine(
+                            line.copy(
+                                label = nextLabel,
+                                amountCents = cents,
+                                occurredAt = nextOccurredAt,
+                            ),
+                        )
+                        editing = null
+                    },
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = line.label, fontWeight = FontWeight.Medium)
+                        Text(text = Formatters.currencyFromCents(line.amountCents, hide = hideAmounts))
+                        Text(
+                            text = Formatters.date(line.occurredAt),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = { editing = line }) {
+                        Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.note_edit_line))
+                    }
+                    IconButton(onClick = { onDeleteLine(line.id) }) {
+                        Icon(
+                            Icons.Outlined.Delete,
+                            contentDescription = stringResource(R.string.note_delete_line_cd, line.label),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    Text(
+        text = stringResource(
+            R.string.note_total_amount,
+            Formatters.currencyFromCents(total, hide = hideAmounts),
+        ),
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = totalColor,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(totalColor.copy(alpha = 0.12f))
+            .padding(MoneySpacing.md),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = note.mark == NoteMark.PAID,
+            onClick = {
+                onTitleCommit()
+                onSetMark(NoteMark.PAID)
+            },
+            label = { Text(stringResource(R.string.note_mark_paid), color = MaterialTheme.colorScheme.primary) },
+        )
+        FilterChip(
+            selected = note.mark == NoteMark.OWED,
+            onClick = {
+                onTitleCommit()
+                onSetMark(NoteMark.OWED)
+            },
+            label = { Text(stringResource(R.string.note_mark_owed), color = MaterialTheme.colorScheme.error) },
+        )
+    }
+    Text(
+        text = stringResource(R.string.note_add_line),
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+    )
+    OutlinedTextField(
+        value = label,
+        onValueChange = { label = it },
+        label = { Text(stringResource(R.string.note_line_label)) },
+        singleLine = true,
+        modifier = Modifier
+            .fillMaxWidth()
+            .bringIntoViewOnFocus(),
+    )
+    MoneyTextField(
+        value = amountText,
+        onValueChange = { amountText = it },
+        label = stringResource(R.string.note_line_amount),
+    )
+    DatePickerField(
+        label = stringResource(R.string.action_date_label),
+        selectedDateMillis = occurredAt,
+        onDateSelected = { occurredAt = it },
+    )
+    MoneyButton(
+        text = stringResource(R.string.note_add_line),
+        onClick = {
+            val amountCents = InputValidators.parseAmount(amountText) ?: return@MoneyButton
+            if (label.isBlank()) return@MoneyButton
+            onTitleCommit()
+            onAddLine(label.trim(), amountCents, occurredAt)
+            label = ""
+            amountText = ""
+            occurredAt = System.currentTimeMillis()
+        },
+    )
+}
+
+@Composable
+private fun LineEditor(
+    lineId: Long,
+    initialLabel: String,
+    initialAmountCents: Long,
+    initialOccurredAt: Long,
+    onCancel: () -> Unit,
+    onSave: (String, Long, Long) -> Unit,
+) {
+    var label by remember(lineId) { mutableStateOf(initialLabel) }
+    var amountText by remember(lineId) {
+        mutableStateOf(centsToInput(initialAmountCents))
+    }
+    var occurredAt by remember(lineId) { mutableStateOf(initialOccurredAt) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = label,
+            onValueChange = { label = it },
+            label = { Text(stringResource(R.string.note_line_label)) },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .bringIntoViewOnFocus(),
+        )
+        MoneyTextField(
+            value = amountText,
+            onValueChange = { amountText = it },
+            label = stringResource(R.string.note_line_amount),
+        )
+        DatePickerField(
+            label = stringResource(R.string.action_date_label),
+            selectedDateMillis = occurredAt,
+            onDateSelected = { occurredAt = it },
+        )
+        Row {
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
+            TextButton(onClick = {
+                val amountCents = InputValidators.parseAmount(amountText) ?: return@TextButton
+                if (label.isBlank()) return@TextButton
+                onSave(label.trim(), amountCents, occurredAt)
+            }) { Text(stringResource(R.string.action_save)) }
+        }
+    }
+}
+
+@Composable
+private fun markColor(mark: NoteMark): Color = when (mark) {
+    NoteMark.NONE -> MaterialTheme.colorScheme.onSurfaceVariant
+    NoteMark.PAID -> MaterialTheme.colorScheme.primary
+    NoteMark.OWED -> MaterialTheme.colorScheme.error
+}
+
+===== ui/notes/NoteViewModel.kt =====
+
+private const val TEXT_SAVE_DELAY_MS = 500L
+private const val DELETE_UNDO_MS = 5_000L
+
+private data class NoteTextDraft(
+    val title: String,
+    val body: String,
+    val base: FinanceNote,
+)
+
+@OptIn(FlowPreview::class)
+class NoteViewModel(
+    private val noteRepository: NoteRepository,
+    private val saveScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+) : ViewModel() {
+
+    val notes: StateFlow<List<FinanceNote>> = noteRepository.observeNotes()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val lines: StateFlow<List<FinanceNoteLine>> = noteRepository.observeLines()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val textDrafts = MutableStateFlow<Map<Long, NoteTextDraft>>(emptyMap())
+    private val hiddenNoteIds = MutableStateFlow<Set<Long>>(emptySet())
+    private val hiddenLineIds = MutableStateFlow<Set<Long>>(emptySet())
+    private val pendingNoteDeletes = mutableMapOf<Long, Job>()
+    private val pendingLineDeletes = mutableMapOf<Long, Job>()
+
+    val visibleNotes: StateFlow<List<FinanceNote>> = combine(notes, hiddenNoteIds) { rows, hidden ->
+        rows.filter { it.id !in hidden }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val visibleLines: StateFlow<List<FinanceNoteLine>> = combine(lines, hiddenLineIds) { rows, hidden ->
+        rows.filter { it.id !in hidden }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init {
+        viewModelScope.launch {
+            textDrafts.debounce(TEXT_SAVE_DELAY_MS).collect { drafts ->
+                flushDrafts(drafts)
+            }
+        }
+    }
+
+    fun onTitleChange(note: FinanceNote, title: String) {
+        stageDraft(note, title = title, body = textDrafts.value[note.id]?.body ?: note.body)
+    }
+
+    fun onBodyChange(note: FinanceNote, body: String) {
+        stageDraft(note, title = textDrafts.value[note.id]?.title ?: note.title, body = body)
+    }
+
+    fun hasUnsavedDraft(noteId: Long): Boolean = textDrafts.value.containsKey(noteId)
+
+    fun flushDraft(note: FinanceNote, title: String, body: String) {
+        stageDraft(note, title, body)
+        val draft = textDrafts.value[note.id] ?: return
+        viewModelScope.launch { flushDrafts(mapOf(note.id to draft)) }
+    }
+
+    override fun onCleared() {
+        val pending = textDrafts.value
+        if (pending.isEmpty()) return
+        saveScope.launch {
+            pending.forEach { (_, draft) ->
+                val nextTitle = draft.title.trim().ifBlank { draft.base.title }
+                if (nextTitle != draft.base.title || draft.body != draft.base.body) {
+                    noteRepository.updateNote(draft.base.copy(title = nextTitle, body = draft.body))
+                }
+            }
+        }
+    }
+
+    private fun stageDraft(note: FinanceNote, title: String, body: String) {
+        if (title == note.title && body == note.body) {
+            textDrafts.update { current -> current - note.id }
+            return
+        }
+        textDrafts.update { current ->
+            current + (note.id to NoteTextDraft(title = title, body = body, base = current[note.id]?.base ?: note))
+        }
+    }
+
+    private suspend fun flushDrafts(drafts: Map<Long, NoteTextDraft>) {
+        drafts.forEach { (noteId, draft) ->
+            val latest = textDrafts.value[noteId] ?: return@forEach
+            if (latest != draft) return@forEach
+            val nextTitle = latest.title.trim().ifBlank { latest.base.title }
+            if (nextTitle != latest.base.title || latest.body != latest.base.body) {
+                noteRepository.updateNote(latest.base.copy(title = nextTitle, body = latest.body))
+            }
+            textDrafts.update { current ->
+                if (current[noteId] == latest) current - noteId else current
+            }
+        }
+    }
+
+    fun addNote(title: String, kind: NoteKind, onCreated: (Long) -> Unit = {}) {
+        viewModelScope.launch {
+            val id = noteRepository.addNote(title, kind)
+            onCreated(id)
+        }
+    }
+
+    fun updateNote(note: FinanceNote) {
+        viewModelScope.launch { noteRepository.updateNote(note) }
+    }
+
+    fun setMark(note: FinanceNote, mark: NoteMark) {
+        val next = if (note.mark == mark) NoteMark.NONE else mark
+        updateNote(note.copy(mark = next))
+    }
+
+    fun setClosed(note: FinanceNote, closed: Boolean) {
+        updateNote(note.copy(closed = closed))
+    }
+
+    fun deleteNote(id: Long) {
+        viewModelScope.launch { noteRepository.deleteNote(id) }
+    }
+
+    fun scheduleDeleteNote(id: Long) {
+        hiddenNoteIds.update { it + id }
+        pendingNoteDeletes.remove(id)?.cancel()
+        pendingNoteDeletes[id] = viewModelScope.launch {
+            delay(DELETE_UNDO_MS)
+            noteRepository.deleteNote(id)
+            hiddenNoteIds.update { it - id }
+            pendingNoteDeletes.remove(id)
+        }
+    }
+
+    fun undoDeleteNote(id: Long) {
+        pendingNoteDeletes.remove(id)?.cancel()
+        hiddenNoteIds.update { it - id }
+    }
+
+    fun scheduleDeleteLine(noteId: Long, lineId: Long) {
+        hiddenLineIds.update { it + lineId }
+        pendingLineDeletes.remove(lineId)?.cancel()
+        pendingLineDeletes[lineId] = viewModelScope.launch {
+            delay(DELETE_UNDO_MS)
+            noteRepository.deleteLine(noteId, lineId)
+            hiddenLineIds.update { it - lineId }
+            pendingLineDeletes.remove(lineId)
+        }
+    }
+
+    fun undoDeleteLine(lineId: Long) {
+        pendingLineDeletes.remove(lineId)?.cancel()
+        hiddenLineIds.update { it - lineId }
+    }
+
+    fun addLine(
+        noteId: Long,
+        label: String,
+        amountCents: Long,
+        occurredAt: Long = System.currentTimeMillis(),
+    ) {
+        viewModelScope.launch { noteRepository.addLine(noteId, label, amountCents, occurredAt) }
+    }
+
+    fun updateLine(line: FinanceNoteLine) {
+        viewModelScope.launch { noteRepository.updateLine(line) }
+    }
+
+    fun deleteLine(noteId: Long, lineId: Long) {
+        viewModelScope.launch { noteRepository.deleteLine(noteId, lineId) }
+    }
+
+    class Factory(
+        private val noteRepository: NoteRepository,
+        private val saveScope: CoroutineScope,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return NoteViewModel(noteRepository, saveScope) as T
+        }
+    }
+}

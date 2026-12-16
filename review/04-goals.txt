@@ -1,0 +1,662 @@
+04-goals
+Цели, вкладка / HomeTab.Goals
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/components/GoalsSectionSummary.kt =====
+
+@Composable
+fun GoalsSectionSummary(
+    goals: List<SavingsGoal>,
+    hideAmounts: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val summary = GoalProgress.summarize(goals)
+    if (summary.activeCount == 0) return
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(MoneySpacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(MoneySpacing.sm),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.goals_summary_saved,
+                        Formatters.currencyFromCents(summary.savedCents, hide = hideAmounts),
+                        Formatters.currencyFromCents(summary.targetCents, hide = hideAmounts),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "${summary.progressPercent}%",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            LinearProgressIndicator(
+                progress = { GoalProgress.displayProgressFraction(summary.targetCents, summary.savedCents) },
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            )
+            summary.dailyCents?.let { daily ->
+                Text(
+                    text = stringResource(
+                        R.string.goals_summary_daily,
+                        Formatters.currencyFromCents(daily, hide = hideAmounts),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (summary.overdueCount > 0) {
+                Text(
+                    text = stringResource(R.string.goals_summary_overdue, summary.overdueCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        }
+    }
+}
+
+===== ui/components/GoalListItem.kt =====
+
+@Composable
+fun GoalListItem(
+    goal: SavingsGoal,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onOpen: () -> Unit = {},
+    onTransfer: (() -> Unit)? = null,
+    onExpense: (() -> Unit)? = null,
+    onLog: (() -> Unit)? = null,
+    hideAmounts: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val isMoney = goal.kind == GoalKind.MONEY
+    val transferAction = if (isMoney) onTransfer else null
+    val expenseAction = if (isMoney) onExpense else null
+    val barFraction = if (isMoney) goal.progressFraction else goal.actionProgressFraction
+    val drawFraction = rememberDrawFraction(barFraction)
+    val barPercent = if (isMoney) goal.progressPercent else goal.actionProgressPercent
+    val isDeadlinePassed = goal.deadlineMillis != null &&
+        GoalProgress.isDeadlinePassed(goal.deadlineMillis) &&
+        !goal.isCompleted
+    val progressColor = when {
+        goal.isOverAchieved -> MaterialTheme.colorScheme.primary
+        goal.isCompleted -> MaterialTheme.colorScheme.primary
+        isDeadlinePassed -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.primary
+    }
+    var showMenu by remember { mutableStateOf(false) }
+
+    Card(
+        onClick = onOpen,
+        modifier = modifier
+            .pressScale()
+            .fillMaxWidth()
+            .then(
+                if (goal.isOverAchieved) {
+                    Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), MaterialTheme.shapes.large)
+                } else {
+                    Modifier
+                },
+            ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        shape = MaterialTheme.shapes.large,
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (!goal.isCompleted) 1.dp else 0.dp,
+            pressedElevation = if (!goal.isCompleted) 1.dp else 0.dp,
+            focusedElevation = if (!goal.isCompleted) 1.dp else 0.dp,
+            hoveredElevation = if (!goal.isCompleted) 1.dp else 0.dp,
+            draggedElevation = if (!goal.isCompleted) 1.dp else 0.dp,
+        ),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .background(finoraGoalBrush(goal.name.hashCode())),
+            )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(MoneySpacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(MoneySpacing.sm),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(MoneySpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = goal.name,
+                        modifier = Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    GoalStatusBadge(
+                        label = when {
+                            goal.isCompleted -> stringResource(R.string.goal_status_completed)
+                            isDeadlinePassed -> stringResource(R.string.goal_deadline_passed_short)
+                            else -> stringResource(R.string.goal_status_active)
+                        },
+                        isCompleted = goal.isCompleted,
+                        isOverdue = isDeadlinePassed,
+                    )
+                }
+
+                Box {
+                    IconButton(
+                        onClick = { showMenu = true },
+                        modifier = Modifier.size(MoneySpacing.minTouchTarget),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = stringResource(R.string.action_more),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_edit)) },
+                            onClick = {
+                                showMenu = false
+                                onEdit()
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.Edit, contentDescription = null)
+                            },
+                        )
+                        if (!goal.isCompleted && transferAction != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.goal_action_transfer)) },
+                                onClick = {
+                                    showMenu = false
+                                    transferAction()
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.SwapHoriz, contentDescription = null)
+                                },
+                            )
+                        }
+                        if (expenseAction != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.goal_action_expense)) },
+                                onClick = {
+                                    showMenu = false
+                                    expenseAction()
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.Payments, contentDescription = null)
+                                },
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_delete)) },
+                            onClick = {
+                                showMenu = false
+                                onDelete()
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.Delete, contentDescription = null)
+                            },
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = if (isMoney) {
+                    Formatters.currencyFromCents(goal.currentAmountCents, hide = hideAmounts) +
+                        " / " +
+                        Formatters.currencyFromCents(goal.targetAmountCents, hide = hideAmounts)
+                } else if (goal.actionTotal > 0) {
+                    stringResource(R.string.goal_action_progress, goal.actionDone, goal.actionTotal)
+                } else {
+                    stringResource(R.string.goal_kind_action)
+                },
+                style = moneyCaptionStyle(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val dailyCents = goal.dailyGoalCents
+            val dueLabel = goal.deadlineMillis?.let { deadline ->
+                stringResource(R.string.goal_meta_due, Formatters.shortDate(deadline))
+            }
+            val paceLabel = if (isMoney && !goal.isCompleted && dailyCents != null) {
+                stringResource(
+                    R.string.goal_meta_pace,
+                    Formatters.currencyFromCents(dailyCents, hide = hideAmounts),
+                )
+            } else {
+                null
+            }
+            val meta = listOfNotNull(dueLabel, paceLabel).joinToString(" · ")
+            if (meta.isNotBlank()) {
+                Text(
+                    text = meta,
+                    style = moneyCaptionStyle(),
+                    color = progressColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(MoneySpacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LinearProgressIndicator(
+                    progress = drawFraction,
+                    modifier = Modifier.weight(1f),
+                    color = progressColor,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                )
+                Text(
+                    text = "$barPercent%",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = progressColor,
+                )
+            }
+
+            if (onLog != null) {
+                MoneyButton(
+                    text = stringResource(R.string.goal_log_button),
+                    onClick = onLog,
+                    priority = MoneyButtonPriority.Secondary,
+                    icon = Icons.Outlined.EditNote,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        }
+    }
+}
+
+===== ui/goal/GoalViewModel.kt =====
+
+class GoalViewModel(
+    private val goalRepository: GoalRepository,
+) : ViewModel() {
+
+    val goals: StateFlow<List<SavingsGoal>> = goalRepository.observeAllGoals()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    val actions: StateFlow<List<GoalAction>> = goalRepository.observeActions()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    val activeGoals: StateFlow<List<SavingsGoal>> = goals
+        .map { list -> list.filter { !it.isCompleted } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    fun addGoal(
+        name: String,
+        targetAmountCents: Long,
+        deadlineMillis: Long? = null,
+        kind: GoalKind = GoalKind.MONEY,
+    ) {
+        viewModelScope.launch {
+            goalRepository.addGoal(
+                name = name,
+                targetAmountCents = targetAmountCents,
+                deadlineMillis = deadlineMillis,
+                kind = kind,
+                currency = com.example.money.ui.util.Formatters.activeRegion.currencyCode,
+            )
+        }
+    }
+
+    fun updateGoal(
+        goal: SavingsGoal,
+        name: String,
+        targetAmountCents: Long,
+        currentAmountCents: Long,
+        deadlineMillis: Long?,
+        kind: GoalKind = goal.kind,
+    ) {
+        viewModelScope.launch {
+            goalRepository.updateGoal(
+                goal.copy(
+                    name = name.trim(),
+                    targetAmountCents = targetAmountCents,
+                    currentAmountCents = currentAmountCents,
+                    deadlineMillis = deadlineMillis,
+                    kind = kind,
+                ),
+            )
+        }
+    }
+
+    fun addAction(
+        goalId: Long,
+        title: String,
+        completed: Boolean = false,
+        occurredAt: Long = System.currentTimeMillis(),
+    ) {
+        viewModelScope.launch {
+            goalRepository.addAction(goalId, title, completed, occurredAt)
+        }
+    }
+
+    fun setActionCompleted(actionId: Long, completed: Boolean) {
+        viewModelScope.launch {
+            goalRepository.setActionCompleted(actionId, completed)
+        }
+    }
+
+    fun deleteAction(actionId: Long) {
+        viewModelScope.launch {
+            goalRepository.deleteAction(actionId)
+        }
+    }
+
+    fun deleteGoal(goal: SavingsGoal) {
+        viewModelScope.launch {
+            goalRepository.deleteGoal(goal)
+        }
+    }
+
+    fun stageDelete(goal: SavingsGoal) {
+        goalRepository.stageDelete(goal)
+    }
+
+    fun unstageDelete(id: Long) {
+        goalRepository.unstageDelete(id)
+    }
+
+    fun hasStagedDeletes(): Boolean = goalRepository.hasStagedDeletes()
+
+    fun commitDelete(goal: SavingsGoal) {
+        viewModelScope.launch {
+            goalRepository.deleteGoal(goal)
+            goalRepository.unstageDelete(goal.id)
+        }
+    }
+
+    fun commitStagedDeletes() {
+        goalRepository.stagedGoals().forEach { commitDelete(it) }
+    }
+
+    class Factory(
+        private val goalRepository: GoalRepository,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(GoalViewModel::class.java)) {
+                return GoalViewModel(goalRepository) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+}
+
+===== domain/repository/GoalRepository.kt =====
+
+interface GoalRepository {
+
+    fun observeAllGoals(): Flow<List<SavingsGoal>>
+
+    fun observeActions(): Flow<List<GoalAction>>
+
+    suspend fun addGoal(
+        name: String,
+        targetAmountCents: Long,
+        deadlineMillis: Long? = null,
+        kind: GoalKind = GoalKind.MONEY,
+        currency: String = "USD",
+    ): Long
+
+    suspend fun updateGoal(goal: SavingsGoal)
+
+    suspend fun deleteGoal(goal: SavingsGoal)
+
+    fun stageDelete(goal: SavingsGoal)
+
+    fun unstageDelete(id: Long)
+
+    fun hasStagedDeletes(): Boolean
+
+    fun stagedGoals(): List<SavingsGoal>
+
+    suspend fun commitStagedDeletes()
+
+    suspend fun addAction(
+        goalId: Long,
+        title: String,
+        completed: Boolean = false,
+        occurredAt: Long = System.currentTimeMillis(),
+    ): Long
+
+    suspend fun setActionCompleted(actionId: Long, completed: Boolean)
+
+    suspend fun deleteAction(actionId: Long)
+}
+
+===== data/repository/GoalRepositoryImpl.kt =====
+
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
+
+
+class GoalRepositoryImpl(
+    private val database: AppDatabase,
+    private val savingsGoalDao: SavingsGoalDao,
+    private val transferDao: TransferDao,
+    private val expenseDao: ExpenseDao,
+    private val goalActionDao: GoalActionDao,
+    private val syncQueueRecorder: SyncQueueRecorder,
+    private val appMode: Flow<AppMode>,
+) : GoalRepository {
+
+    private val stagedDeletes = StagedDeletes<SavingsGoal>()
+
+    override fun observeAllGoals(): Flow<List<SavingsGoal>> =
+        stagedDeletes.excluding(observeStoredGoals()) { it.id }
+
+    private fun observeStoredGoals(): Flow<List<SavingsGoal>> =
+        appMode.map { it.name }.distinctUntilChanged().flatMapLatest { mode ->
+        combine(
+            savingsGoalDao.observeAllGoals(mode),
+            transferDao.observeGoalTransferTotals(mode),
+            expenseDao.observeGoalExpenseTotals(mode),
+            goalActionDao.observeAll(mode),
+        ) { goals, totals, spent, actions ->
+            val allocatedByGoal = totals.associate { row -> row.goalId to row.totalAmount }
+            val spentByGoal = spent.associate { row -> row.goalId to row.totalAmount }
+            val actionsByGoal = actions.groupBy { it.goalId }
+            goals.map { entity ->
+                val steps = actionsByGoal[entity.id].orEmpty()
+                entity.toDomain().copy(
+                    currentAmountCents = GlobalFinanceEngine.goalNetCents(
+                        transferCents = allocatedByGoal[entity.id] ?: 0L,
+                        expenseCents = spentByGoal[entity.id] ?: 0L,
+                    ),
+                    actionDone = steps.count { it.completed },
+                    actionTotal = steps.size,
+                )
+            }
+        }
+        }
+
+    override fun observeActions(): Flow<List<GoalAction>> =
+        appMode.map { it.name }.distinctUntilChanged().flatMapLatest { mode ->
+            goalActionDao.observeAll(mode)
+        }.map { rows -> rows.map { it.toDomain() } }
+
+    override suspend fun addGoal(
+        name: String,
+        targetAmountCents: Long,
+        deadlineMillis: Long?,
+        kind: GoalKind,
+        currency: String,
+    ): Long = SyncWriteGuard.withWriteLock {
+        val now = System.currentTimeMillis()
+        val code = currency.ifBlank { "USD" }
+        val id = savingsGoalDao.insert(
+            SavingsGoalEntity(
+                name = name.trim(),
+                mode = appMode.first().name,
+                targetAmountCents = targetAmountCents,
+                currentAmountCents = 0L,
+                currency = code,
+                currencyCode = code,
+                deadlineMillis = deadlineMillis,
+                updatedAt = now,
+                kind = kind.name,
+            ),
+        )
+        savingsGoalDao.getGoalById(id)?.let { syncQueueRecorder.recordGoal(it) }
+        id
+    }
+
+    override suspend fun updateGoal(goal: SavingsGoal) {
+        SyncWriteGuard.withWriteLock {
+            val now = System.currentTimeMillis()
+            val existing = savingsGoalDao.getGoalById(goal.id) ?: return@withWriteLock
+            val entity = existing.copy(
+                name = goal.name.trim(),
+                targetAmountCents = goal.targetAmountCents,
+                currentAmountCents = existing.currentAmountCents,
+                currency = goal.currency,
+                currencyCode = goal.currency.ifBlank { existing.currencyCode },
+                deadlineMillis = goal.deadlineMillis,
+                updatedAt = now,
+                kind = goal.kind.name,
+                logicalClock = existing.logicalClock + 1,
+                updatedAtUtc = now,
+            )
+            savingsGoalDao.update(entity)
+            syncQueueRecorder.recordGoal(entity)
+        }
+    }
+
+    override fun stageDelete(goal: SavingsGoal) {
+        stagedDeletes.stage(goal.id, goal)
+    }
+
+    override fun unstageDelete(id: Long) {
+        stagedDeletes.unstage(id)
+    }
+
+    override fun hasStagedDeletes(): Boolean = !stagedDeletes.isEmpty()
+
+    override fun stagedGoals(): List<SavingsGoal> = stagedDeletes.snapshot()
+
+    override suspend fun commitStagedDeletes() {
+        stagedDeletes.snapshot().forEach { goal ->
+            deleteGoal(goal)
+            stagedDeletes.unstage(goal.id)
+        }
+    }
+
+    override suspend fun deleteGoal(goal: SavingsGoal) {
+        SyncWriteGuard.withWriteLock {
+            database.withTransaction {
+                val existing = savingsGoalDao.getGoalById(goal.id) ?: return@withTransaction
+                val now = System.currentTimeMillis()
+                val transfers = transferDao.getByGoalId(existing.id)
+                val expenses = expenseDao.getByGoalId(existing.id)
+                val actions = goalActionDao.getByGoalId(existing.id)
+                transfers.forEach { transferDao.delete(it) }
+                expenses.forEach { expenseDao.delete(it) }
+                actions.forEach { goalActionDao.deleteById(it.id) }
+                val marked = existing.copy(updatedAt = now)
+                database.ledgerDao().deleteGoalEntries(existing.id)
+                savingsGoalDao.delete(existing)
+                transfers.forEach { syncQueueRecorder.recordTransfer(it, deleted = true) }
+                expenses.forEach { syncQueueRecorder.recordExpense(it, deleted = true) }
+                actions.forEach { action ->
+                    syncQueueRecorder.recordGoalAction(action, existing.syncId, deleted = true)
+                }
+                syncQueueRecorder.recordGoal(marked, deleted = true)
+            }
+        }
+    }
+
+    override suspend fun addAction(
+        goalId: Long,
+        title: String,
+        completed: Boolean,
+        occurredAt: Long,
+    ): Long =
+        SyncWriteGuard.withWriteLock {
+            val trimmed = title.trim()
+            if (trimmed.isEmpty()) return@withWriteLock 0L
+            val goalSyncId = savingsGoalDao.getGoalById(goalId)?.syncId ?: return@withWriteLock 0L
+            val sortOrder = goalActionDao.maxSortOrder(goalId) + 1
+            val now = System.currentTimeMillis()
+            val id = goalActionDao.insert(
+                GoalActionEntity(
+                    goalId = goalId,
+                    title = trimmed,
+                    completed = completed,
+                    sortOrder = sortOrder,
+                    occurredAt = occurredAt,
+                    updatedAt = now,
+                ),
+            )
+            goalActionDao.getById(id)?.let { syncQueueRecorder.recordGoalAction(it, goalSyncId) }
+            id
+        }
+
+    override suspend fun setActionCompleted(actionId: Long, completed: Boolean) {
+        SyncWriteGuard.withWriteLock {
+            val existing = goalActionDao.getById(actionId) ?: return@withWriteLock
+            val goalSyncId = savingsGoalDao.getGoalById(existing.goalId)?.syncId ?: return@withWriteLock
+            val updated = existing.copy(completed = completed, updatedAt = System.currentTimeMillis())
+            goalActionDao.update(updated)
+            syncQueueRecorder.recordGoalAction(updated, goalSyncId)
+        }
+    }
+
+    override suspend fun deleteAction(actionId: Long) {
+        SyncWriteGuard.withWriteLock {
+            val existing = goalActionDao.getById(actionId) ?: return@withWriteLock
+            val goalSyncId = savingsGoalDao.getGoalById(existing.goalId)?.syncId
+            goalActionDao.deleteById(actionId)
+            if (goalSyncId != null) {
+                syncQueueRecorder.recordGoalAction(existing, goalSyncId, deleted = true)
+            }
+        }
+    }
+}

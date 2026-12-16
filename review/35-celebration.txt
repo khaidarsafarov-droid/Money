@@ -1,0 +1,106 @@
+35-celebration
+Долг закрыт / DebtCelebrationDialog
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/debtors/DebtCelebrationDialog.kt =====
+
+enum class CelebrationReward {
+    WALK,
+    MOVIE,
+    MEAL,
+}
+
+@Composable
+fun DebtCelebrationDialog(
+    debtor: Debtor,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val shareText = stringResource(R.string.celebration_share_text)
+    var selectedReward by remember { mutableStateOf<CelebrationReward?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.celebration_title),
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = stringResource(R.string.celebration_body, debtor.name),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(R.string.celebration_reward_prompt),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CelebrationReward.entries.forEach { reward ->
+                        FilterChip(
+                            selected = selectedReward == reward,
+                            onClick = { selectedReward = reward },
+                            label = {
+                                Text(
+                                    when (reward) {
+                                        CelebrationReward.WALK -> stringResource(R.string.celebration_reward_walk)
+                                        CelebrationReward.MOVIE -> stringResource(R.string.celebration_reward_movie)
+                                        CelebrationReward.MEAL -> stringResource(R.string.celebration_reward_meal)
+                                    },
+                                )
+                            },
+                        )
+                    }
+                }
+                if (selectedReward != null) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = "🎉",
+                                style = MaterialTheme.typography.displaySmall,
+                            )
+                            Text(
+                                text = stringResource(R.string.celebration_postcard_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = selectedReward != null,
+                onClick = {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareText)
+                    }
+                    context.startActivity(Intent.createChooser(intent, null))
+                    onDismiss()
+                },
+            ) {
+                Text(stringResource(R.string.celebration_share))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_close))
+            }
+        },
+    )
+}

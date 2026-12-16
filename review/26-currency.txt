@@ -1,0 +1,189 @@
+26-currency
+Валюта по умолчанию / CurrencyPickerDialog
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/settings/CurrencyPickerDialog.kt =====
+
+@Composable
+fun CurrencyPickerDialog(
+    selected: CurrencyRegion,
+    onDismiss: () -> Unit,
+    onSelect: (CurrencyRegion) -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val catalog = remember { CurrencyRegion.catalog() }
+    val visible = catalog.filter { region ->
+        val needle = query.trim()
+        needle.isEmpty() ||
+            region.currencyCode.contains(needle, ignoreCase = true) ||
+            region.displayName.contains(needle, ignoreCase = true)
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.currency_settings_title)) },
+        text = {
+            DialogImeEffect()
+            Column(
+                modifier = Modifier.scrollAboveIme(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text(stringResource(R.string.currency_search)) },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bringIntoViewOnFocus(),
+                )
+                LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                    items(visible, key = { it.currencyCode }, contentType = { "currency" }) { region ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelect(region) }
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column {
+                                Text(
+                                    text = region.currencyCode,
+                                    fontWeight = if (region == selected) FontWeight.Bold else FontWeight.Normal,
+                                )
+                                Text(
+                                    text = region.displayName,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(text = region.symbol)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_close))
+            }
+        },
+    )
+}
+
+===== settings/CurrencyRegion.kt =====
+
+/**
+ * Any ISO currency chosen in settings. Amounts across the app use this code.
+ */
+class CurrencyRegion private constructor(
+    val currencyCode: String,
+) {
+    val name: String get() = currencyCode
+
+    val locale: Locale get() = Locale.getDefault()
+
+    val symbol: String
+        get() = currency.symbol
+
+    val displayName: String
+        get() = currency.getDisplayName(Locale.getDefault())
+
+    private val currency: Currency
+        get() = Currency.getInstance(currencyCode)
+
+    override fun equals(other: Any?): Boolean =
+        other is CurrencyRegion && other.currencyCode == currencyCode
+
+    override fun hashCode(): Int = currencyCode.hashCode()
+
+    override fun toString(): String = currencyCode
+
+    companion object {
+        val US: CurrencyRegion = CurrencyRegion("USD")
+
+        private val preferredCodes = listOf(
+            "TJS",
+            "USD",
+            "EUR",
+            "RUB",
+            "UZS",
+            "KZT",
+            "KGS",
+            "UAH",
+            "TRY",
+            "GBP",
+            "CNY",
+            "AED",
+        )
+
+        fun fromCode(code: String): CurrencyRegion {
+            val normalized = when (val raw = code.trim().uppercase(Locale.ROOT)) {
+                "US" -> "USD"
+                else -> raw
+            }
+            return if (isIsoCurrency(normalized)) CurrencyRegion(normalized) else US
+        }
+
+        fun catalog(): List<CurrencyRegion> {
+            val available = Currency.getAvailableCurrencies()
+                .map { it.currencyCode }
+                .filter { isIsoCurrency(it) }
+                .sorted()
+            return (preferredCodes + available)
+                .distinct()
+                .map { CurrencyRegion(it) }
+        }
+
+        private fun isIsoCurrency(code: String): Boolean {
+            if (code.length != 3 || code.any { !it.isLetter() }) return false
+            return try {
+                Currency.getInstance(code)
+                true
+            } catch (_: IllegalArgumentException) {
+                false
+            }
+        }
+    }
+}
+
+===== domain/util/CurrencyTotals.kt =====
+
+object CurrencyTotals {
+    fun format(totals: Map<String, Long>): String =
+        totals.entries
+            .filter { it.value != 0L }
+            .sortedBy { it.key }
+            .joinToString(" · ") { (code, minor) -> formatMinor(minor, code) }
+
+    fun formatMinor(storedHundredths: Long, currencyCode: String): String {
+        val code = currencyCode.trim().uppercase().ifBlank { "USD" }
+        val digits = fractionDigits(code)
+        val negative = storedHundredths < 0
+        val absolute = abs(storedHundredths)
+        val displayFactor = 10.0.pow(digits).toLong().coerceAtLeast(1L)
+        val displayMinor = absolute * displayFactor / 100L
+        val major = displayMinor / displayFactor
+        val fraction = displayMinor % displayFactor
+        val number = if (digits == 0) {
+            major.toString()
+        } else {
+            major.toString() + "." + fraction.toString().padStart(digits, '0')
+        }
+        return (if (negative) "-" else "") + symbol(code) + number
+    }
+
+    fun fractionDigits(currencyCode: String): Int =
+        try {
+            Currency.getInstance(currencyCode.trim().uppercase()).defaultFractionDigits.coerceAtLeast(0)
+        } catch (_: IllegalArgumentException) {
+            2
+        }
+
+    private fun symbol(code: String): String =
+        try {
+            Currency.getInstance(code).symbol
+        } catch (_: IllegalArgumentException) {
+            code
+        }
+}

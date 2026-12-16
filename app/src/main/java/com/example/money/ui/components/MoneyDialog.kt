@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -52,11 +53,14 @@ fun MoneyDialog(
             modifier = Modifier.fillMaxSize().imePadding(),
             contentAlignment = Alignment.Center,
         ) {
+            // Robolectric dialog windows report an infinite max height. A finite cap
+            // keeps verticalScroll legal there; a real window is already bounded.
+            val sheetMax = if (maxHeight == Dp.Infinity) 800.dp else maxHeight
             Surface(
                 modifier = modifier
                     .fillMaxWidth()
                     .padding(horizontal = MoneySpacing.lg)
-                    .heightIn(max = maxHeight),
+                    .heightIn(max = sheetMax),
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 tonalElevation = 6.dp,

@@ -1,0 +1,1442 @@
+02-home
+Главная / HomeScreen HomeTab.Home
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/home/HomeScreen.kt =====
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    launchConfig: HomeLaunchConfig = HomeLaunchConfig(),
+    notificationsEnabled: Boolean = true,
+    notificationPromptDismissed: Boolean = false,
+    requestNotificationPermissionIfNeeded: (NotificationPermissionReason) -> Unit = {},
+    onDismissNotificationPrompt: () -> Unit = {},
+    onRequestCalendarPermission: () -> Unit = {},
+    onOpenVoiceSettings: () -> Unit = {},
+    onOpenAppLanguage: () -> Unit = {},
+    onOpenPrivacySettings: () -> Unit = {},
+    onOpenTrash: () -> Unit = {},
+    onOpenAutopilotSettings: () -> Unit = {},
+    onOpenCalendarSettings: () -> Unit = {},
+    onOpenDebtNotificationSettings: () -> Unit = {},
+    onOpenBackupSettings: () -> Unit = {},
+    onOpenSyncSettings: () -> Unit = {},
+    onOpenGoalHub: () -> Unit = {},
+    onOpenClients: () -> Unit = {},
+    onOpenGoalDetail: (Long) -> Unit = {},
+    onLaunchConfigConsumed: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val debtorNotFoundMessage = stringResource(R.string.debtor_not_found)
+    val calendarSyncFailedMessage = stringResource(R.string.calendar_sync_failed)
+    val calendarRemovedMessage = stringResource(R.string.calendar_removed)
+    val syncUrlCopiedMessage = stringResource(R.string.sync_web_url_copied)
+    val autopilotAppliedTemplate = stringResource(R.string.autopilot_applied)
+    val autopilotFailedMessage = stringResource(R.string.autopilot_apply_failed)
+    val debtAdvanceSavedMessage = stringResource(R.string.msg_debt_advance_saved)
+    val debtAdvanceFailedMessage = stringResource(R.string.error_debt_advance_failed)
+    val paymentNeutralMessage = stringResource(R.string.msg_payment_neutral)
+    val paymentFailedMessage = stringResource(R.string.error_payment_failed)
+    val app = context.applicationContext as MoneyApplication
+
+    val goalViewModel: GoalViewModel = viewModel(
+        factory = GoalViewModel.Factory(app.goalRepository),
+    )
+    val budgetViewModel: BudgetViewModel = viewModel(
+        factory = BudgetViewModel.Factory(app.budgetRepository),
+    )
+    val debtListViewModel: DebtListViewModel = viewModel(
+        factory = DebtListViewModel.Factory(app.debtorRepository, app.preferencesStore),
+    )
+    val noteViewModel: NoteViewModel = viewModel(
+        factory = NoteViewModel.Factory(app.noteRepository, app.applicationScope),
+    )
+    val debtorsViewModel: DebtorsViewModel = viewModel(
+        factory = DebtorsViewModel.Factory(
+            app.debtorRepository,
+            app.debtReminderScheduler,
+            app.preferencesStore,
+            app.debtCalendarSyncService,
+            app.personalDebtMessageScheduler,
+        ),
+    )
+
+    val goals by goalViewModel.goals.collectAsStateWithLifecycle()
+    val notes by noteViewModel.visibleNotes.collectAsStateWithLifecycle()
+    val noteLines by noteViewModel.visibleLines.collectAsStateWithLifecycle()
+    val currencyRegion by app.preferencesStore.currencyRegion.collectAsStateWithLifecycle(
+        initialValue = CurrencyRegion.US,
+    )
+    val appMode by app.preferencesStore.appMode.collectAsStateWithLifecycle(
+        initialValue = AppMode.PERSONAL,
+    )
+    val modeAccent = if (appMode == AppMode.PROFESSIONAL) {
+        MaterialTheme.colorScheme.tertiary
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+    val modeOnAccent = if (appMode == AppMode.PROFESSIONAL) {
+        MaterialTheme.colorScheme.onTertiary
+    } else {
+        MaterialTheme.colorScheme.onPrimary
+    }
+    SideEffect { Formatters.activeRegion = currencyRegion }
+    val goalActions by goalViewModel.actions.collectAsStateWithLifecycle()
+    val allDebtors by debtorsViewModel.allDebtorsList.collectAsStateWithLifecycle()
+    val debtors by debtListViewModel.debtors.collectAsStateWithLifecycle()
+    val debtTab by debtListViewModel.debtTab.collectAsStateWithLifecycle()
+    val debtorFilter by debtListViewModel.filter.collectAsStateWithLifecycle()
+    val debtSearchQuery by debtListViewModel.searchQuery.collectAsStateWithLifecycle()
+    val debtMetrics by debtorsViewModel.debtMetrics.collectAsStateWithLifecycle()
+    val privacySettings by debtorsViewModel.privacySettings.collectAsStateWithLifecycle()
+    val autopilotSettings by debtorsViewModel.autopilotSettings.collectAsStateWithLifecycle()
+    val advisorMessages by debtorsViewModel.advisorMessages.collectAsStateWithLifecycle()
+    val budgetSummary by budgetViewModel.budgetSummary.collectAsStateWithLifecycle()
+    val availableBalanceCents = budgetSummary.availableBalanceCents
+    val goalMetrics = remember(goals) { GlobalFinanceEngine.activeGoalMetrics(goals) }
+    val userProfile by app.preferencesStore.userProfile.collectAsStateWithLifecycle(initialValue = UserProfile())
+    val goalProgressPercent = remember(goalMetrics) {
+        val pool = goalMetrics.totalAccumulatedCents + goalMetrics.totalRemainingToGoalCents
+        if (pool <= 0L) 0 else ((goalMetrics.totalAccumulatedCents * 100L) / pool).toInt().coerceIn(0, 100)
+    }
+
+    var selectedTab by remember { mutableIntStateOf(launchConfig.initialTab.ordinal) }
+    val showAddDebtorDialogState = remember { mutableStateOf(false) }
+    var showAddDebtorDialog by showAddDebtorDialogState
+    val editDebtorState = remember { mutableStateOf<Debtor?>(null) }
+    var editDebtor by editDebtorState
+    val showDebtPaymentDialogState = remember { mutableStateOf<Debtor?>(null) }
+    var showDebtPaymentDialog by showDebtPaymentDialogState
+    val historyDebtorState = remember { mutableStateOf<Debtor?>(null) }
+    val debtPaymentPrefillCentsState = remember { mutableLongStateOf(0L) }
+    var debtPaymentPrefillCents by debtPaymentPrefillCentsState
+    val showTransferDialogState = remember { mutableStateOf(false) }
+    var showTransferDialog by showTransferDialogState
+    val showExpenseDialogState = remember { mutableStateOf(false) }
+    var showExpenseDialog by showExpenseDialogState
+    val goalExpenseTargetState = remember { mutableStateOf<SavingsGoal?>(null) }
+    var goalExpenseTarget by goalExpenseTargetState
+    val showGoalTransferDialogState = remember { mutableStateOf<SavingsGoal?>(null) }
+    var showGoalTransferDialog by showGoalTransferDialogState
+    val showAddGoalDialogState = remember { mutableStateOf(false) }
+    var showAddGoalDialog by showAddGoalDialogState
+    val progressLogGoalState = remember { mutableStateOf<SavingsGoal?>(null) }
+    var progressLogGoal by progressLogGoalState
+    val editGoalState = remember { mutableStateOf<SavingsGoal?>(null) }
+    var editGoal by editGoalState
+    val showAddSheetState = remember { mutableStateOf(false) }
+    var showAddSheet by showAddSheetState
+    var showDebtAddMenu by remember { mutableStateOf(false) }
+    val showNoteFormState = remember { mutableStateOf(false) }
+    var showNoteForm by showNoteFormState
+    val openNoteIdState = rememberSaveable(
+        saver = Saver(
+            save = { state -> state.value },
+            restore = { saved -> mutableStateOf(saved) },
+        ),
+    ) { mutableStateOf<Long?>(null) }
+    var openNoteId by openNoteIdState
+    val showCurrencyPickerState = remember { mutableStateOf(false) }
+    var showCurrencyPicker by showCurrencyPickerState
+    var addHighlight by remember { mutableStateOf(AddAction.Expense) }
+    var addSheetActions by remember { mutableStateOf(AddAction.entries.toList()) }
+    var showTopMenu by remember { mutableStateOf(false) }
+    val showAdvisorSheetState = remember { mutableStateOf(false) }
+    var showAdvisorSheet by showAdvisorSheetState
+    val showIncomeIdeasState = remember { mutableStateOf(false) }
+    var showIncomeIdeas by showIncomeIdeasState
+    val remindDebtorState = remember { mutableStateOf<Debtor?>(null) }
+    var remindDebtor by remindDebtorState
+
+    val personalBranchSettings by debtorsViewModel.personalBranchSettings.collectAsStateWithLifecycle()
+
+    val celebrationDebtor by debtorsViewModel.celebrationDebtor.collectAsStateWithLifecycle()
+    val pendingCalendarClose by debtorsViewModel.pendingCalendarClose.collectAsStateWithLifecycle()
+    val calendarMessage by debtorsViewModel.calendarMessage.collectAsStateWithLifecycle()
+    val showCheckIn by debtorsViewModel.showCheckIn.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
+    var openDebtSearch by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    var showWorkClients by rememberSaveable { mutableStateOf(false) }
+    var photoLines by remember { mutableStateOf<List<ParsedDebtLine>?>(null) }
+    var photoBusy by remember { mutableStateOf(false) }
+    val cameraFile = remember { mutableStateOf<java.io.File?>(null) }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val file = cameraFile.value
+        cameraFile.value = null
+        if (!saved || file == null) {
+            file?.delete()
+            return@rememberLauncherForActivityResult
+        }
+        scope.launch {
+            photoBusy = true
+            try {
+                photoLines = DebtPhotoOcr.recognize(context, listOf(file))
+            } finally {
+                file.delete()
+                photoBusy = false
+            }
+        }
+    }
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(8),
+    ) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        scope.launch {
+            photoBusy = true
+            val files = uris.mapNotNull { DebtPhotoFiles.copyUri(context, it) }
+            try {
+                photoLines = DebtPhotoOcr.recognize(context, files)
+            } finally {
+                files.forEach { it.delete() }
+                photoBusy = false
+            }
+        }
+    }
+    val startDebtCamera: () -> Unit = {
+        val file = DebtPhotoFiles.newCapture(context)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        cameraFile.value = file
+        cameraLauncher.launch(uri)
+    }
+    val startDebtGallery: () -> Unit = {
+        galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+    val importFromPhoto = appMode == AppMode.PROFESSIONAL
+    var tabletSection by remember {
+        mutableStateOf(
+            when (launchConfig.initialTab) {
+                HomeTab.Home -> HomeSection.Home
+                HomeTab.Goals -> HomeSection.Goals
+                HomeTab.Debts -> HomeSection.Debts
+                HomeTab.Notes -> HomeSection.Notes
+                HomeTab.More -> HomeSection.Notes
+            },
+        )
+    }
+    var tabletSelection by remember { mutableStateOf<HomeListSelection>(HomeListSelection.Overview) }
+    var highlightedDebtorId by remember { mutableStateOf<Long?>(null) }
+    val contactHistoryTargetState = remember { mutableStateOf<Pair<String, String>?>(null) }
+    var contactHistoryTarget by contactHistoryTargetState
+
+    val openContactHistory: (String, String) -> Unit = { lookupKey, displayName ->
+        contactHistoryTarget = lookupKey to displayName
+    }
+
+    suspend fun showMessage(message: String) {
+        snackbarHostState.showSnackbar(message)
+    }
+
+    val noteDeletedMessage = stringResource(R.string.note_deleted)
+    val debtorDeletedMessage = stringResource(R.string.msg_debtor_deleted)
+    val goalDeletedMessage = stringResource(R.string.msg_goal_deleted)
+    val debtorPaidMessage = stringResource(R.string.msg_debtor_paid)
+    val undoDeleteLabel = stringResource(R.string.action_undo)
+    val undoJob = remember { mutableStateOf<Job?>(null) }
+    fun offerUndo(
+        message: String = noteDeletedMessage,
+        start: () -> Unit = {},
+        commit: () -> Unit = {},
+        undo: () -> Unit,
+    ) {
+        start()
+        val previous = undoJob.value
+        val session = UndoSession(commit = commit, undo = undo)
+        val job = scope.launch {
+            previous?.join()
+            var undone = false
+            try {
+                val result = withTimeoutOrNull(5_000) {
+                    snackbarHostState.showSnackbar(
+                        message = message,
+                        actionLabel = undoDeleteLabel,
+                        duration = SnackbarDuration.Indefinite,
+                    )
+                }
+                undone = result == SnackbarResult.ActionPerformed
+                if (undone) vibrate(context, HapticStrength.MEDIUM)
+            } finally {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                session.finish(undone && isActive)
+            }
+        }
+        previous?.cancel()
+        undoJob.value = job
+    }
+    fun deleteDebtorWithUndo(debtor: Debtor) {
+        debtorsViewModel.stageDelete(debtor)
+        app.stagedDeleteCoordinator.stage(StagedDeleteKind.DEBT, debtor.id)
+    }
+    fun deleteGoalWithUndo(goal: SavingsGoal) {
+        goalViewModel.stageDelete(goal)
+        app.stagedDeleteCoordinator.stage(StagedDeleteKind.GOAL, goal.id)
+    }
+    val pendingDeletes by app.stagedDeleteCoordinator.records.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingDeletes) {
+        val record = pendingDeletes.maxByOrNull { it.stagedUntilUtc } ?: return@LaunchedEffect
+        val message = when (record.kind) {
+            StagedDeleteKind.DEBT -> debtorDeletedMessage
+            StagedDeleteKind.GOAL -> goalDeletedMessage
+        }
+        val remaining = (record.stagedUntilUtc - System.currentTimeMillis()).coerceAtLeast(1L)
+        val result = withTimeoutOrNull(remaining) {
+            snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = undoDeleteLabel,
+                duration = SnackbarDuration.Indefinite,
+            )
+        }
+        when (result) {
+            SnackbarResult.ActionPerformed -> {
+                vibrate(context, HapticStrength.MEDIUM)
+                app.stagedDeleteCoordinator.undoNow(record.kind, record.id)
+                when (record.kind) {
+                    StagedDeleteKind.DEBT -> debtorsViewModel.unstageDelete(record.id)
+                    StagedDeleteKind.GOAL -> goalViewModel.unstageDelete(record.id)
+                }
+            }
+            SnackbarResult.Dismissed -> app.stagedDeleteCoordinator.commitNow(record.kind, record.id)
+            null -> Unit
+        }
+    }
+    fun markDebtPaidWithUndo(debtor: Debtor) {
+        scope.launch {
+            val paymentId = debtorsViewModel.markAsPaidReturningId(debtor.id) ?: return@launch
+            offerUndo(
+                message = debtorPaidMessage,
+                undo = {
+                    scope.launch { debtorsViewModel.undoPaymentSync(debtor.id, paymentId) }
+                },
+            )
+        }
+    }
+
+    val welcomeMessage = stringResource(R.string.welcome_title)
+    LaunchedEffect(userProfile.onboardingCompleted) {
+        if (userProfile.onboardingCompleted && WelcomePreferences.shouldShowWelcome(context)) {
+            WelcomePreferences.markWelcomeSeen(context)
+            showMessage(welcomeMessage)
+        }
+    }
+
+    LaunchedEffect(
+        launchConfig.openExpenseDialog,
+        launchConfig.openQuickAddDialog,
+        launchConfig.openAddDebtDialog,
+        launchConfig.initialTab,
+        launchConfig.initialDebtTab,
+        launchConfig.highlightDebtorId,
+        launchConfig.openDebtPaymentForDebtorId,
+        launchConfig.openWeeklyCheckIn,
+    ) {
+        selectedTab = launchConfig.initialTab.ordinal
+        tabletSection = when (launchConfig.initialTab) {
+            HomeTab.Home -> HomeSection.Home
+            HomeTab.Goals -> HomeSection.Goals
+            HomeTab.Debts -> HomeSection.Debts
+            HomeTab.Notes -> HomeSection.Notes
+            HomeTab.More -> HomeSection.Notes
+        }
+        debtListViewModel.setDebtTab(launchConfig.initialDebtTab)
+
+        if (launchConfig.openAddDebtDialog) {
+            showAddDebtorDialog = true
+        }
+
+        if (launchConfig.openExpenseDialog || launchConfig.openQuickAddDialog) {
+            addHighlight = plusHighlight(PagePlusAction.AddAnything)
+            addSheetActions = plusSheetActions(PagePlusAction.AddAnything).orEmpty()
+            showAddSheet = true
+        }
+
+        val targetDebtorId = launchConfig.openDebtPaymentForDebtorId
+            ?: launchConfig.highlightDebtorId
+        if (targetDebtorId != null) {
+            val debtor = debtorsViewModel.getDebtorById(targetDebtorId)
+            if (debtor != null) {
+                debtListViewModel.setFilter(
+                    when {
+                        debtor.isPaid -> DebtorFilter.PAID
+                        debtor.dueStatus() == DebtDueStatus.OVERDUE ->
+                            DebtorFilter.OVERDUE
+                        else -> DebtorFilter.ACTIVE
+                    },
+                )
+                debtListViewModel.setDebtTab(DebtTab.forDebtType(debtor.debtType))
+                highlightedDebtorId = targetDebtorId
+                tabletSection = HomeSection.Debts
+                tabletSelection = HomeListSelection.DebtorItem(debtor)
+                if (launchConfig.openDebtPaymentForDebtorId != null && !debtor.isPaid) {
+                    showDebtPaymentDialog = debtor
+                }
+            } else if (launchConfig.highlightDebtorId != null) {
+                showMessage(debtorNotFoundMessage)
+            }
+        }
+
+        if (launchConfig.openWeeklyCheckIn) {
+            debtListViewModel.setDebtTab(DebtTab.IOwe)
+            debtorsViewModel.openCheckIn()
+        }
+
+        onLaunchConfigConsumed()
+    }
+
+    LaunchedEffect(highlightedDebtorId, debtors) {
+        val debtorId = highlightedDebtorId ?: return@LaunchedEffect
+        val index = debtors.indexOfFirst { it.id == debtorId }
+        if (index >= 0) {
+            listState.animateScrollToItem(index + 2)
+        }
+    }
+
+    LaunchedEffect(calendarMessage) {
+        when (calendarMessage?.substringBefore('#')) {
+            "calendar_failed" -> showMessage(calendarSyncFailedMessage)
+            "calendar_removed" -> showMessage(calendarRemovedMessage)
+        }
+        if (calendarMessage != null) {
+            debtorsViewModel.dismissCalendarMessage()
+        }
+    }
+
+    val calendarSettings by debtorsViewModel.calendarSettings.collectAsStateWithLifecycle()
+    var hasCalendarPermissions by remember {
+        mutableStateOf(app.debtCalendarSyncService.hasPermissions())
+    }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                hasCalendarPermissions = app.debtCalendarSyncService.hasPermissions()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(appMode) {
+        if (launchConfig.highlightDebtorId == null && launchConfig.openDebtPaymentForDebtorId == null) {
+            debtListViewModel.setFilter(
+                if (appMode == AppMode.PROFESSIONAL) DebtorFilter.ALL else DebtorFilter.ACTIVE,
+            )
+        }
+    }
+    LaunchedEffect(hasCalendarPermissions, calendarSettings.autoSyncEnabled) {
+        if (hasCalendarPermissions && calendarSettings.autoSyncEnabled) {
+            debtorsViewModel.retryCalendarSyncIfNeeded()
+        }
+    }
+
+    HomeDialogs(
+        context = context,
+        app = app,
+        scope = scope,
+        showMessage = ::showMessage,
+        openContactHistory = openContactHistory,
+        debtorsViewModel = debtorsViewModel,
+        budgetViewModel = budgetViewModel,
+        goalViewModel = goalViewModel,
+        noteViewModel = noteViewModel,
+        debtTab = debtTab,
+        availableBalanceCents = availableBalanceCents,
+        allDebtors = allDebtors,
+        privacySettings = privacySettings,
+        personalBranchSettings = personalBranchSettings,
+        goals = goals,
+        goalActions = goalActions,
+        goalMetrics = goalMetrics,
+        advisorMessages = advisorMessages,
+        currencyRegion = currencyRegion,
+        celebrationDebtor = celebrationDebtor,
+        pendingCalendarClose = pendingCalendarClose,
+        addHighlight = addHighlight,
+        addSheetActions = addSheetActions,
+        showAddDebtorDialogState = showAddDebtorDialogState,
+        editDebtorState = editDebtorState,
+        contactHistoryTargetState = contactHistoryTargetState,
+        remindDebtorState = remindDebtorState,
+        showDebtPaymentDialogState = showDebtPaymentDialogState,
+        debtPaymentPrefillCentsState = debtPaymentPrefillCentsState,
+        showIncomeIdeasState = showIncomeIdeasState,
+        showTransferDialogState = showTransferDialogState,
+        showGoalTransferDialogState = showGoalTransferDialogState,
+        showExpenseDialogState = showExpenseDialogState,
+        goalExpenseTargetState = goalExpenseTargetState,
+        showAddGoalDialogState = showAddGoalDialogState,
+        progressLogGoalState = progressLogGoalState,
+        editGoalState = editGoalState,
+        showNoteFormState = showNoteFormState,
+        openNoteIdState = openNoteIdState,
+        showCurrencyPickerState = showCurrencyPickerState,
+        showAddSheetState = showAddSheetState,
+        showAdvisorSheetState = showAdvisorSheetState,
+        onDebtWithDueDateSaved = {
+            requestNotificationPermissionIfNeeded(NotificationPermissionReason.FIRST_DUE_DEBT)
+        },
+    )
+
+    photoLines?.let { lines ->
+        val savedMessage = stringResource(R.string.debt_import_saved)
+        DebtPhotoReviewSheet(
+            lines = lines,
+            onDismiss = { photoLines = null },
+            onSave = { imported ->
+                scope.launch {
+                    val type = if (debtTab == com.example.money.ui.debtors.DebtTab.IOwe) {
+                        DebtType.DEBTOR
+                    } else {
+                        DebtType.CREDITOR
+                    }
+                    val count = debtorsViewModel.importDebts(
+                        imported,
+                        currencyRegion.currencyCode,
+                        type,
+                    )
+                    photoLines = null
+                    if (count > 0) {
+                        vibrate(context, HapticStrength.MEDIUM)
+                        showMessage(savedMessage)
+                        if (imported.any { it.dateDue > 0L }) {
+                            requestNotificationPermissionIfNeeded(NotificationPermissionReason.FIRST_DUE_DEBT)
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    BoxWithConstraints(modifier = modifier) {
+        val isTablet = isTabletWidth(maxWidth)
+        val syncState by app.syncService.connectionState.collectAsStateWithLifecycle()
+
+        val topBar: @Composable () -> Unit = {
+            val page = HomeTab.entries.getOrElse(selectedTab) { HomeTab.Home }
+            val title = when {
+                page == HomeTab.Debts && showWorkClients -> stringResource(R.string.clients_title)
+                page == HomeTab.Debts -> stringResource(R.string.tab_debts)
+                page == HomeTab.Goals -> stringResource(R.string.section_goals)
+                page == HomeTab.More -> stringResource(R.string.nav_more)
+                else -> stringResource(R.string.home_brand)
+            }
+            TopAppBar(
+                title = {
+                    Text(
+                        text = title,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                actions = {
+                    if (isTablet) {
+                        SingleChoiceSegmentedButtonRow {
+                            AppMode.entries.forEachIndexed { index, mode ->
+                                SegmentedButton(
+                                    selected = appMode == mode,
+                                    onClick = {
+                                        scope.launch {
+                                            app.preferencesStore.setAppMode(mode)
+                                            app.rescheduleDebtReminders()
+                                        }
+                                    },
+                                    shape = SegmentedButtonDefaults.itemShape(index, AppMode.entries.size),
+                                    colors = SegmentedButtonDefaults.colors(
+                                        activeContainerColor = modeAccent,
+                                        activeContentColor = modeOnAccent,
+                                    ),
+                                    label = {
+                                        Text(
+                                            stringResource(
+                                                if (mode == AppMode.PROFESSIONAL) {
+                                                    R.string.mode_professional_short
+                                                } else {
+                                                    R.string.mode_personal_short
+                                                },
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    } else {
+                        if (page == HomeTab.Goals) {
+                            IconButton(onClick = onOpenGoalHub) {
+                                Icon(
+                                    Icons.Outlined.Flag,
+                                    contentDescription = stringResource(R.string.goal_hub_open),
+                                )
+                            }
+                        }
+                        IconButton(onClick = {
+                            if (selectedTab != HomeTab.Debts.ordinal) vibrate(context, HapticStrength.MEDIUM)
+                            openDebtSearch = true
+                            selectedTab = HomeTab.Debts.ordinal
+                        }) {
+                            Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.debt_search_hint))
+                        }
+                        IconButton(onClick = onOpenDebtNotificationSettings) {
+                            Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.settings_open))
+                        }
+                    }
+                    syncState.webSocketUrl?.let { webSocketUrl ->
+                    IconButton(onClick = { showTopMenu = true }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.cd_more_options))
+                    }
+                    DropdownMenu(
+                        expanded = showTopMenu,
+                        onDismissRequest = { showTopMenu = false },
+                    ) {
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(stringResource(R.string.sync_web_url_menu))
+                                        Text(
+                                            text = webSocketUrl,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 2,
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                                        as ClipboardManager
+                                    clipboard.setPrimaryClip(
+                                        ClipData.newPlainText("sync-url", webSocketUrl),
+                                    )
+                                    showTopMenu = false
+                                    scope.launch {
+                                        showMessage(syncUrlCopiedMessage)
+                                    }
+                                },
+                            )
+                    }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        }
+
+        val fab: @Composable () -> Unit = {
+            val pagePlus = if (isTablet) {
+                plusActionFor(tabletSection)
+            } else {
+                plusActionFor(HomeTab.entries[selectedTab])
+            }
+            val showFab = if (isTablet) {
+                true
+            } else {
+                showsPageFab(HomeTab.entries.getOrElse(selectedTab) { HomeTab.Home }, tablet = false)
+            }
+            if (showFab) FloatingActionButton(
+                modifier = Modifier.pressScale(),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                onClick = {
+                    when (pagePlus) {
+                        PagePlusAction.AddDebt -> {
+                            if (importFromPhoto) showDebtAddMenu = true else showAddDebtorDialog = true
+                        }
+                        PagePlusAction.AddGoal -> showAddGoalDialog = true
+                        PagePlusAction.AddNote -> showNoteForm = true
+                        PagePlusAction.AddAnything -> {
+                            addHighlight = plusHighlight(pagePlus)
+                            addSheetActions = plusSheetActions(pagePlus).orEmpty()
+                            showAddSheet = true
+                        }
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ) {
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = stringResource(plusContentRes(pagePlus)),
+                )
+            }
+        }
+
+        SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalMoneySharedTransition provides this) {
+        if (isTablet) {
+            androidx.compose.animation.AnimatedVisibility(visible = true) {
+            CompositionLocalProvider(com.example.money.ui.motion.LocalMoneyVisibility provides this) {
+            TabletHomeLayout(
+                section = tabletSection,
+                onSectionChange = { section ->
+                    if (section != HomeSection.Notes) openNoteId = null
+                    tabletSection = section
+                },
+                selection = tabletSelection,
+                onSelectionChange = { tabletSelection = it },
+                syncState = syncState,
+                snackbarHostState = snackbarHostState,
+                topBar = topBar,
+                floatingActionButton = fab,
+                goals = goals,
+                goalActions = goalActions,
+                debtors = debtors,
+                allDebtors = allDebtors,
+                debtTab = debtTab,
+                onDebtTabChange = debtListViewModel::setDebtTab,
+                debtorFilter = debtorFilter,
+                onDebtorFilterChange = debtListViewModel::setFilter,
+                debtSearchQuery = debtSearchQuery,
+                onDebtSearchQueryChange = debtListViewModel::setSearchQuery,
+                goalMetrics = goalMetrics,
+                debtMetrics = debtMetrics,
+                planProgressPercent = goalProgressPercent,
+                onAddGoal = { showAddGoalDialog = true },
+                onEditGoal = { editGoal = it },
+                onOpenGoal = { onOpenGoalDetail(it.id) },
+                onDeleteGoal = ::deleteGoalWithUndo,
+                onGoalTransfer = { showGoalTransferDialog = it },
+                onLogGoal = { progressLogGoal = it },
+                onExpense = { goalExpenseTarget = it },
+                onRemindDebtor = { debtor -> remindDebtor = debtor },
+                onAddDebtPayment = { debtor ->
+                    debtPaymentPrefillCents = 0L
+                    showDebtPaymentDialog = debtor
+                },
+                onOpenDebtor = { historyDebtorState.value = it },
+                onAccelerateDebtPayment = { debtor, prefillCents ->
+                    debtPaymentPrefillCents = prefillCents
+                    showDebtPaymentDialog = debtor
+                },
+                onMarkDebtPaid = ::markDebtPaidWithUndo,
+                privacySettings = privacySettings,
+                autopilotSettings = autopilotSettings,
+                showCheckIn = showCheckIn,
+                onDismissCheckIn = debtorsViewModel::dismissCheckIn,
+                onOpenCheckIn = debtorsViewModel::openCheckIn,
+                onOpenAdvisor = { showAdvisorSheet = true },
+                onApplyAutopilot = {
+                    scope.launch {
+                        val plan = debtorsViewModel.applyMicroPaymentSync()
+                        if (plan != null) {
+                            showMessage(
+                                autopilotAppliedTemplate.format(
+                                    Formatters.currencyFromCents(
+                                        plan.amountCents,
+                                        hide = privacySettings.hideAmounts,
+                                    ),
+                                    plan.debtorName,
+                                ),
+                            )
+                        } else {
+                            showMessage(autopilotFailedMessage)
+                        }
+                    }
+                },
+                onOpenGoalHub = onOpenGoalHub,
+                onOpenAppLanguage = onOpenAppLanguage,
+                onOpenPrivacySettings = onOpenPrivacySettings,
+                onOpenTrash = onOpenTrash,
+                onOpenAutopilotSettings = onOpenAutopilotSettings,
+                onOpenCalendarSettings = onOpenCalendarSettings,
+                onOpenDebtNotificationSettings = onOpenDebtNotificationSettings,
+                onOpenBackupSettings = onOpenBackupSettings,
+                onOpenSyncSettings = onOpenSyncSettings,
+                onOpenVoiceSettings = onOpenVoiceSettings,
+                calendarPermissionGranted = hasCalendarPermissions,
+                onRequestCalendarPermission = onRequestCalendarPermission,
+                onOpenIncomeIdeas = { showIncomeIdeas = true },
+                onOpenCurrency = { showCurrencyPicker = true },
+                notes = notes,
+                noteLines = noteLines,
+                openNoteId = openNoteId,
+                onOpenNote = { openNoteId = it },
+                onCloseNote = { openNoteId = null },
+                onUpdateNote = noteViewModel::updateNote,
+                onSetMark = noteViewModel::setMark,
+                onSetClosed = noteViewModel::setClosed,
+                onDeleteNote = { id ->
+                    openNoteId = null
+                    offerUndo(
+                        start = { noteViewModel.scheduleDeleteNote(id) },
+                        undo = { noteViewModel.undoDeleteNote(id) },
+                    )
+                },
+                onAddLine = noteViewModel::addLine,
+                onUpdateLine = noteViewModel::updateLine,
+                onDeleteLine = { noteId, lineId ->
+                    offerUndo(
+                        start = { noteViewModel.scheduleDeleteLine(noteId, lineId) },
+                        undo = { noteViewModel.undoDeleteLine(lineId) },
+                    )
+                },
+                onNoteTitleChange = noteViewModel::onTitleChange,
+                onNoteBodyChange = noteViewModel::onBodyChange,
+                onFlushNoteDraft = noteViewModel::flushDraft,
+                noteDraftBlocksRemote = noteViewModel::hasUnsavedDraft,
+                onEditDebtor = { editDebtor = it },
+                onDeleteDebtor = ::deleteDebtorWithUndo,
+                onViewContactHistory = { debtor ->
+                    debtor.contactLookupKey?.let { key ->
+                        openContactHistory(key, debtor.name)
+                    }
+                },
+                onSyncCalendar = debtorsViewModel::syncDebtToCalendarManually,
+                onRemoveCalendar = debtorsViewModel::removeDebtFromCalendarManually,
+                onAddDebt = { showAddDebtorDialog = true },
+                emptyDebtorsTitle = { filter -> emptyDebtorsTitle(filter) },
+                appMode = appMode,
+                onOpenClients = onOpenClients,
+                showClients = showWorkClients,
+                onToggleClients = { showWorkClients = !showWorkClients },
+            )
+            }
+            }
+        } else {
+            PhoneHomeLayout(
+                snackbarHostState = snackbarHostState,
+                topBar = topBar,
+                floatingActionButton = fab,
+                listState = listState,
+                selectedTab = selectedTab,
+                onTabSelected = { tab ->
+                    if (tab != selectedTab) vibrate(context, HapticStrength.MEDIUM)
+                    if (HomeTab.entries[tab] != HomeTab.Notes) openNoteId = null
+                    selectedTab = tab
+                },
+                goals = goals,
+                goalActions = goalActions,
+                debtors = debtors,
+                allDebtors = allDebtors,
+                debtTab = debtTab,
+                onDebtTabChange = debtListViewModel::setDebtTab,
+                debtorFilter = debtorFilter,
+                onDebtorFilterChange = debtListViewModel::setFilter,
+                debtSearchQuery = debtSearchQuery,
+                onDebtSearchQueryChange = debtListViewModel::setSearchQuery,
+                goalMetrics = goalMetrics,
+                debtMetrics = debtMetrics,
+                planProgressPercent = goalProgressPercent,
+                highlightedDebtorId = highlightedDebtorId,
+                onAddGoal = { showAddGoalDialog = true },
+                onEditGoal = { editGoal = it },
+                onOpenGoal = { onOpenGoalDetail(it.id) },
+                onDeleteGoal = ::deleteGoalWithUndo,
+                onGoalTransfer = { showGoalTransferDialog = it },
+                onLogGoal = { progressLogGoal = it },
+                onExpense = { goalExpenseTarget = it },
+                onRemindDebtor = { debtor -> remindDebtor = debtor },
+                onAddDebtPayment = { debtor ->
+                    debtPaymentPrefillCents = 0L
+                    showDebtPaymentDialog = debtor
+                },
+                onOpenDebtor = { historyDebtorState.value = it },
+                onAccelerateDebtPayment = { debtor, prefillCents ->
+                    debtPaymentPrefillCents = prefillCents
+                    showDebtPaymentDialog = debtor
+                },
+                onMarkDebtPaid = ::markDebtPaidWithUndo,
+                onEditDebtor = { editDebtor = it },
+                onDeleteDebtor = ::deleteDebtorWithUndo,
+                onViewContactHistory = { debtor ->
+                    debtor.contactLookupKey?.let { key ->
+                        openContactHistory(key, debtor.name)
+                    }
+                },
+                onSyncCalendar = debtorsViewModel::syncDebtToCalendarManually,
+                onRemoveCalendar = debtorsViewModel::removeDebtFromCalendarManually,
+                onOpenVoiceSettings = onOpenVoiceSettings,
+                onOpenAppLanguage = onOpenAppLanguage,
+                onOpenPrivacySettings = onOpenPrivacySettings,
+                onOpenTrash = onOpenTrash,
+                onOpenAutopilotSettings = onOpenAutopilotSettings,
+                onOpenCalendarSettings = onOpenCalendarSettings,
+                onOpenDebtNotificationSettings = onOpenDebtNotificationSettings,
+                onOpenBackupSettings = onOpenBackupSettings,
+                onOpenSyncSettings = onOpenSyncSettings,
+                onOpenIncomeIdeas = { showIncomeIdeas = true },
+                onOpenCurrency = { showCurrencyPicker = true },
+                notes = notes,
+                noteLines = noteLines,
+                openNoteId = openNoteId,
+                onOpenNote = { openNoteId = it },
+                onCloseNote = { openNoteId = null },
+                onUpdateNote = noteViewModel::updateNote,
+                onSetMark = noteViewModel::setMark,
+                onSetClosed = noteViewModel::setClosed,
+                onDeleteNote = { id ->
+                    openNoteId = null
+                    offerUndo(
+                        start = { noteViewModel.scheduleDeleteNote(id) },
+                        undo = { noteViewModel.undoDeleteNote(id) },
+                    )
+                },
+                onAddLine = noteViewModel::addLine,
+                onUpdateLine = noteViewModel::updateLine,
+                onDeleteLine = { noteId, lineId ->
+                    offerUndo(
+                        start = { noteViewModel.scheduleDeleteLine(noteId, lineId) },
+                        undo = { noteViewModel.undoDeleteLine(lineId) },
+                    )
+                },
+                onNoteTitleChange = noteViewModel::onTitleChange,
+                onNoteBodyChange = noteViewModel::onBodyChange,
+                onFlushNoteDraft = noteViewModel::flushDraft,
+                noteDraftBlocksRemote = noteViewModel::hasUnsavedDraft,
+                calendarPermissionGranted = hasCalendarPermissions,
+                onRequestCalendarPermission = onRequestCalendarPermission,
+                onAddDebt = { showAddDebtorDialog = true },
+                notificationsEnabled = notificationsEnabled || notificationPromptDismissed,
+                onRequestNotificationPermission = {
+                    requestNotificationPermissionIfNeeded(NotificationPermissionReason.BANNER)
+                },
+                onDismissNotificationPrompt = onDismissNotificationPrompt,
+                showCheckIn = showCheckIn,
+                onDismissCheckIn = debtorsViewModel::dismissCheckIn,
+                onOpenCheckIn = debtorsViewModel::openCheckIn,
+                privacySettings = privacySettings,
+                autopilotSettings = autopilotSettings,
+                onOpenAdvisor = { showAdvisorSheet = true },
+                onApplyAutopilot = {
+                    scope.launch {
+                        val plan = debtorsViewModel.applyMicroPaymentSync()
+                        if (plan != null) {
+                            showMessage(
+                                autopilotAppliedTemplate.format(
+                                    Formatters.currencyFromCents(
+                                        plan.amountCents,
+                                        hide = privacySettings.hideAmounts,
+                                    ),
+                                    plan.debtorName,
+                                ),
+                            )
+                        } else {
+                            showMessage(autopilotFailedMessage)
+                        }
+                    }
+                },
+                scope = scope,
+                emptyDebtorsTitle = { filter -> emptyDebtorsTitle(filter) },
+                appMode = appMode,
+                onAppModeChange = { mode ->
+                    scope.launch {
+                        app.preferencesStore.setAppMode(mode)
+                        app.rescheduleDebtReminders()
+                    }
+                },
+                onOpenClients = onOpenClients,
+                showClients = showWorkClients,
+                onToggleClients = { showWorkClients = !showWorkClients },
+                onImportCamera = if (importFromPhoto) startDebtCamera else null,
+                onImportGallery = if (importFromPhoto) startDebtGallery else null,
+                openDebtSearch = openDebtSearch,
+                onDebtSearchOpened = { openDebtSearch = false },
+            )
+        }
+        HomeMotionOverlay(
+            historyDebtorState = historyDebtorState,
+            allDebtors = allDebtors,
+            hideAmounts = privacySettings.hideAmounts,
+            onAddAdvance = { debtor, amountCents, givenAt, note ->
+                scope.launch {
+                    val ok = debtorsViewModel.addDebtAdvanceSync(debtor.id, amountCents, givenAt, note)
+                    showMessage(if (ok) debtAdvanceSavedMessage else debtAdvanceFailedMessage)
+                }
+            },
+            onAddPayment = { debtor, amountCents, paidAt ->
+                scope.launch {
+                    val ok = debtorsViewModel.processPaymentSync(debtor.id, amountCents, false, paidAt)
+                    showMessage(if (ok) paymentNeutralMessage else paymentFailedMessage)
+                }
+            },
+        )
+        if (showDebtAddMenu) {
+            DebtAddMenuSheet(
+                onDismiss = { showDebtAddMenu = false },
+                onManual = { showAddDebtorDialog = true },
+                onCamera = startDebtCamera,
+                onGallery = startDebtGallery,
+            )
+        }
+        if (photoBusy) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+        }
+        }
+    }
+
+}
+
+===== ui/budget/BudgetViewModel.kt =====
+
+sealed class BudgetActionResult {
+    data object Success : BudgetActionResult()
+    data object InsufficientFunds : BudgetActionResult()
+    data object Error : BudgetActionResult()
+}
+
+class BudgetViewModel(
+    private val budgetRepository: BudgetRepository,
+) : ViewModel() {
+
+    val transfers: StateFlow<List<Transfer>> = budgetRepository.getTransfers()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    val expenses: StateFlow<List<Expense>> = budgetRepository.getExpenses()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    val currentMonth: BudgetPeriod = BudgetPeriods.monthContaining(Instant.now())
+
+    val monthCategorySpend: StateFlow<List<CategorySpend>> = flow {
+        emitAll(
+            budgetRepository.observeCategorySpend(
+                startMillis = currentMonth.startMillis,
+                endMillisExclusive = currentMonth.endMillis,
+            ),
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
+
+    val budgetSummary: StateFlow<BudgetSummary> = budgetRepository.observeBudgetSummary()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = BudgetSummary(0L, 0L, 0L),
+        )
+
+    fun addDeposit(amountCents: Long, date: Long, onResult: (BudgetActionResult) -> Unit = {}) {
+        runBudgetAction(onResult) {
+            budgetRepository.addDeposit(
+                Transfer(amountCents = amountCents, date = date),
+            )
+            BudgetActionResult.Success
+        }
+    }
+
+    fun addGoalTransfer(
+        goalId: Long,
+        amountCents: Long,
+        date: Long,
+        onResult: (BudgetActionResult) -> Unit = {},
+    ) {
+        runBudgetAction(onResult) {
+            val added = budgetRepository.addGoalTransferIfAffordable(
+                Transfer(
+                    amountCents = amountCents,
+                    date = date,
+                    goalId = goalId,
+                ),
+            )
+            if (added) BudgetActionResult.Success else BudgetActionResult.InsufficientFunds
+        }
+    }
+
+    fun addTransfer(amountCents: Long, date: Long) {
+        addDeposit(amountCents, date)
+    }
+
+    fun addExpense(
+        amountCents: Long,
+        category: String,
+        date: Long,
+        note: String,
+        goalId: Long? = null,
+        onResult: (BudgetActionResult) -> Unit = {},
+    ) {
+        runBudgetAction(onResult) {
+            val added = budgetRepository.addExpenseIfAffordable(
+                Expense(
+                    amountCents = amountCents,
+                    category = category,
+                    date = date,
+                    note = note,
+                    goalId = goalId,
+                ),
+            )
+            if (added) BudgetActionResult.Success else BudgetActionResult.InsufficientFunds
+        }
+    }
+
+    private fun runBudgetAction(
+        onResult: (BudgetActionResult) -> Unit,
+        block: suspend () -> BudgetActionResult,
+    ) {
+        viewModelScope.launch {
+            val result = try {
+                block()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                BudgetActionResult.Error
+            }
+            onResult(result)
+        }
+    }
+
+    fun deleteTransfer(transfer: Transfer, debtorRepository: com.example.money.domain.repository.DebtorRepository? = null) {
+        viewModelScope.launch {
+            if (transfer.debtId != null && debtorRepository != null) {
+                debtorRepository.handleTransferDeleted(transfer)
+            }
+            budgetRepository.deleteTransfer(transfer)
+        }
+    }
+
+    fun deleteExpense(expense: Expense, debtorRepository: com.example.money.domain.repository.DebtorRepository? = null) {
+        viewModelScope.launch {
+            if (expense.debtId != null && debtorRepository != null) {
+                debtorRepository.handleExpenseDeleted(expense)
+            }
+            budgetRepository.deleteExpense(expense)
+        }
+    }
+
+    fun confirmTransfer(id: Long) {
+        viewModelScope.launch {
+            budgetRepository.confirmTransfer(id)
+        }
+    }
+
+    fun confirmExpense(id: Long) {
+        viewModelScope.launch {
+            budgetRepository.confirmExpense(id)
+        }
+    }
+
+    class Factory(
+        private val budgetRepository: BudgetRepository,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(BudgetViewModel::class.java)) {
+                return BudgetViewModel(budgetRepository) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+}
+
+===== ui/goal/GoalViewModel.kt =====
+
+class GoalViewModel(
+    private val goalRepository: GoalRepository,
+) : ViewModel() {
+
+    val goals: StateFlow<List<SavingsGoal>> = goalRepository.observeAllGoals()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    val actions: StateFlow<List<GoalAction>> = goalRepository.observeActions()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    val activeGoals: StateFlow<List<SavingsGoal>> = goals
+        .map { list -> list.filter { !it.isCompleted } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    fun addGoal(
+        name: String,
+        targetAmountCents: Long,
+        deadlineMillis: Long? = null,
+        kind: GoalKind = GoalKind.MONEY,
+    ) {
+        viewModelScope.launch {
+            goalRepository.addGoal(
+                name = name,
+                targetAmountCents = targetAmountCents,
+                deadlineMillis = deadlineMillis,
+                kind = kind,
+                currency = com.example.money.ui.util.Formatters.activeRegion.currencyCode,
+            )
+        }
+    }
+
+    fun updateGoal(
+        goal: SavingsGoal,
+        name: String,
+        targetAmountCents: Long,
+        currentAmountCents: Long,
+        deadlineMillis: Long?,
+        kind: GoalKind = goal.kind,
+    ) {
+        viewModelScope.launch {
+            goalRepository.updateGoal(
+                goal.copy(
+                    name = name.trim(),
+                    targetAmountCents = targetAmountCents,
+                    currentAmountCents = currentAmountCents,
+                    deadlineMillis = deadlineMillis,
+                    kind = kind,
+                ),
+            )
+        }
+    }
+
+    fun addAction(
+        goalId: Long,
+        title: String,
+        completed: Boolean = false,
+        occurredAt: Long = System.currentTimeMillis(),
+    ) {
+        viewModelScope.launch {
+            goalRepository.addAction(goalId, title, completed, occurredAt)
+        }
+    }
+
+    fun setActionCompleted(actionId: Long, completed: Boolean) {
+        viewModelScope.launch {
+            goalRepository.setActionCompleted(actionId, completed)
+        }
+    }
+
+    fun deleteAction(actionId: Long) {
+        viewModelScope.launch {
+            goalRepository.deleteAction(actionId)
+        }
+    }
+
+    fun deleteGoal(goal: SavingsGoal) {
+        viewModelScope.launch {
+            goalRepository.deleteGoal(goal)
+        }
+    }
+
+    fun stageDelete(goal: SavingsGoal) {
+        goalRepository.stageDelete(goal)
+    }
+
+    fun unstageDelete(id: Long) {
+        goalRepository.unstageDelete(id)
+    }
+
+    fun hasStagedDeletes(): Boolean = goalRepository.hasStagedDeletes()
+
+    fun commitDelete(goal: SavingsGoal) {
+        viewModelScope.launch {
+            goalRepository.deleteGoal(goal)
+            goalRepository.unstageDelete(goal.id)
+        }
+    }
+
+    fun commitStagedDeletes() {
+        goalRepository.stagedGoals().forEach { commitDelete(it) }
+    }
+
+    class Factory(
+        private val goalRepository: GoalRepository,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(GoalViewModel::class.java)) {
+                return GoalViewModel(goalRepository) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+}
+
+===== ui/notes/NoteViewModel.kt =====
+
+private const val TEXT_SAVE_DELAY_MS = 500L
+private const val DELETE_UNDO_MS = 5_000L
+
+private data class NoteTextDraft(
+    val title: String,
+    val body: String,
+    val base: FinanceNote,
+)
+
+@OptIn(FlowPreview::class)
+class NoteViewModel(
+    private val noteRepository: NoteRepository,
+    private val saveScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+) : ViewModel() {
+
+    val notes: StateFlow<List<FinanceNote>> = noteRepository.observeNotes()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val lines: StateFlow<List<FinanceNoteLine>> = noteRepository.observeLines()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val textDrafts = MutableStateFlow<Map<Long, NoteTextDraft>>(emptyMap())
+    private val hiddenNoteIds = MutableStateFlow<Set<Long>>(emptySet())
+    private val hiddenLineIds = MutableStateFlow<Set<Long>>(emptySet())
+    private val pendingNoteDeletes = mutableMapOf<Long, Job>()
+    private val pendingLineDeletes = mutableMapOf<Long, Job>()
+
+    val visibleNotes: StateFlow<List<FinanceNote>> = combine(notes, hiddenNoteIds) { rows, hidden ->
+        rows.filter { it.id !in hidden }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val visibleLines: StateFlow<List<FinanceNoteLine>> = combine(lines, hiddenLineIds) { rows, hidden ->
+        rows.filter { it.id !in hidden }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init {
+        viewModelScope.launch {
+            textDrafts.debounce(TEXT_SAVE_DELAY_MS).collect { drafts ->
+                flushDrafts(drafts)
+            }
+        }
+    }
+
+    fun onTitleChange(note: FinanceNote, title: String) {
+        stageDraft(note, title = title, body = textDrafts.value[note.id]?.body ?: note.body)
+    }
+
+    fun onBodyChange(note: FinanceNote, body: String) {
+        stageDraft(note, title = textDrafts.value[note.id]?.title ?: note.title, body = body)
+    }
+
+    fun hasUnsavedDraft(noteId: Long): Boolean = textDrafts.value.containsKey(noteId)
+
+    fun flushDraft(note: FinanceNote, title: String, body: String) {
+        stageDraft(note, title, body)
+        val draft = textDrafts.value[note.id] ?: return
+        viewModelScope.launch { flushDrafts(mapOf(note.id to draft)) }
+    }
+
+    override fun onCleared() {
+        val pending = textDrafts.value
+        if (pending.isEmpty()) return
+        saveScope.launch {
+            pending.forEach { (_, draft) ->
+                val nextTitle = draft.title.trim().ifBlank { draft.base.title }
+                if (nextTitle != draft.base.title || draft.body != draft.base.body) {
+                    noteRepository.updateNote(draft.base.copy(title = nextTitle, body = draft.body))
+                }
+            }
+        }
+    }
+
+    private fun stageDraft(note: FinanceNote, title: String, body: String) {
+        if (title == note.title && body == note.body) {
+            textDrafts.update { current -> current - note.id }
+            return
+        }
+        textDrafts.update { current ->
+            current + (note.id to NoteTextDraft(title = title, body = body, base = current[note.id]?.base ?: note))
+        }
+    }
+
+    private suspend fun flushDrafts(drafts: Map<Long, NoteTextDraft>) {
+        drafts.forEach { (noteId, draft) ->
+            val latest = textDrafts.value[noteId] ?: return@forEach
+            if (latest != draft) return@forEach
+            val nextTitle = latest.title.trim().ifBlank { latest.base.title }
+            if (nextTitle != latest.base.title || latest.body != latest.base.body) {
+                noteRepository.updateNote(latest.base.copy(title = nextTitle, body = latest.body))
+            }
+            textDrafts.update { current ->
+                if (current[noteId] == latest) current - noteId else current
+            }
+        }
+    }
+
+    fun addNote(title: String, kind: NoteKind, onCreated: (Long) -> Unit = {}) {
+        viewModelScope.launch {
+            val id = noteRepository.addNote(title, kind)
+            onCreated(id)
+        }
+    }
+
+    fun updateNote(note: FinanceNote) {
+        viewModelScope.launch { noteRepository.updateNote(note) }
+    }
+
+    fun setMark(note: FinanceNote, mark: NoteMark) {
+        val next = if (note.mark == mark) NoteMark.NONE else mark
+        updateNote(note.copy(mark = next))
+    }
+
+    fun setClosed(note: FinanceNote, closed: Boolean) {
+        updateNote(note.copy(closed = closed))
+    }
+
+    fun deleteNote(id: Long) {
+        viewModelScope.launch { noteRepository.deleteNote(id) }
+    }
+
+    fun scheduleDeleteNote(id: Long) {
+        hiddenNoteIds.update { it + id }
+        pendingNoteDeletes.remove(id)?.cancel()
+        pendingNoteDeletes[id] = viewModelScope.launch {
+            delay(DELETE_UNDO_MS)
+            noteRepository.deleteNote(id)
+            hiddenNoteIds.update { it - id }
+            pendingNoteDeletes.remove(id)
+        }
+    }
+
+    fun undoDeleteNote(id: Long) {
+        pendingNoteDeletes.remove(id)?.cancel()
+        hiddenNoteIds.update { it - id }
+    }
+
+    fun scheduleDeleteLine(noteId: Long, lineId: Long) {
+        hiddenLineIds.update { it + lineId }
+        pendingLineDeletes.remove(lineId)?.cancel()
+        pendingLineDeletes[lineId] = viewModelScope.launch {
+            delay(DELETE_UNDO_MS)
+            noteRepository.deleteLine(noteId, lineId)
+            hiddenLineIds.update { it - lineId }
+            pendingLineDeletes.remove(lineId)
+        }
+    }
+
+    fun undoDeleteLine(lineId: Long) {
+        pendingLineDeletes.remove(lineId)?.cancel()
+        hiddenLineIds.update { it - lineId }
+    }
+
+    fun addLine(
+        noteId: Long,
+        label: String,
+        amountCents: Long,
+        occurredAt: Long = System.currentTimeMillis(),
+    ) {
+        viewModelScope.launch { noteRepository.addLine(noteId, label, amountCents, occurredAt) }
+    }
+
+    fun updateLine(line: FinanceNoteLine) {
+        viewModelScope.launch { noteRepository.updateLine(line) }
+    }
+
+    fun deleteLine(noteId: Long, lineId: Long) {
+        viewModelScope.launch { noteRepository.deleteLine(noteId, lineId) }
+    }
+
+    class Factory(
+        private val noteRepository: NoteRepository,
+        private val saveScope: CoroutineScope,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return NoteViewModel(noteRepository, saveScope) as T
+        }
+    }
+}

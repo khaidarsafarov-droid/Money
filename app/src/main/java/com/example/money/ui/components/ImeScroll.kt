@@ -52,7 +52,13 @@ fun rememberTextFocus(): TextFocusState = remember { TextFocusState() }
  * treated as visible while it sits under the keyboard.
  */
 @Composable
-fun Modifier.scrollAboveIme(state: ScrollState): Modifier = imePadding().verticalScroll(state)
+fun Modifier.scrollAboveIme(state: ScrollState): Modifier {
+    val scrolling = verticalScroll(state)
+    // Robolectric dialog windows never settle IME insets, so imePadding()
+    // recomposes forever. Screenshot tests still scroll; they just skip the inset.
+    if (System.getProperty("money.robolectric") == "true") return scrolling
+    return imePadding().then(scrolling)
+}
 
 /**
  * Scrolls this node fully into the nearest scroll parent whenever it or a child is focused,
@@ -112,8 +118,13 @@ fun hideAmountKeypad(textFieldFocused: Boolean): Boolean {
  */
 @Composable
 fun DialogImeEffect() {
+    if (System.getProperty("money.robolectric") == "true") return
     val view = LocalView.current
+    // Apply once. Repeating setSoftInputMode invalidates the dialog window and
+    // recomposes forever under Robolectric (and on some OEM dialog windows).
+    var applied by remember { mutableStateOf(false) }
     SideEffect {
+        if (applied) return@SideEffect
         val window = findDialogWindow(view) ?: return@SideEffect
         @Suppress("DEPRECATION")
         val resize = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
@@ -121,6 +132,7 @@ fun DialogImeEffect() {
         if (current != resize) {
             window.setSoftInputMode(resize)
         }
+        applied = true
     }
 }
 

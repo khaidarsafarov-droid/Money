@@ -1,0 +1,256 @@
+19-calendar
+Календарь / CalendarSettingsScreen
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/settings/CalendarSettingsScreen.kt =====
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CalendarSettingsScreen(
+    onBack: () -> Unit,
+    onRequestPermission: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val app = context.applicationContext as MoneyApplication
+    val viewModel: CalendarSettingsViewModel = viewModel(
+        factory = CalendarSettingsViewModel.Factory(app),
+    )
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    var hasCalendarPermissions by remember {
+        mutableStateOf(app.debtCalendarSyncService.hasPermissions())
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasCalendarPermissions = app.debtCalendarSyncService.hasPermissions()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.calendar_settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_navigate_up))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.calendar_settings_title), fontWeight = FontWeight.Bold)
+                    Text(
+                        text = if (hasCalendarPermissions) {
+                            stringResource(R.string.calendar_permission_granted)
+                        } else {
+                            stringResource(R.string.calendar_permission_denied)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (hasCalendarPermissions) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    )
+                    SettingSwitch(
+                        label = stringResource(R.string.calendar_auto_sync),
+                        checked = settings.autoSyncEnabled,
+                        onCheckedChange = { enabled ->
+                            viewModel.update { it.copy(autoSyncEnabled = enabled) }
+                            if (enabled && !hasCalendarPermissions) {
+                                onRequestPermission()
+                            }
+                        },
+                    )
+                    SettingSwitch(
+                        label = stringResource(R.string.calendar_remind_1d),
+                        checked = settings.remindOneDayBefore,
+                        enabled = hasCalendarPermissions,
+                        onCheckedChange = { checked ->
+                            viewModel.update { it.copy(remindOneDayBefore = checked) }
+                        },
+                    )
+                    SettingSwitch(
+                        label = stringResource(R.string.calendar_remind_3d),
+                        checked = settings.remindThreeDaysBefore,
+                        enabled = hasCalendarPermissions,
+                        onCheckedChange = { checked ->
+                            viewModel.update { it.copy(remindThreeDaysBefore = checked) }
+                        },
+                    )
+                    SettingSwitch(
+                        label = stringResource(R.string.calendar_remind_due),
+                        checked = settings.remindOnDueDay,
+                        enabled = hasCalendarPermissions,
+                        onCheckedChange = { checked ->
+                            viewModel.update { it.copy(remindOnDueDay = checked) }
+                        },
+                    )
+                    SettingSwitch(
+                        label = stringResource(R.string.calendar_use_debts_calendar),
+                        checked = settings.useDebtsCalendar,
+                        enabled = hasCalendarPermissions,
+                        onCheckedChange = { checked ->
+                            viewModel.update { it.copy(useDebtsCalendar = checked) }
+                        },
+                    )
+                    if (!hasCalendarPermissions) {
+                        Button(onClick = onRequestPermission, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.calendar_request_permission))
+                        }
+                    }
+                    Button(
+                        onClick = viewModel::createDebtsCalendar,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = hasCalendarPermissions,
+                    ) {
+                        Text(stringResource(R.string.calendar_create_debts_calendar))
+                    }
+                    Text(
+                        stringResource(R.string.calendar_permission_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingSwitch(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            modifier = Modifier.weight(1f),
+            color = if (enabled) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = withLightHaptic(LocalContext.current, enabled, onCheckedChange),
+            enabled = enabled,
+        )
+    }
+}
+
+===== ui/settings/CalendarSettingsViewModel.kt =====
+
+class CalendarSettingsViewModel(
+    private val app: MoneyApplication,
+    private val preferencesStore: MoneyPreferencesStore,
+    private val debtCalendarSyncService: DebtCalendarSyncService,
+    private val debtCalendarReconciler: DebtCalendarReconciler,
+) : ViewModel() {
+
+    val settings: StateFlow<CalendarSettings> = preferencesStore.calendarSettings.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = CalendarSettings(),
+    )
+
+    fun update(transform: (CalendarSettings) -> CalendarSettings) {
+        viewModelScope.launch {
+            val before = settings.value
+            preferencesStore.updateCalendarSettings(transform)
+            val after = preferencesStore.calendarSettings.first()
+            if (!before.autoSyncEnabled && after.autoSyncEnabled) {
+                syncMissingDebtEvents(after)
+            } else if (reminderSettingsChanged(before, after)) {
+                app.debtorRepository.getAllDebtors().first()
+                    .filter { !it.isPaid && !it.calendarEventId.isNullOrBlank() }
+                    .forEach { debtor ->
+                        upsertAndPersist(debtor, after, force = true)
+                    }
+            }
+        }
+    }
+
+    private suspend fun syncMissingDebtEvents(settings: CalendarSettings) {
+        debtCalendarReconciler.reconcileMissingActiveEvents(settings)
+    }
+
+    private suspend fun upsertAndPersist(
+        debtor: com.example.money.domain.model.Debtor,
+        settings: CalendarSettings,
+        force: Boolean,
+    ) {
+        val profile = preferencesStore.userProfile.first()
+        val result = debtCalendarSyncService.upsertDebtEvent(
+            debtor = debtor,
+            settings = settings,
+            displayName = profile.resolvedDisplayName(debtCalendarSyncService.defaultDisplayName()),
+            force = force,
+        )
+        val latest = app.debtorRepository.getDebtorById(debtor.id) ?: return
+        app.debtorRepository.updateDebtor(
+            latest.copy(
+                calendarEventId = result.eventId,
+                calendarSyncFailed = result.failed,
+            ),
+            latest.affectsBalance,
+        )
+    }
+
+    private fun reminderSettingsChanged(before: CalendarSettings, after: CalendarSettings): Boolean =
+        before.remindOneDayBefore != after.remindOneDayBefore ||
+            before.remindThreeDaysBefore != after.remindThreeDaysBefore ||
+            before.remindOnDueDay != after.remindOnDueDay
+
+    fun createDebtsCalendar() {
+        viewModelScope.launch {
+            val current = settings.value
+            val id = debtCalendarSyncService.ensureDebtsCalendar(current)
+            if (id != null) {
+                preferencesStore.updateCalendarSettings {
+                    it.copy(debtsCalendarId = id, useDebtsCalendar = true)
+                }
+            }
+        }
+    }
+
+    class Factory(
+        private val app: MoneyApplication,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(CalendarSettingsViewModel::class.java)) {
+                return CalendarSettingsViewModel(
+                    app,
+                    app.preferencesStore,
+                    app.debtCalendarSyncService,
+                    app.container.debtCalendarReconciler,
+                ) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+}

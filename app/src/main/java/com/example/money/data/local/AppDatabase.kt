@@ -115,6 +115,9 @@ abstract class AppDatabase : RoomDatabase() {
         private var instance: AppDatabase? = null
 
         fun getInstance(context: Context): AppDatabase {
+            if (System.getProperty("money.robolectric") == "true") {
+                return robolectricInstance(context)
+            }
             return instance ?: synchronized(this) {
                 SqlCipherLibrary.load()
                 val appContext = context.applicationContext
@@ -151,6 +154,25 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_30_31,
                     MIGRATION_31_32,
                 ).build().also { instance = it }
+            }
+        }
+
+        /**
+         * JVM screenshot tests cannot load the Android SQLCipher .so.
+         * Robolectric uses an in-memory database so the real screens can render.
+         */
+        fun clearRobolectricInstance() {
+            check(System.getProperty("money.robolectric") == "true")
+            instance?.close()
+            instance = null
+        }
+
+        private fun robolectricInstance(context: Context): AppDatabase {
+            return instance ?: synchronized(this) {
+                instance ?: Room.inMemoryDatabaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                ).allowMainThreadQueries().build().also { instance = it }
             }
         }
 

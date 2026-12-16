@@ -1,0 +1,1903 @@
+03-debts
+Долги / HomeTab.Debts
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/home/PhoneHomeLayout.kt =====
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PhoneHomeLayout(
+    snackbarHostState: SnackbarHostState,
+    topBar: @Composable () -> Unit,
+    floatingActionButton: @Composable () -> Unit,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit,
+    goals: List<SavingsGoal>,
+    goalActions: List<com.example.money.domain.model.GoalAction> = emptyList(),
+    debtors: List<Debtor>,
+    allDebtors: List<Debtor>,
+    debtTab: DebtTab,
+    onDebtTabChange: (DebtTab) -> Unit,
+    debtorFilter: DebtorFilter,
+    onDebtorFilterChange: (DebtorFilter) -> Unit,
+    debtSearchQuery: String,
+    onDebtSearchQueryChange: (String) -> Unit,
+    goalMetrics: com.example.money.domain.model.DashboardGoalMetrics,
+    debtMetrics: com.example.money.domain.model.DashboardDebtMetrics,
+    planProgressPercent: Int,
+    highlightedDebtorId: Long?,
+    onAddGoal: () -> Unit,
+    onEditGoal: (SavingsGoal) -> Unit,
+    onOpenGoal: (SavingsGoal) -> Unit,
+    onDeleteGoal: (SavingsGoal) -> Unit,
+    onGoalTransfer: (SavingsGoal) -> Unit,
+    onLogGoal: (SavingsGoal) -> Unit,
+    onExpense: (SavingsGoal) -> Unit,
+    onRemindDebtor: (Debtor) -> Unit,
+    onAddDebtPayment: (Debtor) -> Unit,
+    onOpenDebtor: (Debtor) -> Unit = {},
+    onAccelerateDebtPayment: (Debtor, Long) -> Unit,
+    onMarkDebtPaid: (Debtor) -> Unit,
+    onEditDebtor: (Debtor) -> Unit,
+    onDeleteDebtor: (Debtor) -> Unit,
+    onViewContactHistory: (Debtor) -> Unit,
+    onSyncCalendar: (Debtor) -> Unit,
+    onRemoveCalendar: (Debtor) -> Unit,
+    onOpenVoiceSettings: () -> Unit,
+    onOpenAppLanguage: () -> Unit,
+    onOpenPrivacySettings: () -> Unit,
+    onOpenTrash: () -> Unit = {},
+    onOpenAutopilotSettings: () -> Unit,
+    onOpenCalendarSettings: () -> Unit,
+    onOpenDebtNotificationSettings: () -> Unit,
+    onOpenBackupSettings: () -> Unit,
+    onOpenSyncSettings: () -> Unit,
+    onOpenIncomeIdeas: () -> Unit,
+    onOpenCurrency: () -> Unit = {},
+    notes: List<FinanceNote> = emptyList(),
+    noteLines: List<FinanceNoteLine> = emptyList(),
+    openNoteId: Long? = null,
+    onOpenNote: (Long) -> Unit = {},
+    onCloseNote: () -> Unit = {},
+    onUpdateNote: (FinanceNote) -> Unit = {},
+    onSetMark: (FinanceNote, NoteMark) -> Unit = { _, _ -> },
+    onSetClosed: (FinanceNote, Boolean) -> Unit = { _, _ -> },
+    onDeleteNote: (Long) -> Unit = {},
+    onAddLine: (Long, String, Long, Long) -> Unit = { _, _, _, _ -> },
+    onUpdateLine: (FinanceNoteLine) -> Unit = {},
+    onDeleteLine: (Long, Long) -> Unit = { _, _ -> },
+    onNoteTitleChange: (FinanceNote, String) -> Unit = { _, _ -> },
+    onNoteBodyChange: (FinanceNote, String) -> Unit = { _, _ -> },
+    onFlushNoteDraft: (FinanceNote, String, String) -> Unit = { _, _, _ -> },
+    noteDraftBlocksRemote: (Long) -> Boolean = { false },
+    calendarPermissionGranted: Boolean,
+    onRequestCalendarPermission: () -> Unit = {},
+    onAddDebt: () -> Unit,
+    notificationsEnabled: Boolean,
+    onRequestNotificationPermission: () -> Unit,
+    onDismissNotificationPrompt: () -> Unit = {},
+    showCheckIn: Boolean,
+    onDismissCheckIn: () -> Unit,
+    privacySettings: com.example.money.settings.PrivacySettings,
+    autopilotSettings: com.example.money.settings.AutopilotSettings,
+    onOpenAdvisor: () -> Unit,
+    onApplyAutopilot: () -> Unit,
+    scope: kotlinx.coroutines.CoroutineScope,
+    emptyDebtorsTitle: @Composable (DebtorFilter) -> String,
+    appMode: AppMode = AppMode.PERSONAL,
+    onAppModeChange: (AppMode) -> Unit = {},
+    onOpenCheckIn: () -> Unit = {},
+    onOpenClients: () -> Unit = {},
+    showClients: Boolean = false,
+    onToggleClients: () -> Unit = {},
+    onImportCamera: (() -> Unit)? = null,
+    onImportGallery: (() -> Unit)? = null,
+    openDebtSearch: Boolean = false,
+    onDebtSearchOpened: () -> Unit = {},
+) {
+    val contactContext = LocalContext.current
+    val homeListState = rememberLazyListState()
+    val goalsListState = rememberLazyListState()
+    var returnedPicker by remember { mutableStateOf(false) }
+    val activeDebts = DebtorSort.sort(allDebtors.filter { !it.isPaid })
+
+    Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            topBar = topBar,
+            floatingActionButton = floatingActionButton,
+            bottomBar = {
+                val dockTab = when (HomeTab.entries[selectedTab]) {
+                    HomeTab.Home -> PhoneDockTab.Home
+                    HomeTab.Debts -> PhoneDockTab.Debts
+                    HomeTab.Goals -> PhoneDockTab.Goals
+                    HomeTab.Notes, HomeTab.More -> PhoneDockTab.More
+                }
+                PhoneDockBar(
+                    selected = dockTab,
+                    onHome = {
+                        onTabSelected(HomeTab.Home.ordinal)
+                        scope.launch { homeListState.animateScrollToItem(0) }
+                    },
+                    onDebts = { onTabSelected(HomeTab.Debts.ordinal) },
+                    onGoals = { onTabSelected(HomeTab.Goals.ordinal) },
+                    onMore = { onTabSelected(HomeTab.More.ordinal) },
+                )
+            },
+        ) { innerPadding ->
+            val motionEnabled = systemMotionEnabled(LocalContext.current)
+            val layoutDirection = LocalLayoutDirection.current
+            val listPadding = PaddingValues(
+                start = innerPadding.calculateStartPadding(layoutDirection),
+                top = innerPadding.calculateTopPadding(),
+                end = innerPadding.calculateEndPadding(layoutDirection),
+                bottom = innerPadding.calculateBottomPadding() + 24.dp,
+            )
+            AnimatedContent(
+                targetState = selectedTab,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    if (!motionEnabled) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        fadeIn(
+                            tween(
+                                MoneyMotion.fadeIn,
+                                delayMillis = MoneyMotion.fadeOut,
+                                easing = MoneyMotion.emphasizedDecelerate,
+                            ),
+                        ) togetherWith fadeOut(
+                            tween(MoneyMotion.fadeOut, easing = MoneyMotion.emphasizedAccelerate),
+                        )
+                    }
+                },
+                label = "phoneHomeTab",
+            ) { tabIndex ->
+            CompositionLocalProvider(com.example.money.ui.motion.LocalMoneyVisibility provides this) {
+            val page = HomeTab.entries[tabIndex]
+            if (page == HomeTab.More) {
+                MorePage(
+                    appMode = appMode,
+                    onAppModeChange = onAppModeChange,
+                    onOpenNotes = { onTabSelected(HomeTab.Notes.ordinal) },
+                    onOpenClients = onOpenClients,
+                    onOpenAdvisor = onOpenAdvisor,
+                    onOpenBackupSettings = onOpenBackupSettings,
+                    onOpenIncomeIdeas = onOpenIncomeIdeas,
+                    onOpenVoiceSettings = onOpenVoiceSettings,
+                    onOpenAutopilotSettings = onOpenAutopilotSettings,
+                    onOpenCurrency = onOpenCurrency,
+                    onOpenAppLanguage = onOpenAppLanguage,
+                    onOpenSyncSettings = onOpenSyncSettings,
+                    onOpenPrivacySettings = onOpenPrivacySettings,
+                    onOpenTrash = onOpenTrash,
+                    onOpenDebtNotificationSettings = onOpenDebtNotificationSettings,
+                    onOpenCalendarSettings = onOpenCalendarSettings,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
+                )
+            } else if (page == HomeTab.Notes) {
+                NotesPage(
+                    notes = notes,
+                    lines = noteLines,
+                    openNoteId = openNoteId,
+                    onOpenNote = onOpenNote,
+                    onCloseNote = onCloseNote,
+                    onUpdateNote = onUpdateNote,
+                    onSetMark = onSetMark,
+                    onSetClosed = onSetClosed,
+                    onDeleteNote = onDeleteNote,
+                    onAddLine = onAddLine,
+                    onUpdateLine = onUpdateLine,
+                    onDeleteLine = onDeleteLine,
+                    hideAmounts = privacySettings.hideAmounts,
+                    onNoteTitleChange = onNoteTitleChange,
+                    onNoteBodyChange = onNoteBodyChange,
+                    onFlushNoteDraft = onFlushNoteDraft,
+                    noteDraftBlocksRemote = noteDraftBlocksRemote,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding)
+                        .imePadding(),
+                )
+            } else LazyColumn(
+                state = when (page) {
+                    HomeTab.Home -> homeListState
+                    HomeTab.Goals -> goalsListState
+                    HomeTab.Debts -> listState
+                    HomeTab.Notes, HomeTab.More -> listState
+                },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .consumeWindowInsets(innerPadding)
+                    .imePadding(),
+                contentPadding = PaddingValues(
+                    start = listPadding.calculateStartPadding(layoutDirection),
+                    top = listPadding.calculateTopPadding(),
+                    end = listPadding.calculateEndPadding(layoutDirection),
+                    bottom = listPadding.calculateBottomPadding() + 72.dp,
+                ),
+            ) {
+                if (page == HomeTab.Home) {
+                    homeFinora(
+                        goals = goals,
+                        debtors = allDebtors,
+                        owedToMeCents = debtMetrics.owedToMeCents,
+                        iOweCents = debtMetrics.iOweCents,
+                        owedToMeCount = debtMetrics.owedToMeActiveCount,
+                        iOweCount = debtMetrics.iOweActiveCount,
+                        hideAmounts = privacySettings.hideAmounts,
+                        onOwesMe = {
+                            onDebtTabChange(DebtTab.OwesMe)
+                            onDebtorFilterChange(DebtorFilter.ACTIVE)
+                            onTabSelected(HomeTab.Debts.ordinal)
+                        },
+                        onIOwe = {
+                            onDebtTabChange(DebtTab.IOwe)
+                            onDebtorFilterChange(DebtorFilter.ACTIVE)
+                            onTabSelected(HomeTab.Debts.ordinal)
+                        },
+                        onOpenGoals = { onTabSelected(HomeTab.Goals.ordinal) },
+                        onOpenGoal = { goal ->
+                            onTabSelected(HomeTab.Goals.ordinal)
+                            onOpenGoal(goal)
+                        },
+                        onOpenDebts = { onTabSelected(HomeTab.Debts.ordinal) },
+                        onOpenOverdue = {
+                            val overdueCreditors = allDebtors.any {
+                                it.debtType == DebtType.CREDITOR && !it.isPaid && it.dateDue > 0L &&
+                                    com.example.money.domain.util.DebtDueDateUtils.isOverdue(it.dateDue)
+                            }
+                            onDebtTabChange(if (overdueCreditors) DebtTab.OwesMe else DebtTab.IOwe)
+                            onDebtorFilterChange(DebtorFilter.OVERDUE)
+                            onTabSelected(HomeTab.Debts.ordinal)
+                        },
+                        onOpenDueSoon = {
+                            onDebtorFilterChange(DebtorFilter.DUE_SOON)
+                            onTabSelected(HomeTab.Debts.ordinal)
+                        },
+                        onOpenDebtor = onOpenDebtor,
+                        onReturned = {
+                            when (activeDebts.size) {
+                                0 -> onAddDebt()
+                                1 -> onAddDebtPayment(activeDebts.first())
+                                else -> returnedPicker = true
+                            }
+                        },
+                        onAddDebt = onAddDebt,
+                        onPhotoCamera = onImportCamera,
+                        onPhotoGallery = onImportGallery,
+                        showNotificationPrompt = !notificationsEnabled,
+                        onEnableNotifications = onRequestNotificationPermission,
+                        onDismissNotificationPrompt = onDismissNotificationPrompt,
+                    )
+                }
+
+                val orderedGoals = GoalProgress.orderedForSection(goals)
+                if (page == HomeTab.Goals) {
+                if (orderedGoals.isNotEmpty()) {
+                    item {
+                        GoalsSectionSummary(
+                            goals = orderedGoals,
+                            hideAmounts = privacySettings.hideAmounts,
+                            modifier = Modifier.padding(
+                                horizontal = MoneySpacing.lg,
+                                vertical = MoneySpacing.sm,
+                            ),
+                        )
+                    }
+                }
+
+                if (goals.isEmpty()) {
+                    item {
+                        EmptyStateMessage(
+                            title = stringResource(R.string.empty_goals_title),
+                            illustration = EmptyIllustration.Goals,
+                            modifier = Modifier.padding(
+                                horizontal = MoneySpacing.lg,
+                                vertical = MoneySpacing.sm,
+                            ),
+                        )
+                    }
+                } else {
+                    items(
+                        orderedGoals,
+                        key = { "goal-${it.syncId.ifBlank { "id-${it.id}" }}" },
+                        contentType = { "goal" },
+                    ) { goal ->
+                        val motion = systemMotionEnabled(LocalContext.current)
+                        GoalListItem(
+                            goal = goal,
+                            modifier = Modifier
+                                .animateItem(
+                                    fadeInSpec = MoneyMotion.spec(motion),
+                                    placementSpec = MoneyMotion.springSpec(motion),
+                                    fadeOutSpec = MoneyMotion.spec(motion),
+                                )
+                                .padding(
+                                    horizontal = MoneySpacing.lg,
+                                    vertical = MoneySpacing.sm,
+                                ),
+                            onEdit = { onEditGoal(goal) },
+                            onOpen = { onOpenGoal(goal) },
+                            onDelete = { onDeleteGoal(goal) },
+                            onTransfer = if (!goal.isCompleted && goal.kind == GoalKind.MONEY) {
+                                { onGoalTransfer(goal) }
+                            } else {
+                                null
+                            },
+                            onExpense = { onExpense(goal) },
+                            onLog = { onLogGoal(goal) },
+                            hideAmounts = privacySettings.hideAmounts,
+                        )
+                    }
+                }
+                }
+
+                if (page == HomeTab.Debts) {
+                homeDebtsSection(
+                        debtTab = debtTab,
+                        onDebtTabChange = onDebtTabChange,
+                        allDebtors = allDebtors,
+                        debtors = debtors,
+                        debtorFilter = debtorFilter,
+                        onDebtorFilterChange = onDebtorFilterChange,
+                        debtSearchQuery = debtSearchQuery,
+                        onDebtSearchQueryChange = onDebtSearchQueryChange,
+                        showCheckIn = showCheckIn,
+                        onDismissCheckIn = onDismissCheckIn,
+                        onOpenCheckIn = onOpenCheckIn,
+                        privacySettings = privacySettings,
+                        autopilotSettings = autopilotSettings,
+                        onApplyAutopilot = onApplyAutopilot,
+                        calendarPermissionGranted = calendarPermissionGranted,
+                        onOpenCalendarSettings = onOpenCalendarSettings,
+                        onRequestCalendarPermission = onRequestCalendarPermission,
+                        highlightedDebtorId = highlightedDebtorId,
+                        contactContext = contactContext,
+                        onRemindDebtor = onRemindDebtor,
+                        onAddDebtPayment = onAddDebtPayment,
+                        onOpenDebtor = onOpenDebtor,
+                        onAccelerateDebtPayment = onAccelerateDebtPayment,
+                        onMarkDebtPaid = onMarkDebtPaid,
+                        onEditDebtor = onEditDebtor,
+                        onDeleteDebtor = onDeleteDebtor,
+                        onViewContactHistory = onViewContactHistory,
+                        onSyncCalendar = onSyncCalendar,
+                        onRemoveCalendar = onRemoveCalendar,
+                        emptyDebtorsTitle = emptyDebtorsTitle,
+                        appMode = appMode,
+                        showClients = showClients,
+                        onToggleClients = onToggleClients,
+                        openSearch = openDebtSearch,
+                        onSearchOpened = onDebtSearchOpened,
+                    )
+                }
+            }
+            }
+            }
+        }
+    if (returnedPicker) {
+        ModalBottomSheet(onDismissRequest = { returnedPicker = false }) {
+            Text(
+                text = stringResource(R.string.qa_returned),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = MoneySpacing.lg, vertical = MoneySpacing.sm),
+            )
+            activeDebts.forEach { debtor ->
+                FinoraDebtRow(
+                    debtor = debtor,
+                    hideAmounts = privacySettings.hideAmounts,
+                    onClick = {
+                        returnedPicker = false
+                        onAddDebtPayment(debtor)
+                    },
+                    modifier = Modifier.padding(horizontal = MoneySpacing.lg),
+                )
+            }
+            Spacer(Modifier.height(MoneySpacing.xl))
+        }
+    }
+}
+
+@Composable
+internal fun DrawerGroupLabel(text: String) {
+    Text(
+        text = text,
+        style = moneySubheadingStyle(),
+        modifier = Modifier.padding(
+            start = MoneySpacing.xl,
+            end = MoneySpacing.xl,
+            top = MoneySpacing.md,
+            bottom = MoneySpacing.sm,
+        ),
+    )
+}
+
+@Composable
+internal fun SettingsDrawerItem(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        headlineContent = {
+            Text(
+                text = label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        leadingContent = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+            )
+        },
+        trailingContent = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+            )
+        },
+        modifier = Modifier.clickable(onClick = onClick),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    )
+}
+
+@Composable
+internal fun emptyDebtorsTitle(filter: DebtorFilter): String = when (filter) {
+    DebtorFilter.ALL -> stringResource(R.string.empty_debtors_all)
+    DebtorFilter.ACTIVE -> stringResource(R.string.empty_debtors_active)
+    DebtorFilter.OVERDUE -> stringResource(R.string.empty_debtors_overdue)
+    DebtorFilter.DUE_SOON -> stringResource(R.string.empty_debtors_active)
+    DebtorFilter.PAID -> stringResource(R.string.empty_debtors_paid)
+}
+
+===== ui/debtors/DebtorsViewModel.kt =====
+
+class DebtorsViewModel(
+    private val debtorRepository: DebtorRepository,
+    private val debtReminderScheduler: DebtReminderScheduler,
+    private val preferencesStore: MoneyPreferencesStore,
+    private val debtCalendarSyncService: DebtCalendarSyncService,
+    private val personalDebtMessageScheduler: PersonalDebtMessageScheduler? = null,
+) : ViewModel() {
+
+    private val _advisorMessages = MutableStateFlow<List<AdvisorChatMessage>>(emptyList())
+    val advisorMessages: StateFlow<List<AdvisorChatMessage>> = _advisorMessages.asStateFlow()
+
+    private val _celebrationDebtor = MutableStateFlow<Debtor?>(null)
+    val celebrationDebtor: StateFlow<Debtor?> = _celebrationDebtor.asStateFlow()
+
+    private val _pendingCalendarClose = MutableStateFlow<Debtor?>(null)
+    val pendingCalendarClose: StateFlow<Debtor?> = _pendingCalendarClose.asStateFlow()
+
+    private val _calendarMessage = MutableStateFlow<String?>(null)
+    val calendarMessage: StateFlow<String?> = _calendarMessage.asStateFlow()
+    private var calendarMessageNonce = 0
+
+    fun dismissCalendarMessage() {
+        _calendarMessage.value = null
+    }
+
+    private fun postCalendarMessage(key: String) {
+        calendarMessageNonce += 1
+        _calendarMessage.value = "$key#$calendarMessageNonce"
+    }
+
+    fun dismissCalendarClosePrompt() {
+        _pendingCalendarClose.value = null
+    }
+
+    fun confirmRemoveCalendarEvent(remove: Boolean) {
+        val debtor = _pendingCalendarClose.value ?: return
+        _pendingCalendarClose.value = null
+        viewModelScope.launch {
+            if (remove) {
+                debtCalendarSyncService.deleteDebtEvent(debtor.calendarEventId, debtor.id)
+                persistCalendarState(debtor, eventId = null, failed = false)
+            } else {
+                val paid = debtorRepository.getDebtorById(debtor.id) ?: debtor
+                syncDebtToCalendar(paid, markClosed = true)
+            }
+        }
+    }
+
+    fun dismissCelebration() {
+        _celebrationDebtor.value = null
+    }
+
+    fun dismissCheckIn() {
+        _showCheckIn.value = false
+    }
+
+    private val _showCheckIn = MutableStateFlow(false)
+    val showCheckIn: StateFlow<Boolean> = _showCheckIn.asStateFlow()
+
+    fun openCheckIn() {
+        _showCheckIn.value = true
+    }
+
+    val weeklyCheckInSettings: StateFlow<com.example.money.settings.WeeklyCheckInSettings> =
+        preferencesStore.weeklyCheckInSettings.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = com.example.money.settings.WeeklyCheckInSettings(),
+        )
+
+    suspend fun updateWeeklyCheckInSettings(
+        transform: (com.example.money.settings.WeeklyCheckInSettings) -> com.example.money.settings.WeeklyCheckInSettings,
+    ) {
+        preferencesStore.updateWeeklyCheckInSettings(transform)
+    }
+
+    private val _debtorsLoadFailed = MutableStateFlow(false)
+    val debtorsLoadFailed: StateFlow<Boolean> = _debtorsLoadFailed.asStateFlow()
+
+    private val allDebtors = debtorRepository.getAllDebtors()
+        .retryWhen { cause, attempt ->
+            if (cause is CancellationException) false else attempt < 3
+        }
+        .onEach { _debtorsLoadFailed.value = false }
+        .catch { exception ->
+            if (exception is CancellationException) throw exception
+            Log.e(TAG, "Failed to load debtors", exception)
+            _debtorsLoadFailed.value = true
+        }
+
+    val allDebtorsList: StateFlow<List<Debtor>> = allDebtors.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
+
+    val privacySettings: StateFlow<PrivacySettings> = preferencesStore.privacySettings.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = PrivacySettings(),
+    )
+
+    val autopilotSettings: StateFlow<AutopilotSettings> = preferencesStore.autopilotSettings.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = AutopilotSettings(),
+    )
+
+    val calendarSettings: StateFlow<CalendarSettings> = preferencesStore.calendarSettings.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = CalendarSettings(),
+    )
+
+    val personalBranchSettings: StateFlow<PersonalBranchSettings> =
+        preferencesStore.personalBranchSettings.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = PersonalBranchSettings(),
+        )
+
+    init {
+        viewModelScope.launch {
+            var reminderSignatures = emptyMap<Long, DebtReminderCoordinator.ReminderSignature>()
+            combine(
+                preferencesStore.personalBranchSettings,
+                allDebtors,
+            ) { settings, debtors ->
+                settings to debtors
+            }.collect { (settings, debtors) ->
+                reminderSignatures = DebtReminderCoordinator.syncAdvanceReminders(
+                    scheduler = debtReminderScheduler,
+                    settings = settings,
+                    previous = reminderSignatures,
+                    debtors = debtors,
+                )
+            }
+        }
+    }
+
+    suspend fun getDebtorById(id: Long): Debtor? = debtorRepository.getDebtorById(id)
+
+    fun updatePersonalBranchSettings(transform: (PersonalBranchSettings) -> PersonalBranchSettings) {
+        viewModelScope.launch {
+            preferencesStore.updatePersonalBranchSettings(transform)
+            val settings = preferencesStore.personalBranchSettings.first()
+            personalDebtMessageScheduler?.syncSchedule(settings)
+        }
+    }
+
+    val debtMetrics: StateFlow<DashboardDebtMetrics> = allDebtors
+        .mapMetrics()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = DashboardDebtMetrics(0, 0, 0, 0),
+        )
+
+    init {
+        viewModelScope.launch {
+            val json = preferencesStore.advisorHistoryJson.first()
+            _advisorMessages.value = decodeAdvisorMessages(json)
+        }
+    }
+
+    fun askAdvisor(
+        promptId: String,
+        rawText: String = "",
+        totalAccumulatedCents: Long = 0L,
+        remainingToGoalCents: Long = 0L,
+    ) {
+        viewModelScope.launch {
+            val debts = allDebtorsList.value
+            val strategy = AutopilotStrategy.fromStored(
+                preferencesStore.goalPsychologyProfile.first().payoffStrategy,
+            )
+            val updated = buildAdvisorMessages(
+                promptId = promptId,
+                debts = debts,
+                previous = _advisorMessages.value,
+                rawText = rawText,
+                totalAccumulatedCents = totalAccumulatedCents,
+                remainingToGoalCents = remainingToGoalCents,
+                payoffStrategy = strategy,
+            )
+            _advisorMessages.value = updated
+            preferencesStore.writeAdvisorHistoryJson(encodeAdvisorMessages(updated))
+        }
+    }
+
+    fun askAdvisorFreeText(
+        text: String,
+        totalAccumulatedCents: Long = 0L,
+        remainingToGoalCents: Long = 0L,
+    ) {
+        askAdvisor(
+            promptId = "",
+            rawText = text,
+            totalAccumulatedCents = totalAccumulatedCents,
+            remainingToGoalCents = remainingToGoalCents,
+        )
+    }
+
+    fun clearAdvisorHistory() {
+        viewModelScope.launch {
+            _advisorMessages.value = emptyList()
+            preferencesStore.writeAdvisorHistoryJson("[]")
+        }
+    }
+
+    fun addDebtor(
+        name: String,
+        amountCents: Long,
+        dateGiven: Long,
+        dateDue: Long,
+        debtType: DebtType,
+        affectsBalance: Boolean,
+        note: String = "",
+        currency: String = "USD",
+        loanCategory: LoanCategory = LoanCategory.OTHER,
+        interestRateBps: Int = 0,
+        contactLookupKey: String? = null,
+        contactUri: String? = null,
+        contactPhotoUri: String? = null,
+        phone: String = "",
+        email: String = "",
+    ) {
+        viewModelScope.launch {
+            saveDebt(
+                name = name,
+                amountCents = amountCents,
+                dateGiven = dateGiven,
+                dateDue = dateDue,
+                debtType = debtType,
+                affectsBalance = affectsBalance,
+                note = note,
+                currency = currency,
+                loanCategory = loanCategory,
+                interestRateBps = interestRateBps,
+                contactLookupKey = contactLookupKey,
+                contactUri = contactUri,
+                contactPhotoUri = contactPhotoUri,
+                phone = phone,
+                email = email,
+            )
+        }
+    }
+
+    /** Work mode only. Matching names or phones become a history entry on the existing debtor. */
+    suspend fun importDebts(rows: List<ImportedDebt>, currency: String, debtType: DebtType): Int {
+        if (preferencesStore.appMode.first() != AppMode.PROFESSIONAL) return 0
+        val givenAt = System.currentTimeMillis()
+        var saved = 0
+        for (row in rows) {
+            val ok = saveDebt(
+                name = row.name,
+                amountCents = row.amountCents,
+                dateGiven = givenAt,
+                dateDue = row.dateDue,
+                debtType = debtType,
+                affectsBalance = false,
+                currency = currency,
+                phone = row.phone,
+            )
+            if (ok) saved += 1
+        }
+        return saved
+    }
+
+    private suspend fun saveDebt(
+        name: String,
+        amountCents: Long,
+        dateGiven: Long,
+        dateDue: Long,
+        debtType: DebtType,
+        affectsBalance: Boolean,
+        note: String = "",
+        currency: String = "USD",
+        loanCategory: LoanCategory = LoanCategory.OTHER,
+        interestRateBps: Int = 0,
+        contactLookupKey: String? = null,
+        contactUri: String? = null,
+        contactPhotoUri: String? = null,
+        phone: String = "",
+        email: String = "",
+    ): Boolean {
+        if (amountCents <= 0L || name.isBlank()) return false
+        if (preferencesStore.appMode.first() == AppMode.PROFESSIONAL) {
+            val match = ClientIdentity.findMatch(
+                debtorRepository.getAllDebtors().first(),
+                name,
+                phone,
+                debtType,
+            )
+            if (match != null) {
+                return mergeDebt(match, amountCents, dateGiven, dateDue, note, phone)
+            }
+        }
+        return try {
+            val id = debtorRepository.addDebtor(
+                Debtor(
+                    name = name.trim(),
+                    targetAmountCents = amountCents,
+                    currency = currency,
+                    debtType = debtType,
+                    affectsBalance = affectsBalance,
+                    note = note,
+                    dateGiven = dateGiven,
+                    dateDue = dateDue,
+                    loanCategory = loanCategory,
+                    interestRateBps = interestRateBps,
+                    contactLookupKey = contactLookupKey,
+                    contactUri = contactUri,
+                    contactPhotoUri = contactPhotoUri,
+                    phone = phone.trim(),
+                    email = email.trim(),
+                ),
+            )
+            val created = debtorRepository.getDebtorById(id)
+            if (created != null && !created.isPaid) {
+                scheduleDebtReminders(created)
+                syncDebtToCalendar(created)
+            }
+            created != null
+        } catch (exception: Exception) {
+            Log.e(TAG, "Failed to add debtor", exception)
+            false
+        }
+    }
+
+    private suspend fun mergeDebt(
+        match: Debtor,
+        amountCents: Long,
+        givenAt: Long,
+        dateDue: Long,
+        note: String,
+        phone: String,
+    ): Boolean {
+        val advanced = addDebtAdvanceSync(match.id, amountCents, givenAt, note)
+        val fresh = debtorRepository.getDebtorById(match.id) ?: return advanced
+        val due = if (dateDue > 0L && (fresh.dateDue <= 0L || dateDue < fresh.dateDue)) dateDue else fresh.dateDue
+        val nextPhone = if (fresh.phone.isBlank() && phone.isNotBlank()) phone.trim() else fresh.phone
+        if (due != fresh.dateDue || nextPhone != fresh.phone) {
+            debtorRepository.updateDebtor(
+                fresh.copy(dateDue = due, phone = nextPhone),
+                fresh.affectsBalance,
+            )
+            val updated = debtorRepository.getDebtorById(match.id) ?: fresh
+            if (!updated.isPaid) {
+                scheduleDebtReminders(updated)
+                syncDebtToCalendar(updated, force = true)
+            }
+        }
+        return advanced
+    }
+
+    fun updateDebtor(
+        debtor: Debtor,
+        name: String,
+        amountCents: Long,
+        dateGiven: Long,
+        dateDue: Long,
+        affectsBalance: Boolean,
+        note: String = "",
+        loanCategory: LoanCategory = debtor.loanCategory,
+        interestRateBps: Int = debtor.interestRateBps,
+        contactLookupKey: String? = debtor.contactLookupKey,
+        contactUri: String? = debtor.contactUri,
+        contactPhotoUri: String? = debtor.contactPhotoUri,
+        phone: String = debtor.phone,
+        email: String = debtor.email,
+        currency: String = debtor.currency,
+    ) {
+        viewModelScope.launch {
+            val targetCents = amountCents
+            val previousAffectsBalance = debtor.affectsBalance
+            val updated = debtor.copy(
+                name = name,
+                targetAmountCents = targetCents,
+                dateGiven = dateGiven,
+                dateDue = dateDue,
+                affectsBalance = affectsBalance,
+                note = note,
+                loanCategory = loanCategory,
+                interestRateBps = interestRateBps,
+                contactLookupKey = contactLookupKey,
+                contactUri = contactUri,
+                contactPhotoUri = contactPhotoUri,
+                phone = phone.trim(),
+                email = email.trim(),
+                currency = currency.ifBlank { debtor.currency },
+            )
+            debtorRepository.updateDebtor(updated, previousAffectsBalance)
+            val latest = debtorRepository.getDebtorById(debtor.id) ?: return@launch
+            if (latest.isPaid) {
+                debtReminderScheduler.cancel(latest.id)
+            } else {
+                debtReminderScheduler.cancel(latest.id)
+                scheduleDebtReminders(latest)
+                syncDebtToCalendar(latest)
+            }
+        }
+    }
+
+    private suspend fun scheduleDebtReminders(debtor: Debtor) {
+        val settings = preferencesStore.personalBranchSettings.first()
+        if (!settings.notificationsEnabledFor(debtor.mode)) {
+            debtReminderScheduler.cancel(debtor.id)
+            return
+        }
+        debtReminderScheduler.schedule(
+            debtor,
+            reminderHour = settings.reminderHour,
+            reminderMinute = settings.reminderMinute,
+            preserveSnooze = false,
+        )
+        debtReminderScheduler.scheduleAdvanceReminders(debtor, settings)
+    }
+
+    suspend fun addDebtAdvanceSync(
+        debtorId: Long,
+        amountCents: Long,
+        givenAt: Long,
+        note: String,
+    ): Boolean {
+        val saved = debtorRepository.addDebtAdvance(debtorId, amountCents, givenAt, note)
+        val debtor = debtorRepository.getDebtorById(debtorId)
+        if (saved && debtor != null && !debtor.isPaid) {
+            scheduleDebtReminders(debtor)
+            syncDebtToCalendar(debtor, force = true)
+        }
+        return saved
+    }
+
+    suspend fun settleExactSync(debtorId: Long): Boolean {
+        val debtor = debtorRepository.getDebtorById(debtorId) ?: return false
+        val remaining = debtor.remainingAmountCents
+        if (remaining <= 0L) return false
+        return processPaymentSync(debtorId, remaining, false)
+    }
+
+    suspend fun openCounterDebtSync(debtorId: Long, extraCents: Long): Boolean {
+        val createdId = debtorRepository.openCounterDebt(debtorId, extraCents) ?: return false
+        debtReminderScheduler.cancel(debtorId)
+        debtorRepository.getDebtorById(createdId)?.let { scheduleDebtReminders(it) }
+        return true
+    }
+
+    suspend fun processPaymentSync(
+        debtorId: Long,
+        amountCents: Long,
+        affectsBalance: Boolean,
+        paidAt: Long = System.currentTimeMillis(),
+    ): Boolean = recordPaymentSync(debtorId, amountCents, affectsBalance, paidAt) != null
+
+    suspend fun recordPaymentSync(
+        debtorId: Long,
+        amountCents: Long,
+        affectsBalance: Boolean,
+        paidAt: Long = System.currentTimeMillis(),
+    ): Long? {
+        val paymentId = debtorRepository.recordDebtPayment(debtorId, amountCents, affectsBalance, paidAt)
+        val debtor = debtorRepository.getDebtorById(debtorId)
+        if (debtor?.isPaid == true) {
+            debtReminderScheduler.cancel(debtorId)
+            _celebrationDebtor.value = debtor
+            if (!debtor.calendarEventId.isNullOrBlank()) {
+                _pendingCalendarClose.value = debtor
+            }
+        }
+        if (paymentId != null && debtor != null && !debtor.isPaid) {
+            syncDebtToCalendar(debtor, force = true)
+        }
+        return paymentId
+    }
+
+    suspend fun undoPaymentSync(debtorId: Long, paymentId: Long) {
+        debtorRepository.undoDebtPayment(debtorId, paymentId)
+        if (_pendingCalendarClose.value?.id == debtorId) {
+            _pendingCalendarClose.value = null
+        }
+        val debtor = debtorRepository.getDebtorById(debtorId) ?: return
+        if (debtor.isPaid) {
+            debtReminderScheduler.cancel(debtorId)
+        } else {
+            scheduleDebtReminders(debtor)
+            if (_celebrationDebtor.value?.id == debtorId) {
+                _celebrationDebtor.value = null
+            }
+        }
+    }
+
+    suspend fun markAsPaidReturningId(id: Long): Long? {
+        val debtor = debtorRepository.getDebtorById(id) ?: return null
+        if (debtor.isPaid) return null
+        val remaining = debtor.remainingAmountCents
+        val affectsBalance = debtor.debtType == DebtType.CREDITOR
+        if (remaining <= 0L) {
+            debtorRepository.markAsPaid(id, affectsBalance)
+            return null
+        }
+        return recordPaymentSync(id, remaining, affectsBalance)
+    }
+
+    fun stageDelete(debtor: Debtor) {
+        debtorRepository.stageDelete(debtor)
+    }
+
+    fun unstageDelete(id: Long) {
+        debtorRepository.unstageDelete(id)
+    }
+
+    fun hasStagedDeletes(): Boolean = debtorRepository.hasStagedDeletes()
+
+    fun commitDelete(debtor: Debtor) {
+        deleteDebtor(debtor)
+    }
+
+    fun commitStagedDeletes() {
+        debtorRepository.stagedDebtors().forEach(::deleteDebtor)
+    }
+
+    suspend fun applyMicroPaymentSync(): DebtAutopilotEngine.MicroPaymentPlan? {
+        val settings = preferencesStore.autopilotSettings.first()
+        val plan = DebtAutopilotEngine.planMicroPayment(allDebtorsList.value, settings) ?: return null
+        val debtor = debtorRepository.getDebtorById(plan.debtorId) ?: return null
+        val affectsBalance = debtor.debtType == DebtType.CREDITOR
+        val ok = processPaymentSync(
+            debtorId = plan.debtorId,
+            amountCents = plan.amountCents,
+            affectsBalance = affectsBalance,
+        )
+        return if (ok) plan else null
+    }
+
+    fun markAsPaid(id: Long) {
+        viewModelScope.launch {
+            val debtor = debtorRepository.getDebtorById(id) ?: return@launch
+            val affectsBalance = debtor.debtType == DebtType.CREDITOR
+            debtorRepository.markAsPaid(id, affectsBalance)
+            debtReminderScheduler.cancel(id)
+            val closed = debtorRepository.getDebtorById(id) ?: debtor.copy(status = DebtStatus.COMPLETED)
+            syncDebtToCalendar(closed, markClosed = true, force = true)
+            if (!closed.calendarEventId.isNullOrBlank()) {
+                _pendingCalendarClose.value = closed
+            }
+            _celebrationDebtor.value = closed
+        }
+    }
+
+    fun deleteDebtor(debtor: Debtor) {
+        viewModelScope.launch {
+            purgeDebtor(debtor)
+        }
+    }
+
+    private suspend fun purgeDebtor(debtor: Debtor) {
+        debtCalendarSyncService.deleteDebtEvent(debtor.calendarEventId, debtor.id)
+        debtorRepository.deleteDebtor(debtor)
+        debtorRepository.unstageDelete(debtor.id)
+        debtReminderScheduler.cancel(debtor.id)
+    }
+
+    fun syncDebtToCalendarManually(debtor: Debtor) {
+        viewModelScope.launch {
+            syncDebtToCalendar(debtor, force = true)
+        }
+    }
+
+    fun removeDebtFromCalendarManually(debtor: Debtor) {
+        viewModelScope.launch {
+            val removed = debtCalendarSyncService.deleteDebtEvent(debtor.calendarEventId, debtor.id)
+            persistCalendarState(debtor, eventId = null, failed = !removed)
+            postCalendarMessage(if (removed) "calendar_removed" else "calendar_failed")
+        }
+    }
+
+    suspend fun updateCalendarSettings(transform: (CalendarSettings) -> CalendarSettings) {
+        preferencesStore.updateCalendarSettings(transform)
+    }
+
+    private suspend fun syncDebtToCalendar(
+        debtor: Debtor,
+        markClosed: Boolean = false,
+        force: Boolean = false,
+    ) {
+        val settings = preferencesStore.calendarSettings.first()
+        if (!force && !settings.autoSyncEnabled) return
+        val profile = preferencesStore.userProfile.first()
+        val result = debtCalendarSyncService.upsertDebtEvent(
+            debtor = debtor,
+            settings = settings,
+            displayName = profile.resolvedDisplayName(debtCalendarSyncService.defaultDisplayName()),
+            markClosed = markClosed,
+            force = force,
+        )
+        persistCalendarState(debtor, result.eventId, result.failed)
+        if (result.failed) {
+            postCalendarMessage("calendar_failed")
+        }
+    }
+
+    private suspend fun persistCalendarState(debtor: Debtor, eventId: String?, failed: Boolean) {
+        val latest = debtorRepository.getDebtorById(debtor.id) ?: return
+        debtorRepository.updateDebtor(
+            latest.copy(
+                calendarEventId = eventId,
+                calendarSyncFailed = failed,
+            ),
+            latest.affectsBalance,
+        )
+    }
+
+    fun retryCalendarSyncIfNeeded() {
+        viewModelScope.launch {
+            retryFailedCalendarSyncs()
+        }
+    }
+
+
+    private suspend fun retryFailedCalendarSyncs() {
+        val settings = preferencesStore.calendarSettings.first()
+        if (!settings.autoSyncEnabled || !debtCalendarSyncService.hasPermissions()) return
+        allDebtorsList.value
+            .filter { !it.isPaid && (it.calendarSyncFailed || it.calendarEventId.isNullOrBlank()) }
+            .forEach { syncDebtToCalendar(it) }
+    }
+
+    init {
+        viewModelScope.launch {
+            retryFailedCalendarSyncs()
+        }
+    }
+
+    fun scheduleReminder(debtor: Debtor): Boolean =
+        debtReminderScheduler.showNow(debtor)
+
+    private companion object {
+        const val TAG = "DebtorsViewModel"
+
+        private fun kotlinx.coroutines.flow.Flow<List<Debtor>>.mapMetrics() =
+            map { DebtMetricsEngine.computeMetrics(it) }
+
+        private fun encodeAdvisorMessages(messages: List<AdvisorChatMessage>): String {
+            val array = JSONArray()
+            messages.forEach { message ->
+                array.put(
+                    JSONObject()
+                        .put("role", message.role.name)
+                        .put("text", message.text),
+                )
+            }
+            return array.toString()
+        }
+
+        private fun decodeAdvisorMessages(raw: String): List<AdvisorChatMessage> {
+            if (raw.isBlank()) return emptyList()
+            return try {
+                val array = JSONArray(raw)
+                buildList {
+                    for (index in 0 until array.length()) {
+                        val item = array.getJSONObject(index)
+                        add(
+                            AdvisorChatMessage(
+                                role = AdvisorRole.valueOf(item.getString("role")),
+                                text = item.getString("text"),
+                            ),
+                        )
+                    }
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+    }
+
+    class Factory(
+        private val debtorRepository: DebtorRepository,
+        private val debtReminderScheduler: DebtReminderScheduler,
+        private val preferencesStore: MoneyPreferencesStore,
+        private val debtCalendarSyncService: DebtCalendarSyncService,
+        private val personalDebtMessageScheduler: PersonalDebtMessageScheduler? = null,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(DebtorsViewModel::class.java)) {
+                return DebtorsViewModel(
+                    debtorRepository,
+                    debtReminderScheduler,
+                    preferencesStore,
+                    debtCalendarSyncService,
+                    personalDebtMessageScheduler,
+                ) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+}
+
+===== domain/repository/DebtorRepository.kt =====
+
+interface DebtorRepository {
+
+    fun getAllDebtors(): Flow<List<Debtor>>
+
+    fun getActiveDebtors(): Flow<List<Debtor>>
+
+    /** SQL-backed list for tab/filter/search — avoids loading full table into memory. */
+    fun observeFilteredDebtors(
+        tab: DebtTab,
+        filter: DebtorFilter,
+        searchQuery: String,
+        now: Long = System.currentTimeMillis(),
+    ): Flow<List<Debtor>>
+
+    suspend fun addDebtor(debtor: Debtor): Long
+
+    /** Gives more money to an existing debt. Increases that debt instead of creating another one. */
+    suspend fun addDebtAdvance(debtId: Long, amountCents: Long, givenAt: Long, note: String): Boolean
+
+    suspend fun updateDebtor(debtor: Debtor, previousAffectsBalance: Boolean)
+
+    suspend fun processDebtPayment(
+        debtId: Long,
+        paymentCents: Long,
+        affectsBalance: Boolean,
+        paidAt: Long = System.currentTimeMillis(),
+    ): Boolean
+
+    /** Same write as [processDebtPayment]. Returns the stored payment id so the caller can undo it. */
+    suspend fun recordDebtPayment(
+        debtId: Long,
+        paymentCents: Long,
+        affectsBalance: Boolean,
+        paidAt: Long = System.currentTimeMillis(),
+    ): Long?
+
+    suspend fun undoDebtPayment(debtId: Long, paymentId: Long)
+
+    /** Pays the exact remainder and opens an opposite debt for [extraCents]. */
+    suspend fun openCounterDebt(debtId: Long, extraCents: Long): Long?
+
+    suspend fun getDebtorById(id: Long): Debtor?
+
+    suspend fun markAsPaid(id: Long, affectsBalance: Boolean = false)
+
+    suspend fun deleteDebtor(debtor: Debtor)
+
+    /** Hide [debtor] from lists until [unstageDelete] or [commitStagedDeletes]. */
+    fun stageDelete(debtor: Debtor)
+
+    fun unstageDelete(id: Long)
+
+    fun hasStagedDeletes(): Boolean
+
+    fun stagedDebtors(): List<Debtor>
+
+    suspend fun commitStagedDeletes()
+
+    suspend fun handleTransferDeleted(transfer: Transfer)
+
+    suspend fun handleExpenseDeleted(expense: Expense)
+}
+
+===== data/repository/DebtorRepositoryImpl.kt =====
+
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
+
+
+class DebtorRepositoryImpl(
+    private val database: AppDatabase,
+    private val debtorDao: DebtorDao,
+    private val debtPaymentDao: DebtPaymentDao,
+    private val transferDao: TransferDao,
+    private val expenseDao: ExpenseDao,
+    private val syncQueueRecorder: SyncQueueRecorder,
+    private val appMode: Flow<AppMode>,
+) : DebtorRepository {
+
+    private val stagedDeletes = StagedDeletes<com.example.money.domain.model.Debtor>()
+
+    private fun <T> scoped(query: (String) -> Flow<T>): Flow<T> =
+        appMode.map { it.name }.distinctUntilChanged().flatMapLatest(query)
+
+    override fun getAllDebtors(): Flow<List<com.example.money.domain.model.Debtor>> =
+        stagedDeletes.excluding(
+            scoped { mode -> debtorDao.getAllDebtorsWithPayments(mode) }
+                .map { rows -> DebtorSort.sort(rows.map { it.toDomain() }) },
+        ) { it.id }
+
+    override fun getActiveDebtors(): Flow<List<com.example.money.domain.model.Debtor>> =
+        stagedDeletes.excluding(
+            scoped { mode -> debtorDao.getActiveDebtorsWithPayments(mode) }
+                .map { rows -> DebtorSort.sort(rows.map { it.toDomain() }) },
+        ) { it.id }
+
+    override fun observeFilteredDebtors(
+        tab: DebtTab,
+        filter: DebtorFilter,
+        searchQuery: String,
+        now: Long,
+    ): Flow<List<com.example.money.domain.model.Debtor>> {
+        if (tab == DebtTab.Calendar) {
+            return kotlinx.coroutines.flow.flowOf(emptyList())
+        }
+        val debtType = when (tab) {
+            DebtTab.OwesMe -> DebtType.CREDITOR
+            DebtTab.IOwe -> DebtType.DEBTOR
+            DebtTab.Calendar -> DebtType.DEBTOR
+        }
+        val searchPattern = searchQuery.trim().let { query ->
+            if (query.isBlank()) "%" else "%$query%"
+        }
+        return scoped { mode ->
+            debtorDao.observeFilteredWithPayments(
+            mode = mode,
+            debtType = debtType.name,
+            filter = filter.name,
+            searchPattern = searchPattern,
+            overdueBefore = DebtDueDateUtils.overdueBeforeMillis(now),
+            soonBefore = DebtDueDateUtils.startPlusDays(now, HomeDebtStatusEngine.WEEK_DAYS),
+        )
+        }.map { rows ->
+            DebtorSort.sort(rows.map { it.toDomain() }, now)
+        }.let { flow -> stagedDeletes.excluding(flow) { it.id } }
+    }
+
+    override fun stageDelete(debtor: com.example.money.domain.model.Debtor) {
+        stagedDeletes.stage(debtor.id, debtor)
+    }
+
+    override fun unstageDelete(id: Long) {
+        stagedDeletes.unstage(id)
+    }
+
+    override fun hasStagedDeletes(): Boolean = !stagedDeletes.isEmpty()
+
+    override fun stagedDebtors(): List<com.example.money.domain.model.Debtor> = stagedDeletes.snapshot()
+
+    override suspend fun commitStagedDeletes() {
+        stagedDeletes.snapshot().forEach { debtor ->
+            deleteDebtor(debtor)
+            stagedDeletes.unstage(debtor.id)
+        }
+    }
+
+    override suspend fun addDebtor(debtor: com.example.money.domain.model.Debtor): Long =
+        SyncWriteGuard.withWriteLock {
+            val syncAt = System.currentTimeMillis()
+            var newId = 0L
+            database.withTransaction {
+                val stamped = debtor.copy(mode = appMode.first())
+                val entity = stamped.toEntity()
+                newId = debtorDao.insert(entity)
+                val stored = debtorDao.getDebtorById(newId) ?: return@withTransaction
+                appendDebtLedger(
+                    debtId = newId,
+                    op = "INITIAL",
+                    delta = stored.targetAmountCents,
+                    currency = stored.currencyCode,
+                    at = stored.dateGiven,
+                    clock = stored.logicalClock,
+                )
+                database.debtAdvanceDao().insert(
+                    DebtAdvanceEntity(
+                        syncId = DebtAdvanceIds.opening(stored.syncId),
+                        debtorId = newId,
+                        amountCents = stored.targetAmountCents,
+                        currency = stored.currency,
+                        givenAt = stored.dateGiven,
+                        note = "",
+                        mode = stored.mode,
+                        updatedAt = stored.dateGiven,
+                    ),
+                )
+                if (stamped.affectsBalance) {
+                    recordCreationOperation(stamped.copy(id = newId), syncAt)
+                }
+            }
+            debtorDao.getDebtorById(newId)?.let { syncQueueRecorder.recordDebt(it, syncAt) }
+            newId
+        }
+
+    override suspend fun updateDebtor(
+        debtor: com.example.money.domain.model.Debtor,
+        previousAffectsBalance: Boolean,
+    ) {
+        SyncWriteGuard.withWriteLock {
+            val syncAt = System.currentTimeMillis()
+            database.withTransaction {
+                val existing = debtorDao.getDebtorById(debtor.id) ?: return@withTransaction
+                val resolvedStatus = MoneyMath.resolveDebtStatus(
+                    debtor.targetAmountCents,
+                    debtor.currentAmountCents,
+                )
+                val updated = debtor.toEntity().copy(
+                    syncId = existing.syncId,
+                    status = resolvedStatus.name,
+                    currencyCode = debtor.currency.ifBlank { existing.currencyCode },
+                    isDeleted = existing.isDeleted,
+                    deletedAtUtc = existing.deletedAtUtc,
+                    isStagedDelete = existing.isStagedDelete,
+                    stagedUntilUtc = existing.stagedUntilUtc,
+                    logicalClock = existing.logicalClock + 1,
+                    updatedAtUtc = syncAt,
+                    originDeviceId = existing.originDeviceId,
+                )
+                debtorDao.update(updated)
+                alignAdvances(updated, syncAt)
+
+                if (previousAffectsBalance && !debtor.affectsBalance) {
+                    removeAllLinkedOperations(debtor.id)
+                } else if (!previousAffectsBalance && debtor.affectsBalance) {
+                    recordCreationOperation(debtor.copy(id = debtor.id, status = resolvedStatus), syncAt)
+                } else if (debtor.affectsBalance) {
+                    syncCreationOperation(debtor, syncAt)
+                }
+            }
+            debtorDao.getDebtorById(debtor.id)?.let { syncQueueRecorder.recordDebt(it, syncAt) }
+        }
+    }
+
+    override suspend fun getDebtorById(id: Long): com.example.money.domain.model.Debtor? {
+        val entity = debtorDao.getDebtorById(id) ?: return null
+        val payments = debtPaymentDao.getPaymentsForDebtor(entity.mode, id)
+        val advances = database.debtAdvanceDao().getForDebtor(id)
+        return entity.toDomain(payments, advances)
+    }
+
+    override suspend fun addDebtAdvance(
+        debtId: Long,
+        amountCents: Long,
+        givenAt: Long,
+        note: String,
+    ): Boolean = SyncWriteGuard.withWriteLock {
+        if (amountCents <= 0L) return@withWriteLock false
+        var applied = false
+        val recordedAt = System.currentTimeMillis()
+        database.withTransaction {
+            val debtor = debtorDao.getDebtorById(debtId) ?: return@withTransaction
+            database.debtAdvanceDao().insert(
+                DebtAdvanceEntity(
+                    debtorId = debtId,
+                    amountCents = amountCents,
+                    currency = debtor.currency,
+                    givenAt = givenAt,
+                    note = note.trim(),
+                    mode = debtor.mode,
+                    updatedAt = recordedAt,
+                ),
+            )
+            val newTarget = debtor.targetAmountCents + amountCents
+            val updated = debtor.copy(
+                targetAmountCents = newTarget,
+                status = MoneyMath.resolveDebtStatus(newTarget, debtor.currentAmountCents).name,
+                logicalClock = debtor.logicalClock + 1,
+                updatedAtUtc = recordedAt,
+            )
+            debtorDao.update(updated)
+            appendDebtLedger(
+                debtId = debtId,
+                op = "ADJUSTMENT",
+                delta = amountCents,
+                currency = updated.currencyCode,
+                at = recordedAt,
+                clock = updated.logicalClock,
+            )
+            if (updated.affectsBalance) {
+                recordCreationOperation(
+                    updated.toDomain().copy(
+                        targetAmountCents = amountCents,
+                        currentAmountCents = 0L,
+                    ),
+                    givenAt,
+                )
+            }
+            applied = true
+        }
+        if (applied) {
+            debtorDao.getDebtorById(debtId)?.let { syncQueueRecorder.recordDebt(it, recordedAt) }
+        }
+        applied
+    }
+
+    override suspend fun markAsPaid(id: Long, affectsBalance: Boolean) {
+        SyncWriteGuard.withWriteLock {
+            val debtor = debtorDao.getDebtorById(id) ?: return@withWriteLock
+            val remaining = MoneyMath.remainingCents(debtor.targetAmountCents, debtor.currentAmountCents)
+            if (remaining > 0L) {
+                processDebtPaymentInternal(id, remaining, affectsBalance)
+            }
+        }
+    }
+
+    override suspend fun processDebtPayment(
+        debtId: Long,
+        paymentCents: Long,
+        affectsBalance: Boolean,
+        paidAt: Long,
+    ): Boolean = recordDebtPayment(debtId, paymentCents, affectsBalance, paidAt) != null
+
+    override suspend fun recordDebtPayment(
+        debtId: Long,
+        paymentCents: Long,
+        affectsBalance: Boolean,
+        paidAt: Long,
+    ): Long? = SyncWriteGuard.withWriteLock {
+        processDebtPaymentInternal(debtId, paymentCents, affectsBalance, paidAt)
+    }
+
+    override suspend fun undoDebtPayment(debtId: Long, paymentId: Long) {
+        SyncWriteGuard.withWriteLock {
+            reversePaymentInternal(debtId, paymentId)
+        }
+    }
+
+    private suspend fun processDebtPaymentInternal(
+        debtId: Long,
+        paymentCents: Long,
+        affectsBalance: Boolean,
+        paidAt: Long = System.currentTimeMillis(),
+    ): Long? {
+        if (paymentCents <= 0L) return null
+
+        var applied = false
+        var paymentId: Long? = null
+        database.withTransaction {
+            val debtor = debtorDao.getDebtorById(debtId) ?: return@withTransaction
+            if (debtor.status == DebtStatus.COMPLETED.name ||
+                debtor.status == DebtStatus.SETTLED.name ||
+                debtor.status == DebtStatus.ARCHIVED.name
+            ) {
+                return@withTransaction
+            }
+
+            val remaining = MoneyMath.remainingCents(debtor.targetAmountCents, debtor.currentAmountCents)
+            val cappedPayment = minOf(paymentCents, remaining)
+            if (cappedPayment <= 0L) return@withTransaction
+
+            val newCurrent = debtor.currentAmountCents + cappedPayment
+            val newStatus = com.example.money.domain.model.storedDebtStatus(
+                debtor.targetAmountCents,
+                newCurrent,
+            )
+            val recordedAt = System.currentTimeMillis()
+
+            val insertedPaymentId = debtPaymentDao.insert(
+                DebtPaymentEntity(
+                    debtorId = debtId,
+                    amountCents = cappedPayment,
+                    currency = debtor.currency,
+                    paidAt = paidAt,
+                    affectsBalance = affectsBalance,
+                    mode = debtor.mode,
+                ),
+            )
+            paymentId = insertedPaymentId
+
+            val updatedDebtor = debtor.copy(
+                currentAmountCents = newCurrent,
+                status = newStatus.name,
+                logicalClock = debtor.logicalClock + 1,
+                updatedAtUtc = recordedAt,
+            )
+            debtorDao.update(updatedDebtor)
+            appendDebtLedger(
+                debtId = debtId,
+                op = "PAYMENT",
+                delta = -cappedPayment,
+                currency = updatedDebtor.currencyCode,
+                at = paidAt,
+                clock = updatedDebtor.logicalClock,
+            )
+
+            if (affectsBalance) {
+                recordPaymentOperation(
+                    debtor = updatedDebtor,
+                    paymentCents = cappedPayment,
+                    paymentId = insertedPaymentId,
+                    paidAt = paidAt,
+                )
+            }
+            applied = true
+        }
+
+        if (applied) {
+            val recordedAt = System.currentTimeMillis()
+            paymentId?.let { id ->
+                debtPaymentDao.getById(id)?.let { payment ->
+                    syncQueueRecorder.recordDebtPayment(
+                        payment,
+                        syncUpdatedAt = maxOf(payment.paidAt, recordedAt),
+                    )
+                }
+            }
+            debtorDao.getDebtorById(debtId)?.let { debtor ->
+                val latestPaidAt = debtPaymentDao.getPaymentsForDebtor(debtor.mode, debtId)
+                    .maxOfOrNull { it.paidAt } ?: recordedAt
+                syncQueueRecorder.recordDebt(debtor, maxOf(latestPaidAt, recordedAt))
+            }
+        }
+        return if (applied) paymentId else null
+    }
+
+    override suspend fun deleteDebtor(debtor: com.example.money.domain.model.Debtor) {
+        SyncWriteGuard.withWriteLock {
+            val syncAt = System.currentTimeMillis()
+            val existing = debtorDao.getDebtorById(debtor.id) ?: return@withWriteLock
+            val deletedPayments = debtPaymentDao.getPaymentsForDebtor(existing.mode, debtor.id)
+            database.withTransaction {
+                removeAllLinkedOperations(debtor.id)
+                database.ledgerDao().deleteDebtEntries(existing.id)
+                debtorDao.delete(existing)
+            }
+            deletedPayments.forEach { payment ->
+                syncQueueRecorder.recordDebtPayment(
+                    entity = payment,
+                    deleted = true,
+                    debtorSyncId = existing.syncId,
+                    syncUpdatedAt = syncAt,
+                )
+            }
+            syncQueueRecorder.recordDebt(existing, syncAt, deleted = true)
+        }
+    }
+
+    override suspend fun handleTransferDeleted(transfer: Transfer) {
+        SyncWriteGuard.withWriteLock {
+            val debtId = transfer.debtId ?: return@withWriteLock
+            if (transfer.debtPaymentId != null) {
+                reversePaymentInternal(debtId, transfer.debtPaymentId)
+            } else {
+                val debtor = debtorDao.getDebtorById(debtId) ?: return@withWriteLock
+                if (debtor.affectsBalance) {
+                    debtorDao.update(debtor.copy(affectsBalance = false))
+                    syncQueueRecorder.recordDebt(debtor.copy(affectsBalance = false), System.currentTimeMillis())
+                }
+            }
+        }
+    }
+
+    override suspend fun handleExpenseDeleted(expense: Expense) {
+        SyncWriteGuard.withWriteLock {
+            val debtId = expense.debtId ?: return@withWriteLock
+            if (expense.debtPaymentId != null) {
+                reversePaymentInternal(debtId, expense.debtPaymentId)
+            } else {
+                val debtor = debtorDao.getDebtorById(debtId) ?: return@withWriteLock
+                if (debtor.affectsBalance) {
+                    debtorDao.update(debtor.copy(affectsBalance = false))
+                    syncQueueRecorder.recordDebt(debtor.copy(affectsBalance = false), System.currentTimeMillis())
+                }
+            }
+        }
+    }
+
+    private suspend fun reversePaymentInternal(debtId: Long, paymentId: Long) {
+        val deletedPayment = debtPaymentDao.getById(paymentId)
+        database.withTransaction {
+            val payment = deletedPayment ?: return@withTransaction
+            val debtor = debtorDao.getDebtorById(debtId) ?: return@withTransaction
+            val newCurrent = (debtor.currentAmountCents - payment.amountCents).coerceAtLeast(0L)
+            val newStatus = MoneyMath.resolveDebtStatus(debtor.targetAmountCents, newCurrent)
+            debtorDao.update(
+                debtor.copy(
+                    currentAmountCents = newCurrent,
+                    status = newStatus.name,
+                ),
+            )
+            debtPaymentDao.deleteById(paymentId)
+        }
+        deletedPayment?.let { syncQueueRecorder.recordDebtPayment(it, deleted = true) }
+        debtorDao.getDebtorById(debtId)?.let { syncQueueRecorder.recordDebt(it, System.currentTimeMillis()) }
+    }
+
+    private suspend fun alignAdvances(
+        debtor: com.example.money.data.local.entity.DebtorEntity,
+        at: Long,
+    ) {
+        val dao = database.debtAdvanceDao()
+        val existing = dao.getForDebtor(debtor.id).toMutableList()
+        existing.filter { it.mode != debtor.mode }.forEach { advance ->
+            val updated = advance.copy(mode = debtor.mode, updatedAt = at)
+            dao.update(updated)
+            val index = existing.indexOfFirst { it.id == advance.id }
+            if (index >= 0) existing[index] = updated
+        }
+        val sum = existing.sumOf { it.amountCents }
+        val diff = debtor.targetAmountCents - sum
+        if (diff == 0L) return
+        if (existing.isEmpty()) {
+            dao.insert(
+                DebtAdvanceEntity(
+                    syncId = DebtAdvanceIds.opening(debtor.syncId),
+                    debtorId = debtor.id,
+                    amountCents = debtor.targetAmountCents,
+                    currency = debtor.currency,
+                    givenAt = debtor.dateGiven,
+                    note = "",
+                    mode = debtor.mode,
+                    updatedAt = at,
+                ),
+            )
+            return
+        }
+        if (diff > 0L) {
+            dao.insert(
+                DebtAdvanceEntity(
+                    debtorId = debtor.id,
+                    amountCents = diff,
+                    currency = debtor.currency,
+                    givenAt = at,
+                    note = "",
+                    mode = debtor.mode,
+                    updatedAt = at,
+                ),
+            )
+            return
+        }
+        var cut = -diff
+        val ordered = existing.sortedWith(
+            compareByDescending<DebtAdvanceEntity> { it.givenAt }.thenByDescending { it.id },
+        )
+        for (advance in ordered) {
+            if (cut <= 0L) break
+            val nextAmount = (advance.amountCents - cut).coerceAtLeast(0L)
+            cut -= advance.amountCents - nextAmount
+            if (nextAmount == 0L) {
+                dao.deleteById(advance.id)
+                tombstoneAdvance(advance, debtor.syncId, at)
+            } else {
+                dao.update(advance.copy(amountCents = nextAmount, updatedAt = at))
+            }
+        }
+    }
+
+    private suspend fun tombstoneAdvance(
+        advance: DebtAdvanceEntity,
+        debtorSyncId: String,
+        at: Long,
+    ) {
+        val snapshot = FinanceSnapshotCodec.toSnapshotDebtAdvance(advance, debtorSyncId).copy(
+            deleted = true,
+            syncUpdatedAt = at,
+        )
+        database.syncTombstoneDao().upsert(
+            SyncTombstoneEntity(
+                entityType = SyncEntityType.DEBT_ADVANCE.name,
+                entityId = advance.syncId,
+                payloadJson = FinanceSnapshotCodec.encodeDebtAdvance(snapshot),
+                syncUpdatedAt = at,
+            ),
+        )
+    }
+
+    override suspend fun openCounterDebt(debtId: Long, extraCents: Long): Long? = SyncWriteGuard.withWriteLock {
+        if (extraCents <= 0L) return@withWriteLock null
+        var createdId: Long? = null
+        database.withTransaction {
+            val debtor = debtorDao.getDebtorById(debtId) ?: return@withTransaction
+            val remaining = MoneyMath.remainingCents(debtor.targetAmountCents, debtor.currentAmountCents)
+            if (remaining <= 0L) return@withTransaction
+            if (processDebtPaymentInternal(debtId, remaining, false) == null && remaining > 0L) {
+                return@withTransaction
+            }
+            val now = System.currentTimeMillis()
+            val opposite = if (debtor.debtType == DebtType.CREDITOR.name) {
+                DebtType.DEBTOR.name
+            } else {
+                DebtType.CREDITOR.name
+            }
+            val newId = debtorDao.insert(
+                debtor.copy(
+                    id = 0,
+                    syncId = com.example.money.data.sync.SyncIds.newId(),
+                    targetAmountCents = extraCents,
+                    currentAmountCents = 0,
+                    status = DebtStatus.ACTIVE.name,
+                    debtType = opposite,
+                    note = "Встречный долг",
+                    dateGiven = now,
+                    dateDue = now,
+                    logicalClock = 1,
+                    updatedAtUtc = now,
+                    isDeleted = false,
+                    deletedAtUtc = null,
+                    isStagedDelete = false,
+                    stagedUntilUtc = null,
+                ),
+            )
+            appendDebtLedger(
+                debtId = newId,
+                op = "COUNTER_DEBT_OFFSET",
+                delta = extraCents,
+                currency = debtor.currencyCode.ifBlank { debtor.currency },
+                at = now,
+                clock = 1,
+            )
+            createdId = newId
+        }
+        createdId
+    }
+
+    private suspend fun appendDebtLedger(
+        debtId: Long,
+        op: String,
+        delta: Long,
+        currency: String,
+        at: Long,
+        clock: Long,
+    ) {
+        if (delta == 0L) return
+        val seq = database.ledgerDao().nextDebtSeq(debtId) + 1
+        database.ledgerDao().insertDebtEntry(
+            com.example.money.data.local.entity.DebtLedgerEntryEntity(
+                id = java.util.UUID.randomUUID().toString(),
+                debtId = debtId,
+                op = op,
+                deltaMinor = delta,
+                currencyCode = currency.ifBlank { "USD" },
+                createdAtUtc = at,
+                clientSeq = seq,
+                logicalClock = clock.coerceAtLeast(1L),
+            ),
+        )
+    }
+
+    private suspend fun recordCreationOperation(debtor: com.example.money.domain.model.Debtor, at: Long) {
+        val bookedCents = if (debtor.currentAmountCents > 0L) {
+            debtor.remainingAmountCents
+        } else {
+            debtor.targetAmountCents
+        }
+        if (bookedCents <= 0L) return
+        val amountCents = bookedCents
+        when (debtor.debtType) {
+            DebtType.CREDITOR -> {
+                val id = expenseDao.insert(
+                    ExpenseEntity(
+                        amountCents = amountCents,
+                        category = DebtOperationLabels.categoryDebt,
+                        date = at,
+                        note = DebtOperationLabels.creationNote(debtor.name),
+                        isConfirmed = true,
+                        debtId = debtor.id,
+                        mode = debtor.mode.name,
+                    ),
+                )
+                expenseDao.getById(id)?.let { syncQueueRecorder.recordExpense(it) }
+            }
+            DebtType.DEBTOR -> {
+                val id = transferDao.insert(
+                    TransferEntity(
+                        amountCents = amountCents,
+                        date = at,
+                        isConfirmed = true,
+                        goalId = null,
+                        debtId = debtor.id,
+                        note = DebtOperationLabels.creationNote(debtor.name),
+                        mode = debtor.mode.name,
+                    ),
+                )
+                transferDao.getById(id)?.let { syncQueueRecorder.recordTransfer(it) }
+            }
+        }
+    }
+
+    private suspend fun syncCreationOperation(debtor: com.example.money.domain.model.Debtor, at: Long) {
+        removeCreationOperations(debtor.id)
+        recordCreationOperation(debtor, at)
+    }
+
+    private suspend fun removeCreationOperations(debtId: Long) {
+        transferDao.getByDebtId(debtId)
+            .filter { it.debtPaymentId == null }
+            .forEach { transfer ->
+                transferDao.delete(transfer)
+                syncQueueRecorder.recordTransfer(transfer, deleted = true)
+            }
+        expenseDao.getByDebtId(debtId)
+            .filter { it.debtPaymentId == null }
+            .forEach { expense ->
+                expenseDao.delete(expense)
+                syncQueueRecorder.recordExpense(expense, deleted = true)
+            }
+    }
+
+    private suspend fun removeAllLinkedOperations(debtId: Long) {
+        transferDao.getByDebtId(debtId).forEach { transfer ->
+            transferDao.delete(transfer)
+            syncQueueRecorder.recordTransfer(transfer, deleted = true)
+        }
+        expenseDao.getByDebtId(debtId).forEach { expense ->
+            expenseDao.delete(expense)
+            syncQueueRecorder.recordExpense(expense, deleted = true)
+        }
+    }
+
+    private suspend fun recordPaymentOperation(
+        debtor: com.example.money.data.local.entity.DebtorEntity,
+        paymentCents: Long,
+        paymentId: Long,
+        paidAt: Long,
+    ) {
+        val amountCents = paymentCents
+        when (runCatching { DebtType.valueOf(debtor.debtType) }.getOrDefault(DebtType.CREDITOR)) {
+            DebtType.CREDITOR -> {
+                val id = transferDao.insert(
+                    TransferEntity(
+                        amountCents = amountCents,
+                        date = paidAt,
+                        isConfirmed = true,
+                        goalId = null,
+                        debtId = debtor.id,
+                        debtPaymentId = paymentId,
+                        note = DebtOperationLabels.returnNote(debtor.name),
+                        mode = debtor.mode,
+                    ),
+                )
+                transferDao.getById(id)?.let { syncQueueRecorder.recordTransfer(it) }
+            }
+            DebtType.DEBTOR -> {
+                val id = expenseDao.insert(
+                    ExpenseEntity(
+                        amountCents = amountCents,
+                        category = DebtOperationLabels.categoryDebt,
+                        date = paidAt,
+                        note = DebtOperationLabels.paymentNote(debtor.name),
+                        isConfirmed = true,
+                        debtId = debtor.id,
+                        debtPaymentId = paymentId,
+                        mode = debtor.mode,
+                    ),
+                )
+                expenseDao.getById(id)?.let { syncQueueRecorder.recordExpense(it) }
+            }
+        }
+    }
+}

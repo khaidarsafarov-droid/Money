@@ -1,0 +1,329 @@
+16-voice
+Голосовой отчёт / VoiceSettingsScreen
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/settings/VoiceSettingsScreen.kt =====
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VoiceSettingsScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val voiceTestSuccess = stringResource(R.string.voice_settings_test_success)
+    val voiceTestSilent = stringResource(R.string.voice_settings_test_silent)
+    val voiceTestDnd = stringResource(R.string.voice_settings_test_dnd)
+    val voiceTestFocusDenied = stringResource(R.string.voice_settings_test_focus_denied)
+    val voiceTestUnavailable = stringResource(R.string.voice_settings_test_unavailable)
+    val voiceTestError = stringResource(R.string.voice_settings_test_error)
+    val app = context.applicationContext as MoneyApplication
+    val viewModel: VoiceSettingsViewModel = viewModel(
+        factory = VoiceSettingsViewModel.Factory(app, app.preferencesStore),
+    )
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val isTestingVoice by viewModel.isTestingVoice.collectAsStateWithLifecycle()
+    var showTimePicker by remember { mutableStateOf(false) }
+    var feedbackMessage by remember { mutableStateOf<String?>(null) }
+
+    if (showTimePicker) {
+        val pickerState = rememberTimePickerState(
+            initialHour = settings.reportHour,
+            initialMinute = settings.reportMinute,
+            is24Hour = true,
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            title = { Text(stringResource(R.string.voice_settings_time_title)) },
+            text = { TimePicker(state = pickerState) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.setReportTime(pickerState.hour, pickerState.minute)
+                        showTimePicker = false
+                    },
+                ) {
+                    Text(stringResource(R.string.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    feedbackMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { feedbackMessage = null },
+            title = { Text(stringResource(R.string.voice_settings_test_title)) },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = { feedbackMessage = null }) {
+                    Text(stringResource(R.string.action_got_it))
+                }
+            },
+        )
+    }
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.voice_settings_title),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_navigate_up))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                shape = MaterialTheme.shapes.large,
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.voice_settings_enabled_label),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Switch(
+                            checked = settings.enabled,
+                            onCheckedChange = withLightHaptic(LocalContext.current, onCheckedChange = viewModel::setEnabled),
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = { showTimePicker = true },
+                        enabled = settings.enabled,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.voice_settings_time_value,
+                                formatTime(settings.reportHour, settings.reportMinute),
+                            ),
+                        )
+                    }
+
+                    VoiceSettingSection(
+                        title = stringResource(R.string.voice_settings_language_label),
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = settings.language == VoiceLanguage.RU,
+                                onClick = { viewModel.setLanguage(VoiceLanguage.RU) },
+                                label = { Text(stringResource(R.string.voice_settings_language_ru)) },
+                            )
+                            FilterChip(
+                                selected = settings.language == VoiceLanguage.EN,
+                                onClick = { viewModel.setLanguage(VoiceLanguage.EN) },
+                                label = { Text(stringResource(R.string.voice_settings_language_en)) },
+                            )
+                        }
+                    }
+
+                    VoiceSettingSection(
+                        title = stringResource(R.string.voice_settings_gender_label),
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = settings.gender == VoiceGender.MALE,
+                                onClick = { viewModel.setGender(VoiceGender.MALE) },
+                                label = { Text(stringResource(R.string.voice_settings_gender_male)) },
+                            )
+                            FilterChip(
+                                selected = settings.gender == VoiceGender.FEMALE,
+                                onClick = { viewModel.setGender(VoiceGender.FEMALE) },
+                                label = { Text(stringResource(R.string.voice_settings_gender_female)) },
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.voice_settings_force_silent_label),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Switch(
+                            checked = settings.forceInSilentMode,
+                            onCheckedChange = withLightHaptic(
+                                LocalContext.current,
+                                onCheckedChange = viewModel::setForceInSilentMode,
+                            ),
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.testVoiceReport { result ->
+                                feedbackMessage = when (result) {
+                                    VoiceReportSpeaker.SpeakResult.Success -> voiceTestSuccess
+                                    VoiceReportSpeaker.SpeakResult.BlockedSilent -> voiceTestSilent
+                                    VoiceReportSpeaker.SpeakResult.BlockedDnd -> voiceTestDnd
+                                    VoiceReportSpeaker.SpeakResult.AudioFocusDenied -> voiceTestFocusDenied
+                                    VoiceReportSpeaker.SpeakResult.TtsUnavailable -> voiceTestUnavailable
+                                    VoiceReportSpeaker.SpeakResult.TtsError -> voiceTestError
+                                }
+                            }
+                        },
+                        enabled = !isTestingVoice,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        if (isTestingVoice) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        Text(
+                            text = if (isTestingVoice) {
+                                stringResource(R.string.voice_settings_test_running)
+                            } else {
+                                stringResource(R.string.voice_settings_test_button)
+                            },
+                        )
+                    }
+                }
+            }
+
+        }
+    }
+}
+
+private fun formatTime(hour: Int, minute: Int): String =
+    String.format(Locale.getDefault(), "%02d:%02d", hour, minute)
+
+@Composable
+private fun VoiceSettingSection(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text = title, style = MaterialTheme.typography.titleMedium)
+        content()
+    }
+}
+
+===== ui/settings/VoiceSettingsViewModel.kt =====
+
+class VoiceSettingsViewModel(
+    application: Application,
+    private val preferencesStore: MoneyPreferencesStore,
+) : AndroidViewModel(application) {
+
+    val settings: StateFlow<VoiceReportSettings> = preferencesStore.voiceReportSettings
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = VoiceReportSettings(),
+        )
+
+    private val _isTestingVoice = MutableStateFlow(false)
+    val isTestingVoice: StateFlow<Boolean> = _isTestingVoice.asStateFlow()
+
+    private val voiceEngine: VoiceReportEngine by lazy {
+        VoiceReportEngine(getApplication<MoneyApplication>())
+    }
+
+    fun setEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesStore.updateVoiceReportSettings { current ->
+                current.copy(enabled = enabled)
+            }
+            VoiceReportScheduler.syncSchedule(getApplication())
+        }
+    }
+
+    fun setReportTime(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            preferencesStore.updateVoiceReportSettings { current ->
+                current.copy(reportHour = hour, reportMinute = minute)
+            }
+            VoiceReportScheduler.syncSchedule(getApplication())
+        }
+    }
+
+    fun setLanguage(language: VoiceLanguage) {
+        viewModelScope.launch {
+            preferencesStore.updateVoiceReportSettings { current ->
+                current.copy(language = language)
+            }
+        }
+    }
+
+    fun setGender(gender: VoiceGender) {
+        viewModelScope.launch {
+            preferencesStore.updateVoiceReportSettings { current ->
+                current.copy(gender = gender)
+            }
+        }
+    }
+
+    fun setForceInSilentMode(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesStore.updateVoiceReportSettings { current ->
+                current.copy(forceInSilentMode = enabled)
+            }
+        }
+    }
+
+    fun testVoiceReport(onResult: (VoiceReportSpeaker.SpeakResult) -> Unit) {
+        if (_isTestingVoice.value) return
+        viewModelScope.launch {
+            _isTestingVoice.value = true
+            try {
+                onResult(voiceEngine.runTestReport())
+            } finally {
+                _isTestingVoice.value = false
+            }
+        }
+    }
+
+    class Factory(
+        private val application: Application,
+        private val preferencesStore: MoneyPreferencesStore,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(VoiceSettingsViewModel::class.java)) {
+                return VoiceSettingsViewModel(application, preferencesStore) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+}

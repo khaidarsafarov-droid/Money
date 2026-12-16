@@ -1,0 +1,348 @@
+27-transfer
+Перевод на цель / AddTransferDialog
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/budget/AddBudgetDialogs.kt =====
+
+@Composable
+fun AddTransferDialog(
+    goalRemainingCents: Long? = null,
+    onDismiss: () -> Unit,
+    onConfirm: (amountCents: Long, date: Long) -> Unit,
+) {
+    var amountText by remember { mutableStateOf("") }
+    var date by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var amountError by remember { mutableStateOf<String?>(null) }
+    var showOverGoalConfirm by remember { mutableStateOf(false) }
+    var pendingAmount by remember { mutableStateOf<Long?>(null) }
+    val context = LocalContext.current
+
+    fun submitAmount(amountCents: Long) {
+        if (goalRemainingCents != null && amountCents > goalRemainingCents) {
+            pendingAmount = amountCents
+            showOverGoalConfirm = true
+        } else {
+            onConfirm(amountCents, date)
+        }
+    }
+
+    if (showOverGoalConfirm) {
+        AlertDialog(
+            onDismissRequest = { showOverGoalConfirm = false },
+            title = { Text(stringResource(R.string.transfer_over_goal_title)) },
+            text = { Text(stringResource(R.string.transfer_over_goal_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val amount = pendingAmount ?: return@TextButton
+                        showOverGoalConfirm = false
+                        onConfirm(amount, date)
+                    },
+                ) {
+                    Text(stringResource(R.string.action_continue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showOverGoalConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.budget_new_transfer_title)) },
+        text = {
+            DialogImeEffect()
+            Column(
+                modifier = Modifier.scrollAboveIme(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                MoneyTextField(
+                    value = amountText,
+                    onValueChange = {
+                        amountText = it
+                        amountError = null
+                    },
+                    label = stringResource(R.string.field_amount),
+                    isError = amountError != null,
+                    supportingText = amountError,
+                )
+                DatePickerField(
+                    label = stringResource(R.string.field_date),
+                    selectedDateMillis = date,
+                    onDateSelected = { date = it },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    amountError = InputValidators.validateAmount(amountText)?.let(context::getString)
+                    if (amountError != null) return@TextButton
+                    val amount = InputValidators.parseAmount(amountText) ?: return@TextButton
+                    submitAmount(amount)
+                },
+            ) {
+                Text(stringResource(R.string.action_add))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+fun AddExpenseDialog(
+    titleRes: Int = R.string.budget_new_expense_title,
+    spendLimitCents: Long? = null,
+    onDismiss: () -> Unit,
+    onConfirm: (amountCents: Long, category: String, date: Long, note: String) -> Unit,
+) {
+    var amountText by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var date by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    var amountError by remember { mutableStateOf<String?>(null) }
+    var categoryError by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val overLimit = stringResource(R.string.msg_goal_insufficient)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(titleRes)) },
+        text = {
+            DialogImeEffect()
+            Column(
+                modifier = Modifier.scrollAboveIme(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                MoneyTextField(
+                    value = amountText,
+                    onValueChange = {
+                        amountText = it
+                        amountError = null
+                    },
+                    label = stringResource(R.string.field_amount),
+                    isError = amountError != null,
+                    supportingText = amountError,
+                )
+                OutlinedTextField(
+                    value = category,
+                    onValueChange = {
+                        category = it
+                        categoryError = null
+                    },
+                    label = { Text(stringResource(R.string.field_category)) },
+                    isError = categoryError != null,
+                    supportingText = categoryError?.let { { Text(it) } },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bringIntoViewOnFocus(),
+                )
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text(stringResource(R.string.field_note_optional)) },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bringIntoViewOnFocus(),
+                )
+                DatePickerField(
+                    label = stringResource(R.string.field_date),
+                    selectedDateMillis = date,
+                    onDateSelected = { date = it },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    amountError = InputValidators.validateAmount(amountText)?.let(context::getString)
+                    categoryError = InputValidators.validateCategory(category)?.let(context::getString)
+                    if (amountError != null || categoryError != null) return@TextButton
+                    val amount = InputValidators.parseAmount(amountText) ?: return@TextButton
+                    if (spendLimitCents != null && amount > spendLimitCents) {
+                        amountError = overLimit
+                        return@TextButton
+                    }
+                    onConfirm(amount, category.trim(), date, note.trim())
+                },
+            ) {
+                Text(stringResource(R.string.action_add))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+===== ui/budget/BudgetViewModel.kt =====
+
+sealed class BudgetActionResult {
+    data object Success : BudgetActionResult()
+    data object InsufficientFunds : BudgetActionResult()
+    data object Error : BudgetActionResult()
+}
+
+class BudgetViewModel(
+    private val budgetRepository: BudgetRepository,
+) : ViewModel() {
+
+    val transfers: StateFlow<List<Transfer>> = budgetRepository.getTransfers()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    val expenses: StateFlow<List<Expense>> = budgetRepository.getExpenses()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    val currentMonth: BudgetPeriod = BudgetPeriods.monthContaining(Instant.now())
+
+    val monthCategorySpend: StateFlow<List<CategorySpend>> = flow {
+        emitAll(
+            budgetRepository.observeCategorySpend(
+                startMillis = currentMonth.startMillis,
+                endMillisExclusive = currentMonth.endMillis,
+            ),
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
+
+    val budgetSummary: StateFlow<BudgetSummary> = budgetRepository.observeBudgetSummary()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = BudgetSummary(0L, 0L, 0L),
+        )
+
+    fun addDeposit(amountCents: Long, date: Long, onResult: (BudgetActionResult) -> Unit = {}) {
+        runBudgetAction(onResult) {
+            budgetRepository.addDeposit(
+                Transfer(amountCents = amountCents, date = date),
+            )
+            BudgetActionResult.Success
+        }
+    }
+
+    fun addGoalTransfer(
+        goalId: Long,
+        amountCents: Long,
+        date: Long,
+        onResult: (BudgetActionResult) -> Unit = {},
+    ) {
+        runBudgetAction(onResult) {
+            val added = budgetRepository.addGoalTransferIfAffordable(
+                Transfer(
+                    amountCents = amountCents,
+                    date = date,
+                    goalId = goalId,
+                ),
+            )
+            if (added) BudgetActionResult.Success else BudgetActionResult.InsufficientFunds
+        }
+    }
+
+    fun addTransfer(amountCents: Long, date: Long) {
+        addDeposit(amountCents, date)
+    }
+
+    fun addExpense(
+        amountCents: Long,
+        category: String,
+        date: Long,
+        note: String,
+        goalId: Long? = null,
+        onResult: (BudgetActionResult) -> Unit = {},
+    ) {
+        runBudgetAction(onResult) {
+            val added = budgetRepository.addExpenseIfAffordable(
+                Expense(
+                    amountCents = amountCents,
+                    category = category,
+                    date = date,
+                    note = note,
+                    goalId = goalId,
+                ),
+            )
+            if (added) BudgetActionResult.Success else BudgetActionResult.InsufficientFunds
+        }
+    }
+
+    private fun runBudgetAction(
+        onResult: (BudgetActionResult) -> Unit,
+        block: suspend () -> BudgetActionResult,
+    ) {
+        viewModelScope.launch {
+            val result = try {
+                block()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                BudgetActionResult.Error
+            }
+            onResult(result)
+        }
+    }
+
+    fun deleteTransfer(transfer: Transfer, debtorRepository: com.example.money.domain.repository.DebtorRepository? = null) {
+        viewModelScope.launch {
+            if (transfer.debtId != null && debtorRepository != null) {
+                debtorRepository.handleTransferDeleted(transfer)
+            }
+            budgetRepository.deleteTransfer(transfer)
+        }
+    }
+
+    fun deleteExpense(expense: Expense, debtorRepository: com.example.money.domain.repository.DebtorRepository? = null) {
+        viewModelScope.launch {
+            if (expense.debtId != null && debtorRepository != null) {
+                debtorRepository.handleExpenseDeleted(expense)
+            }
+            budgetRepository.deleteExpense(expense)
+        }
+    }
+
+    fun confirmTransfer(id: Long) {
+        viewModelScope.launch {
+            budgetRepository.confirmTransfer(id)
+        }
+    }
+
+    fun confirmExpense(id: Long) {
+        viewModelScope.launch {
+            budgetRepository.confirmExpense(id)
+        }
+    }
+
+    class Factory(
+        private val budgetRepository: BudgetRepository,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(BudgetViewModel::class.java)) {
+                return BudgetViewModel(budgetRepository) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+}

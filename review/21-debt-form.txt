@@ -1,0 +1,1217 @@
+21-debt-form
+Форма долга / DebtorFormDialog
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/debtors/AddDebtorDialog.kt =====
+
+private fun formatAmountForInput(amount: Double): String {
+    if (amount <= 0) return ""
+    return if (amount % 1.0 == 0.0) amount.toLong().toString() else amount.toString()
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DebtorFormDialog(
+    debtType: DebtType,
+    existingDebtor: Debtor? = null,
+    @Suppress("UNUSED_PARAMETER") availableBalance: Long,
+    allDebtors: List<Debtor> = emptyList(),
+    onDismiss: () -> Unit,
+    onViewContactHistory: ((String, String) -> Unit)? = null,
+    onDebtTypeChange: (DebtType) -> Unit = {},
+    onConfirm: (
+        name: String,
+        amountCents: Long,
+        dateGiven: Long,
+        dateDue: Long,
+        affectsBalance: Boolean,
+        note: String,
+        loanCategory: LoanCategory,
+        interestRateBps: Int,
+        contactLookupKey: String?,
+        contactUri: String?,
+        contactPhotoUri: String?,
+        phone: String,
+        email: String,
+        currencyCode: String,
+    ) -> Unit,
+) {
+    val isEdit = existingDebtor != null
+    var selectedType by remember(existingDebtor?.id, debtType) {
+        mutableStateOf(existingDebtor?.debtType ?: debtType)
+    }
+    val resolvedType = selectedType
+    var showDetails by remember(existingDebtor?.id) { mutableStateOf(isEdit) }
+    var showDue by remember(existingDebtor?.id) { mutableStateOf(true) }
+    var showNote by remember(existingDebtor?.id) {
+        mutableStateOf(isEdit && !existingDebtor?.note.isNullOrBlank())
+    }
+
+    var name by remember(existingDebtor?.id, debtType) {
+        mutableStateOf(existingDebtor?.name.orEmpty())
+    }
+    var amountText by remember(existingDebtor?.id, debtType) {
+        mutableStateOf(
+            existingDebtor?.let { formatAmountForInput(MoneyMath.fromCents(it.targetAmountCents)) }
+                .orEmpty(),
+        )
+    }
+    var note by remember(existingDebtor?.id, debtType) {
+        mutableStateOf(existingDebtor?.note.orEmpty())
+    }
+    var affectsBalance by remember(existingDebtor?.id, debtType) {
+        mutableStateOf(existingDebtor?.affectsBalance ?: false)
+    }
+    var dateGiven by remember(existingDebtor?.id, debtType) {
+        mutableLongStateOf(existingDebtor?.dateGiven ?: System.currentTimeMillis())
+    }
+    var dateDue by remember(existingDebtor?.id, debtType) {
+        mutableLongStateOf(existingDebtor?.dateDue ?: defaultDueDateMillis())
+    }
+    var loanCategory by remember(existingDebtor?.id, debtType) {
+        mutableStateOf(existingDebtor?.loanCategory ?: LoanCategory.OTHER)
+    }
+    var currencyCode by remember(existingDebtor?.id) {
+        mutableStateOf(existingDebtor?.currency?.ifBlank { null } ?: com.example.money.ui.util.Formatters.activeRegion.currencyCode)
+    }
+    var pickedContact by remember(existingDebtor?.id, debtType) {
+        mutableStateOf(
+            existingDebtor?.contactLookupKey?.let { key ->
+                PickedContact(
+                    displayName = existingDebtor.name,
+                    lookupKey = key,
+                    contactUri = existingDebtor.contactUri.orEmpty(),
+                    photoUri = existingDebtor.contactPhotoUri,
+                )
+            },
+        )
+    }
+    var phone by remember(existingDebtor?.id, debtType) {
+        mutableStateOf(existingDebtor?.phone.orEmpty())
+    }
+    var email by remember(existingDebtor?.id, debtType) {
+        mutableStateOf(existingDebtor?.email.orEmpty())
+    }
+
+    val context = LocalContext.current
+
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var amountError by remember { mutableStateOf<String?>(null) }
+    val amountPositiveError = stringResource(R.string.error_amount_positive)
+    val amountBelowPaidError = stringResource(R.string.error_amount_below_paid)
+    var dateError by remember { mutableStateOf<String?>(null) }
+
+    val canSubmit = remember(name, amountText, dateGiven, dateDue, isEdit, existingDebtor) {
+        InputValidators.validateName(name) == null &&
+            InputValidators.validateAmount(amountText) == null &&
+            InputValidators.validateDueDate(dateGiven, dateDue) == null &&
+            if (isEdit) {
+                val amount = InputValidators.parseAmount(amountText)
+                amount == null || amount >= (existingDebtor?.currentAmountCents ?: 0L)
+            } else {
+                true
+            }
+    }
+
+    var pendingContactUri by remember { mutableStateOf<Uri?>(null) }
+
+    fun applyPickedContactDetails(uri: Uri): String {
+        val info = ContactInfoResolver.resolve(context, uri)
+        val resolvedPhone = info?.phone?.takeIf { it.isNotBlank() }
+        val resolvedEmail = info?.email?.takeIf { it.isNotBlank() }
+        if (resolvedPhone != null) phone = resolvedPhone
+        if (resolvedEmail != null) email = resolvedEmail
+        return resolvedPhone ?: phone
+    }
+
+    val contactsPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val uri = pendingContactUri
+        pendingContactUri = null
+        if (granted && uri != null) {
+            applyPickedContactDetails(uri)
+        }
+    }
+
+    fun applyPickedContact(uri: Uri) {
+        ContactResolver.resolve(context, uri)?.let { contact ->
+            pickedContact = contact
+            name = contact.displayName
+            nameError = null
+        }
+        val filledPhone = applyPickedContactDetails(uri)
+        if (filledPhone.isBlank() && !SmsPermissions.canReadContacts(context)) {
+            pendingContactUri = uri
+            contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+        }
+    }
+
+    val contactPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickContact(),
+    ) { uri ->
+        if (uri != null) {
+            applyPickedContact(uri)
+        }
+    }
+
+    val existingContactDebtCount = remember(pickedContact?.lookupKey, allDebtors) {
+        pickedContact?.lookupKey?.let { key ->
+            ContactDebtHistoryEngine.countExistingDebts(allDebtors, key)
+        } ?: 0
+    }
+
+    val titleRes = when {
+        isEdit -> R.string.debtor_edit_title
+        resolvedType == DebtType.CREDITOR -> R.string.debt_add_title_owes_me
+        else -> R.string.debt_add_title_i_owe
+    }
+    val nameLabelRes = when (resolvedType) {
+        DebtType.CREDITOR -> R.string.debtor_name_label
+        DebtType.DEBTOR -> R.string.debt_creditor_name_label
+    }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val textFocus = rememberTextFocus()
+    val keypadHidden = hideAmountKeypad(textFocus.focused)
+    val editingDebtor = existingDebtor
+    val title = if (editingDebtor != null) {
+        stringResource(R.string.debtor_edit_title, editingDebtor.name)
+    } else {
+        stringResource(titleRes)
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        contentWindowInsets = { BottomSheetDefaults.windowInsets },
+    ) {
+        DialogImeEffect()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .moneySheetMotion(onDismiss)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleLarge)
+            if (!isEdit) {
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    listOf(DebtType.CREDITOR, DebtType.DEBTOR).forEachIndexed { index, type ->
+                        SegmentedButton(
+                            selected = resolvedType == type,
+                            onClick = {
+                                selectedType = type
+                                onDebtTypeChange(type)
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(index, 2),
+                            icon = {},
+                            label = {
+                                Text(
+                                    stringResource(
+                                        if (type == DebtType.CREDITOR) {
+                                            R.string.debt_dashboard_owes_me
+                                        } else {
+                                            R.string.debt_dashboard_i_owe
+                                        },
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+            Text(
+                text = if (amountText.isBlank()) "0" else amountText,
+                style = MoneyTypeScale.amountInput,
+                color = if (amountError != null) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+            amountError?.let { message ->
+                Text(text = message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        nameError = null
+                    },
+                    label = { Text(stringResource(nameLabelRes)) },
+                    isError = nameError != null,
+                    supportingText = nameError?.let { { Text(it) } },
+                    singleLine = true,
+                    modifier = Modifier
+                        .weight(1f)
+                        .imeTextField(textFocus),
+                )
+                IconButton(onClick = { contactPickerLauncher.launch(null) }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Contacts,
+                        contentDescription = stringResource(R.string.contact_pick_action),
+                    )
+                }
+            }
+            pickedContact?.let { contact ->
+                Text(
+                    text = contact.displayName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (onViewContactHistory != null && existingContactDebtCount > 0) {
+                val lookupKey = pickedContact?.lookupKey
+                TextButton(
+                    onClick = {
+                        if (lookupKey != null) onViewContactHistory(lookupKey, name.trim())
+                    },
+                ) {
+                    Text(stringResource(R.string.contact_history_short, existingContactDebtCount))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = false,
+                    onClick = { dateGiven = System.currentTimeMillis() },
+                    label = { Text(stringResource(R.string.debt_chip_today)) },
+                )
+                FilterChip(
+                    selected = showDue,
+                    onClick = { showDue = !showDue },
+                    label = { Text(stringResource(R.string.debt_chip_due)) },
+                )
+                FilterChip(
+                    selected = showNote,
+                    onClick = { showNote = !showNote },
+                    label = { Text(stringResource(R.string.debt_note_label)) },
+                )
+                FilterChip(
+                    selected = showDetails,
+                    onClick = { showDetails = !showDetails },
+                    label = { Text(stringResource(R.string.action_more)) },
+                )
+            }
+            if (showDue) {
+                DatePickerField(
+                    label = stringResource(R.string.debtor_date_due_label),
+                    selectedDateMillis = dateDue,
+                    onDateSelected = {
+                        dateDue = it
+                        dateError = null
+                    },
+                    isError = dateError != null,
+                    supportingText = dateError,
+                )
+            }
+            if (showNote) {
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text(stringResource(R.string.debt_note_label)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .imeTextField(textFocus),
+                )
+            }
+            if (showDetails) {
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text(stringResource(R.string.debtor_phone_label)) },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .imeTextField(textFocus),
+                )
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text(stringResource(R.string.debtor_email_label)) },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .imeTextField(textFocus),
+                )
+                if (isEdit && existingDebtor.currentAmountCents > 0L) {
+                    Text(
+                        text = stringResource(
+                            R.string.debtor_edit_paid_hint,
+                            formatAmountForInput(MoneyMath.fromCents(existingDebtor.currentAmountCents)),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("USD", "RUB", "EUR", "UZS", "KZT", "GBP").forEach { code ->
+                        FilterChip(
+                            selected = currencyCode == code,
+                            onClick = { currencyCode = code },
+                            label = { Text(code) },
+                        )
+                    }
+                }
+                if (resolvedType == DebtType.DEBTOR) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LoanCategory.entries.forEach { category ->
+                            FilterChip(
+                                selected = loanCategory == category,
+                                onClick = { loanCategory = category },
+                                label = { Text(loanCategoryLabel(category)) },
+                            )
+                        }
+                    }
+                }
+            }
+            if (!keypadHidden) {
+                AmountKeypad(
+                    onKey = { key ->
+                        amountText = applyAmountKey(amountText, key)
+                        amountError = null
+                    },
+                )
+            }
+            val saveView = androidx.compose.ui.platform.LocalView.current
+            var saved by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            Button(
+                enabled = canSubmit && !saved,
+                onClick = {
+                    nameError = InputValidators.validateName(name)?.let(context::getString)
+                    amountError = InputValidators.validateAmount(amountText)?.let(context::getString)
+                    if (amountError == null) {
+                        val parsedAmount = InputValidators.parseAmount(amountText)
+                        if (parsedAmount != null && parsedAmount <= 0L) {
+                            amountError = amountPositiveError
+                        }
+                    }
+                    dateError = InputValidators.validateDueDate(dateGiven, dateDue)?.let(context::getString)
+                    if (isEdit && amountError == null) {
+                        val amount = InputValidators.parseAmount(amountText)
+                        if (amount != null && amount < existingDebtor.currentAmountCents) {
+                            amountError = amountBelowPaidError
+                        }
+                    }
+                    if (nameError != null || amountError != null || dateError != null) {
+                        if (dateError != null) showDue = true
+                        saveView.moneyHaptic(MoneyHaptic.Reject)
+                        return@Button
+                    }
+                    val amount = InputValidators.parseAmount(amountText) ?: return@Button
+                    val interestRateBps = existingDebtor?.interestRateBps ?: 0
+                    onDebtTypeChange(resolvedType)
+                    saved = true
+                    saveView.moneyHaptic(MoneyHaptic.Confirm)
+                    onConfirm(
+                        name.trim(),
+                        amount,
+                        dateGiven,
+                        dateDue,
+                        affectsBalance,
+                        note.trim(),
+                        loanCategory,
+                        interestRateBps,
+                        pickedContact?.lookupKey,
+                        pickedContact?.contactUri,
+                        pickedContact?.photoUri,
+                        phone.trim(),
+                        email.trim(),
+                        currencyCode,
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp),
+            ) {
+                if (saved) {
+                    MotionGlyphIcon(MotionGlyph.Check, tint = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary)
+                } else {
+                    Text(stringResource(R.string.action_save))
+                }
+            }
+        }
+    }
+}
+
+private fun defaultDueDateMillis(): Long {
+    val calendar = java.util.Calendar.getInstance().apply {
+        add(java.util.Calendar.DAY_OF_YEAR, 30)
+        set(java.util.Calendar.HOUR_OF_DAY, 12)
+        set(java.util.Calendar.MINUTE, 0)
+        set(java.util.Calendar.SECOND, 0)
+        set(java.util.Calendar.MILLISECOND, 0)
+    }
+    return calendar.timeInMillis
+}
+
+===== ui/debtors/DebtorsViewModel.kt =====
+
+class DebtorsViewModel(
+    private val debtorRepository: DebtorRepository,
+    private val debtReminderScheduler: DebtReminderScheduler,
+    private val preferencesStore: MoneyPreferencesStore,
+    private val debtCalendarSyncService: DebtCalendarSyncService,
+    private val personalDebtMessageScheduler: PersonalDebtMessageScheduler? = null,
+) : ViewModel() {
+
+    private val _advisorMessages = MutableStateFlow<List<AdvisorChatMessage>>(emptyList())
+    val advisorMessages: StateFlow<List<AdvisorChatMessage>> = _advisorMessages.asStateFlow()
+
+    private val _celebrationDebtor = MutableStateFlow<Debtor?>(null)
+    val celebrationDebtor: StateFlow<Debtor?> = _celebrationDebtor.asStateFlow()
+
+    private val _pendingCalendarClose = MutableStateFlow<Debtor?>(null)
+    val pendingCalendarClose: StateFlow<Debtor?> = _pendingCalendarClose.asStateFlow()
+
+    private val _calendarMessage = MutableStateFlow<String?>(null)
+    val calendarMessage: StateFlow<String?> = _calendarMessage.asStateFlow()
+    private var calendarMessageNonce = 0
+
+    fun dismissCalendarMessage() {
+        _calendarMessage.value = null
+    }
+
+    private fun postCalendarMessage(key: String) {
+        calendarMessageNonce += 1
+        _calendarMessage.value = "$key#$calendarMessageNonce"
+    }
+
+    fun dismissCalendarClosePrompt() {
+        _pendingCalendarClose.value = null
+    }
+
+    fun confirmRemoveCalendarEvent(remove: Boolean) {
+        val debtor = _pendingCalendarClose.value ?: return
+        _pendingCalendarClose.value = null
+        viewModelScope.launch {
+            if (remove) {
+                debtCalendarSyncService.deleteDebtEvent(debtor.calendarEventId, debtor.id)
+                persistCalendarState(debtor, eventId = null, failed = false)
+            } else {
+                val paid = debtorRepository.getDebtorById(debtor.id) ?: debtor
+                syncDebtToCalendar(paid, markClosed = true)
+            }
+        }
+    }
+
+    fun dismissCelebration() {
+        _celebrationDebtor.value = null
+    }
+
+    fun dismissCheckIn() {
+        _showCheckIn.value = false
+    }
+
+    private val _showCheckIn = MutableStateFlow(false)
+    val showCheckIn: StateFlow<Boolean> = _showCheckIn.asStateFlow()
+
+    fun openCheckIn() {
+        _showCheckIn.value = true
+    }
+
+    val weeklyCheckInSettings: StateFlow<com.example.money.settings.WeeklyCheckInSettings> =
+        preferencesStore.weeklyCheckInSettings.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = com.example.money.settings.WeeklyCheckInSettings(),
+        )
+
+    suspend fun updateWeeklyCheckInSettings(
+        transform: (com.example.money.settings.WeeklyCheckInSettings) -> com.example.money.settings.WeeklyCheckInSettings,
+    ) {
+        preferencesStore.updateWeeklyCheckInSettings(transform)
+    }
+
+    private val _debtorsLoadFailed = MutableStateFlow(false)
+    val debtorsLoadFailed: StateFlow<Boolean> = _debtorsLoadFailed.asStateFlow()
+
+    private val allDebtors = debtorRepository.getAllDebtors()
+        .retryWhen { cause, attempt ->
+            if (cause is CancellationException) false else attempt < 3
+        }
+        .onEach { _debtorsLoadFailed.value = false }
+        .catch { exception ->
+            if (exception is CancellationException) throw exception
+            Log.e(TAG, "Failed to load debtors", exception)
+            _debtorsLoadFailed.value = true
+        }
+
+    val allDebtorsList: StateFlow<List<Debtor>> = allDebtors.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
+
+    val privacySettings: StateFlow<PrivacySettings> = preferencesStore.privacySettings.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = PrivacySettings(),
+    )
+
+    val autopilotSettings: StateFlow<AutopilotSettings> = preferencesStore.autopilotSettings.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = AutopilotSettings(),
+    )
+
+    val calendarSettings: StateFlow<CalendarSettings> = preferencesStore.calendarSettings.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = CalendarSettings(),
+    )
+
+    val personalBranchSettings: StateFlow<PersonalBranchSettings> =
+        preferencesStore.personalBranchSettings.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = PersonalBranchSettings(),
+        )
+
+    init {
+        viewModelScope.launch {
+            var reminderSignatures = emptyMap<Long, DebtReminderCoordinator.ReminderSignature>()
+            combine(
+                preferencesStore.personalBranchSettings,
+                allDebtors,
+            ) { settings, debtors ->
+                settings to debtors
+            }.collect { (settings, debtors) ->
+                reminderSignatures = DebtReminderCoordinator.syncAdvanceReminders(
+                    scheduler = debtReminderScheduler,
+                    settings = settings,
+                    previous = reminderSignatures,
+                    debtors = debtors,
+                )
+            }
+        }
+    }
+
+    suspend fun getDebtorById(id: Long): Debtor? = debtorRepository.getDebtorById(id)
+
+    fun updatePersonalBranchSettings(transform: (PersonalBranchSettings) -> PersonalBranchSettings) {
+        viewModelScope.launch {
+            preferencesStore.updatePersonalBranchSettings(transform)
+            val settings = preferencesStore.personalBranchSettings.first()
+            personalDebtMessageScheduler?.syncSchedule(settings)
+        }
+    }
+
+    val debtMetrics: StateFlow<DashboardDebtMetrics> = allDebtors
+        .mapMetrics()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = DashboardDebtMetrics(0, 0, 0, 0),
+        )
+
+    init {
+        viewModelScope.launch {
+            val json = preferencesStore.advisorHistoryJson.first()
+            _advisorMessages.value = decodeAdvisorMessages(json)
+        }
+    }
+
+    fun askAdvisor(
+        promptId: String,
+        rawText: String = "",
+        totalAccumulatedCents: Long = 0L,
+        remainingToGoalCents: Long = 0L,
+    ) {
+        viewModelScope.launch {
+            val debts = allDebtorsList.value
+            val strategy = AutopilotStrategy.fromStored(
+                preferencesStore.goalPsychologyProfile.first().payoffStrategy,
+            )
+            val updated = buildAdvisorMessages(
+                promptId = promptId,
+                debts = debts,
+                previous = _advisorMessages.value,
+                rawText = rawText,
+                totalAccumulatedCents = totalAccumulatedCents,
+                remainingToGoalCents = remainingToGoalCents,
+                payoffStrategy = strategy,
+            )
+            _advisorMessages.value = updated
+            preferencesStore.writeAdvisorHistoryJson(encodeAdvisorMessages(updated))
+        }
+    }
+
+    fun askAdvisorFreeText(
+        text: String,
+        totalAccumulatedCents: Long = 0L,
+        remainingToGoalCents: Long = 0L,
+    ) {
+        askAdvisor(
+            promptId = "",
+            rawText = text,
+            totalAccumulatedCents = totalAccumulatedCents,
+            remainingToGoalCents = remainingToGoalCents,
+        )
+    }
+
+    fun clearAdvisorHistory() {
+        viewModelScope.launch {
+            _advisorMessages.value = emptyList()
+            preferencesStore.writeAdvisorHistoryJson("[]")
+        }
+    }
+
+    fun addDebtor(
+        name: String,
+        amountCents: Long,
+        dateGiven: Long,
+        dateDue: Long,
+        debtType: DebtType,
+        affectsBalance: Boolean,
+        note: String = "",
+        currency: String = "USD",
+        loanCategory: LoanCategory = LoanCategory.OTHER,
+        interestRateBps: Int = 0,
+        contactLookupKey: String? = null,
+        contactUri: String? = null,
+        contactPhotoUri: String? = null,
+        phone: String = "",
+        email: String = "",
+    ) {
+        viewModelScope.launch {
+            saveDebt(
+                name = name,
+                amountCents = amountCents,
+                dateGiven = dateGiven,
+                dateDue = dateDue,
+                debtType = debtType,
+                affectsBalance = affectsBalance,
+                note = note,
+                currency = currency,
+                loanCategory = loanCategory,
+                interestRateBps = interestRateBps,
+                contactLookupKey = contactLookupKey,
+                contactUri = contactUri,
+                contactPhotoUri = contactPhotoUri,
+                phone = phone,
+                email = email,
+            )
+        }
+    }
+
+    /** Work mode only. Matching names or phones become a history entry on the existing debtor. */
+    suspend fun importDebts(rows: List<ImportedDebt>, currency: String, debtType: DebtType): Int {
+        if (preferencesStore.appMode.first() != AppMode.PROFESSIONAL) return 0
+        val givenAt = System.currentTimeMillis()
+        var saved = 0
+        for (row in rows) {
+            val ok = saveDebt(
+                name = row.name,
+                amountCents = row.amountCents,
+                dateGiven = givenAt,
+                dateDue = row.dateDue,
+                debtType = debtType,
+                affectsBalance = false,
+                currency = currency,
+                phone = row.phone,
+            )
+            if (ok) saved += 1
+        }
+        return saved
+    }
+
+    private suspend fun saveDebt(
+        name: String,
+        amountCents: Long,
+        dateGiven: Long,
+        dateDue: Long,
+        debtType: DebtType,
+        affectsBalance: Boolean,
+        note: String = "",
+        currency: String = "USD",
+        loanCategory: LoanCategory = LoanCategory.OTHER,
+        interestRateBps: Int = 0,
+        contactLookupKey: String? = null,
+        contactUri: String? = null,
+        contactPhotoUri: String? = null,
+        phone: String = "",
+        email: String = "",
+    ): Boolean {
+        if (amountCents <= 0L || name.isBlank()) return false
+        if (preferencesStore.appMode.first() == AppMode.PROFESSIONAL) {
+            val match = ClientIdentity.findMatch(
+                debtorRepository.getAllDebtors().first(),
+                name,
+                phone,
+                debtType,
+            )
+            if (match != null) {
+                return mergeDebt(match, amountCents, dateGiven, dateDue, note, phone)
+            }
+        }
+        return try {
+            val id = debtorRepository.addDebtor(
+                Debtor(
+                    name = name.trim(),
+                    targetAmountCents = amountCents,
+                    currency = currency,
+                    debtType = debtType,
+                    affectsBalance = affectsBalance,
+                    note = note,
+                    dateGiven = dateGiven,
+                    dateDue = dateDue,
+                    loanCategory = loanCategory,
+                    interestRateBps = interestRateBps,
+                    contactLookupKey = contactLookupKey,
+                    contactUri = contactUri,
+                    contactPhotoUri = contactPhotoUri,
+                    phone = phone.trim(),
+                    email = email.trim(),
+                ),
+            )
+            val created = debtorRepository.getDebtorById(id)
+            if (created != null && !created.isPaid) {
+                scheduleDebtReminders(created)
+                syncDebtToCalendar(created)
+            }
+            created != null
+        } catch (exception: Exception) {
+            Log.e(TAG, "Failed to add debtor", exception)
+            false
+        }
+    }
+
+    private suspend fun mergeDebt(
+        match: Debtor,
+        amountCents: Long,
+        givenAt: Long,
+        dateDue: Long,
+        note: String,
+        phone: String,
+    ): Boolean {
+        val advanced = addDebtAdvanceSync(match.id, amountCents, givenAt, note)
+        val fresh = debtorRepository.getDebtorById(match.id) ?: return advanced
+        val due = if (dateDue > 0L && (fresh.dateDue <= 0L || dateDue < fresh.dateDue)) dateDue else fresh.dateDue
+        val nextPhone = if (fresh.phone.isBlank() && phone.isNotBlank()) phone.trim() else fresh.phone
+        if (due != fresh.dateDue || nextPhone != fresh.phone) {
+            debtorRepository.updateDebtor(
+                fresh.copy(dateDue = due, phone = nextPhone),
+                fresh.affectsBalance,
+            )
+            val updated = debtorRepository.getDebtorById(match.id) ?: fresh
+            if (!updated.isPaid) {
+                scheduleDebtReminders(updated)
+                syncDebtToCalendar(updated, force = true)
+            }
+        }
+        return advanced
+    }
+
+    fun updateDebtor(
+        debtor: Debtor,
+        name: String,
+        amountCents: Long,
+        dateGiven: Long,
+        dateDue: Long,
+        affectsBalance: Boolean,
+        note: String = "",
+        loanCategory: LoanCategory = debtor.loanCategory,
+        interestRateBps: Int = debtor.interestRateBps,
+        contactLookupKey: String? = debtor.contactLookupKey,
+        contactUri: String? = debtor.contactUri,
+        contactPhotoUri: String? = debtor.contactPhotoUri,
+        phone: String = debtor.phone,
+        email: String = debtor.email,
+        currency: String = debtor.currency,
+    ) {
+        viewModelScope.launch {
+            val targetCents = amountCents
+            val previousAffectsBalance = debtor.affectsBalance
+            val updated = debtor.copy(
+                name = name,
+                targetAmountCents = targetCents,
+                dateGiven = dateGiven,
+                dateDue = dateDue,
+                affectsBalance = affectsBalance,
+                note = note,
+                loanCategory = loanCategory,
+                interestRateBps = interestRateBps,
+                contactLookupKey = contactLookupKey,
+                contactUri = contactUri,
+                contactPhotoUri = contactPhotoUri,
+                phone = phone.trim(),
+                email = email.trim(),
+                currency = currency.ifBlank { debtor.currency },
+            )
+            debtorRepository.updateDebtor(updated, previousAffectsBalance)
+            val latest = debtorRepository.getDebtorById(debtor.id) ?: return@launch
+            if (latest.isPaid) {
+                debtReminderScheduler.cancel(latest.id)
+            } else {
+                debtReminderScheduler.cancel(latest.id)
+                scheduleDebtReminders(latest)
+                syncDebtToCalendar(latest)
+            }
+        }
+    }
+
+    private suspend fun scheduleDebtReminders(debtor: Debtor) {
+        val settings = preferencesStore.personalBranchSettings.first()
+        if (!settings.notificationsEnabledFor(debtor.mode)) {
+            debtReminderScheduler.cancel(debtor.id)
+            return
+        }
+        debtReminderScheduler.schedule(
+            debtor,
+            reminderHour = settings.reminderHour,
+            reminderMinute = settings.reminderMinute,
+            preserveSnooze = false,
+        )
+        debtReminderScheduler.scheduleAdvanceReminders(debtor, settings)
+    }
+
+    suspend fun addDebtAdvanceSync(
+        debtorId: Long,
+        amountCents: Long,
+        givenAt: Long,
+        note: String,
+    ): Boolean {
+        val saved = debtorRepository.addDebtAdvance(debtorId, amountCents, givenAt, note)
+        val debtor = debtorRepository.getDebtorById(debtorId)
+        if (saved && debtor != null && !debtor.isPaid) {
+            scheduleDebtReminders(debtor)
+            syncDebtToCalendar(debtor, force = true)
+        }
+        return saved
+    }
+
+    suspend fun settleExactSync(debtorId: Long): Boolean {
+        val debtor = debtorRepository.getDebtorById(debtorId) ?: return false
+        val remaining = debtor.remainingAmountCents
+        if (remaining <= 0L) return false
+        return processPaymentSync(debtorId, remaining, false)
+    }
+
+    suspend fun openCounterDebtSync(debtorId: Long, extraCents: Long): Boolean {
+        val createdId = debtorRepository.openCounterDebt(debtorId, extraCents) ?: return false
+        debtReminderScheduler.cancel(debtorId)
+        debtorRepository.getDebtorById(createdId)?.let { scheduleDebtReminders(it) }
+        return true
+    }
+
+    suspend fun processPaymentSync(
+        debtorId: Long,
+        amountCents: Long,
+        affectsBalance: Boolean,
+        paidAt: Long = System.currentTimeMillis(),
+    ): Boolean = recordPaymentSync(debtorId, amountCents, affectsBalance, paidAt) != null
+
+    suspend fun recordPaymentSync(
+        debtorId: Long,
+        amountCents: Long,
+        affectsBalance: Boolean,
+        paidAt: Long = System.currentTimeMillis(),
+    ): Long? {
+        val paymentId = debtorRepository.recordDebtPayment(debtorId, amountCents, affectsBalance, paidAt)
+        val debtor = debtorRepository.getDebtorById(debtorId)
+        if (debtor?.isPaid == true) {
+            debtReminderScheduler.cancel(debtorId)
+            _celebrationDebtor.value = debtor
+            if (!debtor.calendarEventId.isNullOrBlank()) {
+                _pendingCalendarClose.value = debtor
+            }
+        }
+        if (paymentId != null && debtor != null && !debtor.isPaid) {
+            syncDebtToCalendar(debtor, force = true)
+        }
+        return paymentId
+    }
+
+    suspend fun undoPaymentSync(debtorId: Long, paymentId: Long) {
+        debtorRepository.undoDebtPayment(debtorId, paymentId)
+        if (_pendingCalendarClose.value?.id == debtorId) {
+            _pendingCalendarClose.value = null
+        }
+        val debtor = debtorRepository.getDebtorById(debtorId) ?: return
+        if (debtor.isPaid) {
+            debtReminderScheduler.cancel(debtorId)
+        } else {
+            scheduleDebtReminders(debtor)
+            if (_celebrationDebtor.value?.id == debtorId) {
+                _celebrationDebtor.value = null
+            }
+        }
+    }
+
+    suspend fun markAsPaidReturningId(id: Long): Long? {
+        val debtor = debtorRepository.getDebtorById(id) ?: return null
+        if (debtor.isPaid) return null
+        val remaining = debtor.remainingAmountCents
+        val affectsBalance = debtor.debtType == DebtType.CREDITOR
+        if (remaining <= 0L) {
+            debtorRepository.markAsPaid(id, affectsBalance)
+            return null
+        }
+        return recordPaymentSync(id, remaining, affectsBalance)
+    }
+
+    fun stageDelete(debtor: Debtor) {
+        debtorRepository.stageDelete(debtor)
+    }
+
+    fun unstageDelete(id: Long) {
+        debtorRepository.unstageDelete(id)
+    }
+
+    fun hasStagedDeletes(): Boolean = debtorRepository.hasStagedDeletes()
+
+    fun commitDelete(debtor: Debtor) {
+        deleteDebtor(debtor)
+    }
+
+    fun commitStagedDeletes() {
+        debtorRepository.stagedDebtors().forEach(::deleteDebtor)
+    }
+
+    suspend fun applyMicroPaymentSync(): DebtAutopilotEngine.MicroPaymentPlan? {
+        val settings = preferencesStore.autopilotSettings.first()
+        val plan = DebtAutopilotEngine.planMicroPayment(allDebtorsList.value, settings) ?: return null
+        val debtor = debtorRepository.getDebtorById(plan.debtorId) ?: return null
+        val affectsBalance = debtor.debtType == DebtType.CREDITOR
+        val ok = processPaymentSync(
+            debtorId = plan.debtorId,
+            amountCents = plan.amountCents,
+            affectsBalance = affectsBalance,
+        )
+        return if (ok) plan else null
+    }
+
+    fun markAsPaid(id: Long) {
+        viewModelScope.launch {
+            val debtor = debtorRepository.getDebtorById(id) ?: return@launch
+            val affectsBalance = debtor.debtType == DebtType.CREDITOR
+            debtorRepository.markAsPaid(id, affectsBalance)
+            debtReminderScheduler.cancel(id)
+            val closed = debtorRepository.getDebtorById(id) ?: debtor.copy(status = DebtStatus.COMPLETED)
+            syncDebtToCalendar(closed, markClosed = true, force = true)
+            if (!closed.calendarEventId.isNullOrBlank()) {
+                _pendingCalendarClose.value = closed
+            }
+            _celebrationDebtor.value = closed
+        }
+    }
+
+    fun deleteDebtor(debtor: Debtor) {
+        viewModelScope.launch {
+            purgeDebtor(debtor)
+        }
+    }
+
+    private suspend fun purgeDebtor(debtor: Debtor) {
+        debtCalendarSyncService.deleteDebtEvent(debtor.calendarEventId, debtor.id)
+        debtorRepository.deleteDebtor(debtor)
+        debtorRepository.unstageDelete(debtor.id)
+        debtReminderScheduler.cancel(debtor.id)
+    }
+
+    fun syncDebtToCalendarManually(debtor: Debtor) {
+        viewModelScope.launch {
+            syncDebtToCalendar(debtor, force = true)
+        }
+    }
+
+    fun removeDebtFromCalendarManually(debtor: Debtor) {
+        viewModelScope.launch {
+            val removed = debtCalendarSyncService.deleteDebtEvent(debtor.calendarEventId, debtor.id)
+            persistCalendarState(debtor, eventId = null, failed = !removed)
+            postCalendarMessage(if (removed) "calendar_removed" else "calendar_failed")
+        }
+    }
+
+    suspend fun updateCalendarSettings(transform: (CalendarSettings) -> CalendarSettings) {
+        preferencesStore.updateCalendarSettings(transform)
+    }
+
+    private suspend fun syncDebtToCalendar(
+        debtor: Debtor,
+        markClosed: Boolean = false,
+        force: Boolean = false,
+    ) {
+        val settings = preferencesStore.calendarSettings.first()
+        if (!force && !settings.autoSyncEnabled) return
+        val profile = preferencesStore.userProfile.first()
+        val result = debtCalendarSyncService.upsertDebtEvent(
+            debtor = debtor,
+            settings = settings,
+            displayName = profile.resolvedDisplayName(debtCalendarSyncService.defaultDisplayName()),
+            markClosed = markClosed,
+            force = force,
+        )
+        persistCalendarState(debtor, result.eventId, result.failed)
+        if (result.failed) {
+            postCalendarMessage("calendar_failed")
+        }
+    }
+
+    private suspend fun persistCalendarState(debtor: Debtor, eventId: String?, failed: Boolean) {
+        val latest = debtorRepository.getDebtorById(debtor.id) ?: return
+        debtorRepository.updateDebtor(
+            latest.copy(
+                calendarEventId = eventId,
+                calendarSyncFailed = failed,
+            ),
+            latest.affectsBalance,
+        )
+    }
+
+    fun retryCalendarSyncIfNeeded() {
+        viewModelScope.launch {
+            retryFailedCalendarSyncs()
+        }
+    }
+
+
+    private suspend fun retryFailedCalendarSyncs() {
+        val settings = preferencesStore.calendarSettings.first()
+        if (!settings.autoSyncEnabled || !debtCalendarSyncService.hasPermissions()) return
+        allDebtorsList.value
+            .filter { !it.isPaid && (it.calendarSyncFailed || it.calendarEventId.isNullOrBlank()) }
+            .forEach { syncDebtToCalendar(it) }
+    }
+
+    init {
+        viewModelScope.launch {
+            retryFailedCalendarSyncs()
+        }
+    }
+
+    fun scheduleReminder(debtor: Debtor): Boolean =
+        debtReminderScheduler.showNow(debtor)
+
+    private companion object {
+        const val TAG = "DebtorsViewModel"
+
+        private fun kotlinx.coroutines.flow.Flow<List<Debtor>>.mapMetrics() =
+            map { DebtMetricsEngine.computeMetrics(it) }
+
+        private fun encodeAdvisorMessages(messages: List<AdvisorChatMessage>): String {
+            val array = JSONArray()
+            messages.forEach { message ->
+                array.put(
+                    JSONObject()
+                        .put("role", message.role.name)
+                        .put("text", message.text),
+                )
+            }
+            return array.toString()
+        }
+
+        private fun decodeAdvisorMessages(raw: String): List<AdvisorChatMessage> {
+            if (raw.isBlank()) return emptyList()
+            return try {
+                val array = JSONArray(raw)
+                buildList {
+                    for (index in 0 until array.length()) {
+                        val item = array.getJSONObject(index)
+                        add(
+                            AdvisorChatMessage(
+                                role = AdvisorRole.valueOf(item.getString("role")),
+                                text = item.getString("text"),
+                            ),
+                        )
+                    }
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+    }
+
+    class Factory(
+        private val debtorRepository: DebtorRepository,
+        private val debtReminderScheduler: DebtReminderScheduler,
+        private val preferencesStore: MoneyPreferencesStore,
+        private val debtCalendarSyncService: DebtCalendarSyncService,
+        private val personalDebtMessageScheduler: PersonalDebtMessageScheduler? = null,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(DebtorsViewModel::class.java)) {
+                return DebtorsViewModel(
+                    debtorRepository,
+                    debtReminderScheduler,
+                    preferencesStore,
+                    debtCalendarSyncService,
+                    personalDebtMessageScheduler,
+                ) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+}
+
+===== domain/repository/DebtorRepository.kt =====
+
+interface DebtorRepository {
+
+    fun getAllDebtors(): Flow<List<Debtor>>
+
+    fun getActiveDebtors(): Flow<List<Debtor>>
+
+    /** SQL-backed list for tab/filter/search — avoids loading full table into memory. */
+    fun observeFilteredDebtors(
+        tab: DebtTab,
+        filter: DebtorFilter,
+        searchQuery: String,
+        now: Long = System.currentTimeMillis(),
+    ): Flow<List<Debtor>>
+
+    suspend fun addDebtor(debtor: Debtor): Long
+
+    /** Gives more money to an existing debt. Increases that debt instead of creating another one. */
+    suspend fun addDebtAdvance(debtId: Long, amountCents: Long, givenAt: Long, note: String): Boolean
+
+    suspend fun updateDebtor(debtor: Debtor, previousAffectsBalance: Boolean)
+
+    suspend fun processDebtPayment(
+        debtId: Long,
+        paymentCents: Long,
+        affectsBalance: Boolean,
+        paidAt: Long = System.currentTimeMillis(),
+    ): Boolean
+
+    /** Same write as [processDebtPayment]. Returns the stored payment id so the caller can undo it. */
+    suspend fun recordDebtPayment(
+        debtId: Long,
+        paymentCents: Long,
+        affectsBalance: Boolean,
+        paidAt: Long = System.currentTimeMillis(),
+    ): Long?
+
+    suspend fun undoDebtPayment(debtId: Long, paymentId: Long)
+
+    /** Pays the exact remainder and opens an opposite debt for [extraCents]. */
+    suspend fun openCounterDebt(debtId: Long, extraCents: Long): Long?
+
+    suspend fun getDebtorById(id: Long): Debtor?
+
+    suspend fun markAsPaid(id: Long, affectsBalance: Boolean = false)
+
+    suspend fun deleteDebtor(debtor: Debtor)
+
+    /** Hide [debtor] from lists until [unstageDelete] or [commitStagedDeletes]. */
+    fun stageDelete(debtor: Debtor)
+
+    fun unstageDelete(id: Long)
+
+    fun hasStagedDeletes(): Boolean
+
+    fun stagedDebtors(): List<Debtor>
+
+    suspend fun commitStagedDeletes()
+
+    suspend fun handleTransferDeleted(transfer: Transfer)
+
+    suspend fun handleExpenseDeleted(expense: Expense)
+}

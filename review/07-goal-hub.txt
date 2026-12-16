@@ -1,0 +1,1171 @@
+07-goal-hub
+Хаб целей / GoalScreen
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/goal/GoalScreen.kt =====
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GoalScreen(
+    onBack: () -> Unit,
+    onOpenDebts: () -> Unit = onBack,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val app = context.applicationContext as MoneyApplication
+    val viewModel: GoalHubViewModel = viewModel(
+        factory = GoalHubViewModel.Factory(
+            app.debtorRepository,
+            app.preferencesStore,
+            app.luckDiaryRepository,
+        ),
+    )
+
+    val profile by viewModel.profile.collectAsStateWithLifecycle()
+    val psychotypeTestPrompt by viewModel.psychotypeTestPrompt.collectAsStateWithLifecycle()
+    val userProfile by app.preferencesStore.userProfile.collectAsStateWithLifecycle(
+        initialValue = com.example.money.settings.UserProfile(),
+    )
+    val privacySettings by app.preferencesStore.privacySettings.collectAsStateWithLifecycle(
+        initialValue = com.example.money.settings.PrivacySettings(),
+    )
+    val hideAmounts = privacySettings.hideAmounts
+    val payoffPlan by viewModel.payoffPlan.collectAsStateWithLifecycle()
+    val luckEntries by viewModel.luckEntries.collectAsStateWithLifecycle()
+    val activeChallenges by viewModel.activeChallenges.collectAsStateWithLifecycle()
+    val debtors by viewModel.debtors.collectAsStateWithLifecycle()
+
+    val displayName = userProfile.resolvedDisplayName(stringResource(R.string.onboarding_default_name))
+    val goalText = userProfile.resolvedGoalText(stringResource(R.string.onboarding_default_goal))
+
+    var showPsychotypeTest by remember { mutableStateOf(false) }
+    LaunchedEffect(psychotypeTestPrompt) {
+        if (psychotypeTestPrompt == true) {
+            showPsychotypeTest = true
+        }
+    }
+    var showLuckForm by remember { mutableStateOf(false) }
+    var editingLuck by remember { mutableStateOf<LuckDiaryEntry?>(null) }
+    var showFears by remember { mutableStateOf(false) }
+    var showChallengePicker by remember { mutableStateOf(false) }
+    var pendingChallengeTemplate by remember {
+        mutableStateOf<GoalChallengeEngines.ChallengeTemplateId?>(null)
+    }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+    ) { uri: Uri? ->
+        uri?.let { picked ->
+            persistVisionImage(context, picked)?.let(viewModel::updateVisionPhotoPath)
+        }
+    }
+
+    val psychotype = profile.psychotype ?: FinancialPsychotype.BALANCED
+    val monthlyLuck = viewModel.monthlyLuckSumCents()
+
+    if (showPsychotypeTest) {
+        PsychotypeTestDialog(
+            onDismiss = { showPsychotypeTest = false },
+            onComplete = viewModel::submitPsychotypeTest,
+        )
+    }
+
+    if (showLuckForm) {
+        LuckDiaryEntryDialog(
+            onDismiss = { showLuckForm = false },
+            onSave = { note, amount, category ->
+                viewModel.addLuckEntry(note, amount, category)
+                showLuckForm = false
+            },
+        )
+    }
+
+    editingLuck?.let { entry ->
+        LuckDiaryEntryDialog(
+            initial = entry,
+            onDismiss = { editingLuck = null },
+            onSave = { note, amount, category ->
+                viewModel.updateLuckEntry(
+                    entry.copy(note = note, amountCents = amount, category = category),
+                )
+                editingLuck = null
+            },
+        )
+    }
+
+    if (showChallengePicker) {
+        ChallengePickerDialog(
+            templates = GoalChallengeEngines.templates,
+            onDismiss = { showChallengePicker = false },
+            onPick = { templateId ->
+                showChallengePicker = false
+                val template = GoalChallengeEngines.templateFor(templateId)
+                if (template.requiresDebtPick) {
+                    pendingChallengeTemplate = templateId
+                } else {
+                    viewModel.startChallenge(templateId)
+                }
+            },
+        )
+    }
+
+    pendingChallengeTemplate?.let { templateId ->
+        DebtPickDialog(
+            debtors = debtors.filter {
+                it.debtType == com.example.money.domain.model.DebtType.DEBTOR &&
+                    !it.isPaid &&
+                    it.remainingAmountCents > 0
+            },
+            onDismiss = { pendingChallengeTemplate = null },
+            onPick = { debtor ->
+                viewModel.startChallenge(templateId, debtor.id, debtor.name)
+                pendingChallengeTemplate = null
+            },
+            hideAmounts = hideAmounts,
+        )
+    }
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.goal_hub_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_navigate_up))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showPsychotypeTest = true }) {
+                        Icon(
+                            Icons.Outlined.Psychology,
+                            contentDescription = stringResource(R.string.psychotype_retake),
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HubCard {
+                Text(stringResource(R.string.goal_hub_greeting, displayName, GoalPsychologyEngines.psychotypeLabel(psychotype)))
+                Text(GoalPsychologyEngines.psychotypeTagline(psychotype), color = MaterialTheme.colorScheme.primary)
+            }
+
+            if (profile.goalBadges.isNotEmpty()) {
+                BadgesCard(badgeIds = profile.goalBadges)
+            }
+
+            if (psychotype == FinancialPsychotype.PLAYER) {
+                PlayerPointsCard(challengeCount = activeChallenges.count { !it.completed })
+            }
+
+            VisionBoardCard(
+                photoPath = profile.visionPhotoPath,
+                motivation = profile.personalMotivation,
+                onPickPhoto = { photoPicker.launch("image/*") },
+                onClearPhoto = { viewModel.updateVisionPhotoPath(null) },
+            )
+
+            if (psychotype == FinancialPsychotype.SPENDER || psychotype == FinancialPsychotype.BALANCED) {
+                val days = GoalPsychologyEngines.daysUntilPayday(profile.paydayDayOfMonth)
+                HubCard {
+                    Text(stringResource(R.string.goal_hub_payday, days), fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            PayoffPlanCard(
+                plan = payoffPlan,
+                strategy = AutopilotStrategy.fromStored(profile.payoffStrategy),
+                wordPower = profile.wordPowerEnabled,
+                onStrategyChange = viewModel::setPayoffStrategy,
+                hideAmounts = hideAmounts,
+            )
+
+            HubCard {
+                HubHeader(
+                    title = stringResource(R.string.goal_hub_fears_title),
+                    expanded = showFears,
+                    onToggle = { showFears = !showFears },
+                )
+                if (showFears) {
+                    FearSelector(
+                        selected = profile.selectedFearIds,
+                        onChange = viewModel::updateFears,
+                    )
+                    profile.selectedFearIds.forEach { fearId ->
+                        Text(
+                            text = "• ${GoalPsychologyEngines.affirmationForFear(fearId, 0, displayName, goalText)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
+            }
+
+            MotivationCard(
+                motivation = profile.personalMotivation,
+                onMotivationChange = viewModel::updatePersonalMotivation,
+            )
+
+            HubCard {
+                var showLuckList by remember { mutableStateOf(false) }
+                HubHeader(
+                    title = stringResource(R.string.goal_hub_luck_title_personal, displayName),
+                    expanded = showLuckList,
+                    onToggle = { showLuckList = !showLuckList },
+                    trailing = {
+                        TextButton(onClick = { showLuckForm = true }) {
+                            Text(stringResource(R.string.goal_hub_luck_add))
+                        }
+                    },
+                )
+                Text(
+                    stringResource(
+                        R.string.goal_hub_luck_monthly,
+                        Formatters.currencyFromCents(monthlyLuck, hide = hideAmounts),
+                        luckEntries.size,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                if (showLuckList) {
+                    luckEntries.take(5).forEach { entry ->
+                        LuckEntryRow(
+                            entry = entry,
+                            hideAmounts = hideAmounts,
+                            onEdit = { editingLuck = entry },
+                            onDelete = { viewModel.deleteLuckEntry(entry) },
+                        )
+                    }
+                }
+            }
+
+            ChallengesCard(
+                challenges = activeChallenges,
+                displayName = displayName,
+                onAdd = { showChallengePicker = true },
+                onIncrement = viewModel::incrementChallengeDay,
+                onRemove = viewModel::removeChallenge,
+            )
+
+            WeeklyChecklistCard(viewModel = viewModel, profile = profile)
+
+            HubCard {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.goal_hub_word_power),
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Switch(
+                        checked = profile.wordPowerEnabled,
+                        onCheckedChange = withLightHaptic(context, onCheckedChange = viewModel::setWordPowerEnabled),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HubHeader(
+    title: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    trailing: @Composable (() -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = title,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        trailing?.invoke()
+        Icon(
+            imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+            contentDescription = null,
+        )
+    }
+}
+
+@Composable
+private fun HubCard(content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}
+
+@Composable
+private fun PayoffPlanCard(
+    plan: List<GoalPsychologyEngines.PayoffPlanItem>,
+    strategy: AutopilotStrategy,
+    wordPower: Boolean,
+    onStrategyChange: (AutopilotStrategy) -> Unit,
+    hideAmounts: Boolean = false,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    HubCard {
+        HubHeader(
+            title = stringResource(R.string.goal_hub_plan_title),
+            expanded = expanded,
+            onToggle = { expanded = !expanded },
+        )
+        if (!expanded) return@HubCard
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = strategy == AutopilotStrategy.AVALANCHE,
+                onClick = { onStrategyChange(AutopilotStrategy.AVALANCHE) },
+                label = { Text(stringResource(R.string.autopilot_strategy_avalanche)) },
+            )
+            FilterChip(
+                selected = strategy == AutopilotStrategy.SNOWBALL,
+                onClick = { onStrategyChange(AutopilotStrategy.SNOWBALL) },
+                label = { Text(stringResource(R.string.autopilot_strategy_snowball)) },
+            )
+        }
+        if (plan.isEmpty()) {
+            Text(stringResource(R.string.goal_hub_no_debts))
+        } else {
+            plan.forEach { item ->
+                Column(Modifier.padding(vertical = 6.dp)) {
+                    Text(item.name, fontWeight = FontWeight.Medium)
+                    Text(
+                        if (wordPower) {
+                            stringResource(
+                                R.string.goal_hub_remaining_positive,
+                                Formatters.currencyFromCents(item.remainingCents, hide = hideAmounts),
+                            )
+                        } else {
+                            Formatters.currencyFromCents(item.remainingCents, hide = hideAmounts)
+                        },
+                    )
+                    val closeLabel = when {
+                        !item.hasPaymentData -> stringResource(R.string.goal_hub_no_payment_data)
+                        item.projectedCloseDateMs != null -> Formatters.shortDate(item.projectedCloseDateMs)
+                        else -> stringResource(R.string.goal_hub_close_soon)
+                    }
+                    Text("→ $closeLabel", style = MaterialTheme.typography.bodySmall)
+                    LinearProgressIndicator(
+                        progress = { item.progressPercent / 100f },
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FearSelector(selected: Set<String>, onChange: (Set<String>) -> Unit) {
+    val options = listOf(
+        "wont_escape" to R.string.fear_wont_escape,
+        "earn_more_than_parents" to R.string.fear_earn_more_parents,
+        "ashamed_of_debt" to R.string.fear_ashamed_debt,
+        "money_corrupts" to R.string.fear_money_corrupts,
+        "rich_are_bad" to R.string.fear_rich_bad,
+        "afraid_of_numbers" to R.string.fear_afraid_numbers,
+    )
+    options.forEach { (id, labelRes) ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(
+                checked = id in selected,
+                onCheckedChange = { checked ->
+                    val next = selected.toMutableSet()
+                    if (checked) next.add(id) else next.remove(id)
+                    onChange(next)
+                },
+            )
+            Text(stringResource(labelRes), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun MotivationCard(motivation: String, onMotivationChange: (String) -> Unit) {
+    var text by remember(motivation) { mutableStateOf(motivation) }
+    var expanded by remember { mutableStateOf(false) }
+    HubCard {
+        HubHeader(
+            title = stringResource(R.string.goal_hub_motivation_title),
+            expanded = expanded,
+            onToggle = { expanded = !expanded },
+        )
+        if (!expanded) return@HubCard
+        OutlinedTextField(
+            value = text,
+            onValueChange = {
+                text = it
+                onMotivationChange(it)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .bringIntoViewOnFocus(),
+            placeholder = { Text(stringResource(R.string.goal_hub_motivation_placeholder)) },
+        )
+    }
+}
+
+@Composable
+private fun WeeklyChecklistCard(viewModel: GoalHubViewModel, profile: com.example.money.settings.GoalPsychologyProfile) {
+    val checklist = remember(profile.weeklyChecklistJson) {
+        GoalHubViewModel.decodeChecklistForUi(profile.weeklyChecklistJson)
+    }
+
+    var expanded by remember { mutableStateOf(false) }
+    HubCard {
+        HubHeader(
+            title = stringResource(R.string.goal_hub_checklist_title),
+            expanded = expanded,
+            onToggle = { expanded = !expanded },
+        )
+        if (!expanded) return@HubCard
+        ChecklistRow(R.string.checklist_checked_debts, checklist.checkedDebts) {
+            viewModel.updateChecklist { s -> s.copy(checkedDebts = it) }
+        }
+        ChecklistRow(R.string.checklist_made_payment, checklist.madePayment) {
+            viewModel.updateChecklist { s -> s.copy(madePayment = it) }
+        }
+        ChecklistRow(R.string.checklist_saved_emergency, checklist.savedEmergency) {
+            viewModel.updateChecklist { s -> s.copy(savedEmergency = it) }
+        }
+        ChecklistRow(R.string.checklist_pleasure, checklist.pleasureOrRestraint) {
+            viewModel.updateChecklist { s -> s.copy(pleasureOrRestraint = it) }
+        }
+        ChecklistRow(R.string.checklist_luck_diary, checklist.luckDiaryEntry) {
+            viewModel.updateChecklist { s -> s.copy(luckDiaryEntry = it) }
+        }
+    }
+}
+
+@Composable
+private fun ChecklistRow(labelRes: Int, checked: Boolean, onToggle: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = checked, onCheckedChange = onToggle)
+        Text(stringResource(labelRes), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun BadgesCard(badgeIds: Set<String>) {
+    HubCard {
+        Text(stringResource(R.string.goal_hub_badges_title), fontWeight = FontWeight.SemiBold)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            badgeIds.forEach { badgeId ->
+                FilterChip(
+                    selected = true,
+                    onClick = {},
+                    enabled = false,
+                    label = { Text(GoalChallengeEngines.badgeLabel(badgeId)) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerPointsCard(challengeCount: Int) {
+    HubCard {
+        Text(stringResource(R.string.goal_hub_player_title), fontWeight = FontWeight.SemiBold)
+        Text(
+            stringResource(R.string.goal_hub_player_challenges, challengeCount),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun VisionBoardCard(
+    photoPath: String?,
+    motivation: String,
+    onPickPhoto: () -> Unit,
+    onClearPhoto: () -> Unit,
+) {
+    HubCard {
+        Text(stringResource(R.string.goal_hub_vision_title), fontWeight = FontWeight.SemiBold)
+        photoPath?.let { path ->
+            val bitmap = remember(path) {
+                try {
+                    BitmapFactory.decodeFile(path)?.asImageBitmap()
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            bitmap?.let {
+                Image(
+                    bitmap = it,
+                    contentDescription = stringResource(R.string.goal_hub_vision_title),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+        }
+        if (motivation.isNotBlank()) {
+            Text("«$motivation»", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onPickPhoto) {
+                Text(stringResource(R.string.goal_hub_vision_pick))
+            }
+            if (photoPath != null) {
+                TextButton(onClick = onClearPhoto) {
+                    Text(stringResource(R.string.goal_hub_vision_clear))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChallengesCard(
+    challenges: List<GoalChallengeEngines.ActiveChallenge>,
+    displayName: String,
+    onAdd: () -> Unit,
+    onIncrement: (String) -> Unit,
+    onRemove: (String) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    HubCard {
+        HubHeader(
+            title = stringResource(R.string.goal_hub_challenges_title_personal, displayName),
+            expanded = expanded,
+            onToggle = { expanded = !expanded },
+            trailing = {
+                TextButton(onClick = onAdd) {
+                    Text(stringResource(R.string.goal_hub_challenges_add))
+                }
+            },
+        )
+        if (expanded && challenges.isNotEmpty()) {
+            challenges.forEach { challenge ->
+                val template = GoalChallengeEngines.templateFor(challenge.templateId)
+                Column(Modifier.padding(vertical = 6.dp)) {
+                    Text(template.title, fontWeight = FontWeight.Medium)
+                    challenge.debtName?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall)
+                    }
+                    val target = when (challenge.templateId) {
+                        GoalChallengeEngines.ChallengeTemplateId.THREE_EARLY_PAYMENTS -> 3
+                        else -> challenge.targetDays
+                    }
+                    if (target != null && target > 0) {
+                        LinearProgressIndicator(
+                            progress = { challenge.progressDays.toFloat() / target },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        )
+                        Text(
+                            stringResource(
+                                R.string.goal_hub_challenge_progress,
+                                challenge.progressDays,
+                                target,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    if (challenge.completed) {
+                        Text(stringResource(R.string.goal_hub_challenge_done), color = MaterialTheme.colorScheme.primary)
+                    } else if (challenge.templateId != GoalChallengeEngines.ChallengeTemplateId.THREE_EARLY_PAYMENTS) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { onIncrement(challenge.id) }) {
+                                Text(stringResource(R.string.goal_hub_challenge_mark_day))
+                            }
+                            TextButton(onClick = { onRemove(challenge.id) }) {
+                                Text(stringResource(R.string.action_delete))
+                            }
+                        }
+                    } else {
+                        TextButton(onClick = { onRemove(challenge.id) }) {
+                            Text(stringResource(R.string.action_delete))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChallengePickerDialog(
+    templates: List<GoalChallengeEngines.ChallengeTemplate>,
+    onDismiss: () -> Unit,
+    onPick: (GoalChallengeEngines.ChallengeTemplateId) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.goal_hub_challenges_add)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                templates.forEach { template ->
+                    TextButton(
+                        onClick = { onPick(template.id) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column {
+                            Text(template.title, fontWeight = FontWeight.Medium)
+                            Text(template.description, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun DebtPickDialog(
+    debtors: List<com.example.money.domain.model.Debtor>,
+    onDismiss: () -> Unit,
+    onPick: (com.example.money.domain.model.Debtor) -> Unit,
+    hideAmounts: Boolean = false,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.goal_hub_challenge_pick_debt)) },
+        text = {
+            Column {
+                if (debtors.isEmpty()) {
+                    Text(stringResource(R.string.goal_hub_no_debts))
+                } else {
+                    debtors.forEach { debtor ->
+                        TextButton(
+                            onClick = { onPick(debtor) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("${debtor.name} · ${Formatters.currencyFromCents(debtor.remainingAmountCents, hide = hideAmounts)}")
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun LuckEntryRow(
+    entry: LuckDiaryEntry,
+    onDelete: () -> Unit,
+    onEdit: () -> Unit = {},
+    hideAmounts: Boolean = false,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(entry.note, style = MaterialTheme.typography.bodySmall)
+            Text(
+                "${GoalChallengeEngines.luckCategoryLabel(entry.category)} · ${Formatters.shortDate(entry.entryDate)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            entry.amountCents?.let {
+                Text(Formatters.currencyFromCents(it, hide = hideAmounts), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Row {
+            TextButton(onClick = onEdit) {
+                Text(stringResource(R.string.action_edit))
+            }
+            TextButton(onClick = onDelete) {
+                Text(stringResource(R.string.action_delete))
+            }
+        }
+    }
+}
+
+private fun persistVisionImage(context: android.content.Context, uri: Uri): String? {
+    return try {
+        val input = context.contentResolver.openInputStream(uri) ?: return null
+        val file = File(context.filesDir, "goal_vision_${System.currentTimeMillis()}.jpg")
+        input.use { stream ->
+            file.outputStream().use { output -> stream.copyTo(output) }
+        }
+        if (!file.exists() || file.length() == 0L) {
+            file.delete()
+            return null
+        }
+        file.absolutePath
+    } catch (_: Exception) {
+        null
+    }
+}
+
+@Composable
+private fun LuckDiaryEntryDialog(
+    onDismiss: () -> Unit,
+    onSave: (note: String, amountCents: Long?, category: String) -> Unit,
+    initial: LuckDiaryEntry? = null,
+) {
+    var note by remember(initial?.id) { mutableStateOf(initial?.note.orEmpty()) }
+    var amountText by remember(initial?.id) {
+        mutableStateOf(
+            initial?.amountCents?.let { (it / 100.0).let { amount ->
+                if (amount % 1.0 == 0.0) amount.toLong().toString() else amount.toString()
+            } }.orEmpty(),
+        )
+    }
+    var category by remember(initial?.id) { mutableStateOf(initial?.category ?: "OTHER") }
+
+    val categories = listOf(
+        "UNEXPECTED_INCOME" to R.string.luck_cat_income,
+        "SAVINGS" to R.string.luck_cat_savings,
+        "LUCK" to R.string.luck_cat_luck,
+        "GIFT" to R.string.luck_cat_gift,
+        "OTHER" to R.string.luck_cat_other,
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.goal_hub_luck_add)) },
+        text = {
+            DialogImeEffect()
+            Column(
+                modifier = Modifier.scrollAboveIme(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text(stringResource(R.string.goal_hub_luck_what)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bringIntoViewOnFocus(),
+                )
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = { amountText = it },
+                    label = { Text(stringResource(R.string.goal_hub_luck_amount)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bringIntoViewOnFocus(),
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    categories.forEach { (id, labelRes) ->
+                        FilterChip(
+                            selected = category == id,
+                            onClick = { category = id },
+                            label = { Text(stringResource(labelRes)) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val trimmed = note.trim()
+                    if (trimmed.isEmpty()) return@TextButton
+                    val amount = amountText.trim().takeIf { it.isNotEmpty() }?.let(InputValidators::parseAmount)
+                    onSave(trimmed, amount, category)
+                },
+                enabled = note.trim().isNotEmpty(),
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+===== ui/goal/GoalHubViewModel.kt =====
+
+data class WeeklyChecklistUiState(
+    val checkedDebts: Boolean = false,
+    val madePayment: Boolean = false,
+    val savedEmergency: Boolean = false,
+    val pleasureOrRestraint: Boolean = false,
+    val luckDiaryEntry: Boolean = false,
+    val weekKey: String = "",
+)
+
+class GoalHubViewModel(
+    private val debtorRepository: DebtorRepository,
+    private val preferencesStore: MoneyPreferencesStore,
+    private val luckDiaryRepository: LuckDiaryRepository,
+) : ViewModel() {
+
+    val profile: StateFlow<GoalPsychologyProfile> = preferencesStore.goalPsychologyProfile.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = GoalPsychologyProfile(),
+    )
+
+    private val _psychotypeTestPrompt = MutableStateFlow<Boolean?>(null)
+    val psychotypeTestPrompt: StateFlow<Boolean?> = _psychotypeTestPrompt.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val loaded = preferencesStore.goalPsychologyProfile.first()
+            _psychotypeTestPrompt.value = !loaded.psychotypeTestCompleted
+        }
+    }
+
+    val debtors: StateFlow<List<Debtor>> = debtorRepository.getAllDebtors().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
+
+    val luckEntries: StateFlow<List<LuckDiaryEntry>> = luckDiaryRepository.observeEntries().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
+
+    val payoffPlan: StateFlow<List<GoalPsychologyEngines.PayoffPlanItem>> = combine(
+        debtors,
+        profile,
+    ) { list, prof ->
+        val strategy = AutopilotStrategy.fromStored(prof.payoffStrategy)
+        GoalPsychologyEngines.buildPayoffPlan(list, strategy)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
+
+    val activeChallenges: StateFlow<List<GoalChallengeEngines.ActiveChallenge>> = combine(
+        profile,
+        debtors,
+    ) { prof, list ->
+        val parsed = GoalChallengeEngines.parseChallenges(prof.activeChallengesJson)
+        GoalChallengeEngines.syncPaymentChallengeProgress(parsed, list)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
+
+    init {
+        viewModelScope.launch {
+            debtors
+                .map { GoalChallengeEngines.computeGoalBadges(it) }
+                .distinctUntilChanged()
+                .collect { badges ->
+                    val current = preferencesStore.goalPsychologyProfile.first().goalBadges
+                    if (badges != current) {
+                        preferencesStore.updateGoalPsychologyProfile { it.copy(goalBadges = badges) }
+                    }
+                }
+        }
+        viewModelScope.launch {
+            debtors
+                .map { list ->
+                    val current = GoalChallengeEngines.parseChallenges(
+                        preferencesStore.goalPsychologyProfile.first().activeChallengesJson,
+                    )
+                    GoalChallengeEngines.syncPaymentChallengeProgress(current, list)
+                }
+                .distinctUntilChanged()
+                .collect { synced ->
+                    val current = GoalChallengeEngines.parseChallenges(
+                        preferencesStore.goalPsychologyProfile.first().activeChallengesJson,
+                    )
+                    if (synced != current) {
+                        preferencesStore.updateGoalPsychologyProfile {
+                            it.copy(activeChallengesJson = GoalChallengeEngines.encodeChallenges(synced))
+                        }
+                    }
+                }
+        }
+    }
+
+    fun submitPsychotypeTest(answers: List<Char>) {
+        viewModelScope.launch {
+            val type = GoalPsychologyEngines.determinePsychotype(answers)
+            val json = JSONArray(answers.map { it.toString() }).toString()
+            preferencesStore.updateGoalPsychologyProfile {
+                it.copy(
+                    psychotype = type,
+                    psychotypeAnswersJson = json,
+                    psychotypeTestCompleted = true,
+                )
+            }
+            _psychotypeTestPrompt.value = false
+        }
+    }
+
+    fun updateFears(fearIds: Set<String>) {
+        viewModelScope.launch {
+            preferencesStore.updateGoalPsychologyProfile { it.copy(selectedFearIds = fearIds) }
+        }
+    }
+
+    fun updatePersonalMotivation(text: String) {
+        viewModelScope.launch {
+            preferencesStore.updateGoalPsychologyProfile { it.copy(personalMotivation = text) }
+        }
+    }
+
+    fun setWordPowerEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesStore.updateGoalPsychologyProfile { it.copy(wordPowerEnabled = enabled) }
+        }
+    }
+
+    fun setPayoffStrategy(strategy: AutopilotStrategy) {
+        viewModelScope.launch {
+            preferencesStore.updateGoalPsychologyProfile { it.copy(payoffStrategy = strategy.name) }
+            preferencesStore.updateAutopilotSettings { it.copy(strategy = strategy) }
+        }
+    }
+
+    fun updateVisionPhotoPath(path: String?) {
+        viewModelScope.launch {
+            val previous = preferencesStore.goalPsychologyProfile.first().visionPhotoPath
+            preferencesStore.updateGoalPsychologyProfile { it.copy(visionPhotoPath = path) }
+            if (!previous.isNullOrBlank() && previous != path) {
+                runCatching { java.io.File(previous).delete() }
+            }
+        }
+    }
+
+    fun startChallenge(
+        templateId: GoalChallengeEngines.ChallengeTemplateId,
+        debtId: Long? = null,
+        debtName: String? = null,
+    ) {
+        viewModelScope.launch {
+            preferencesStore.updateGoalPsychologyProfile { currentProfile ->
+                val current = GoalChallengeEngines.parseChallenges(currentProfile.activeChallengesJson)
+                val challenge = GoalChallengeEngines.createChallenge(templateId, debtId, debtName)
+                currentProfile.copy(
+                    activeChallengesJson = GoalChallengeEngines.encodeChallenges(current + challenge),
+                )
+            }
+        }
+    }
+
+    fun incrementChallengeDay(challengeId: String) {
+        viewModelScope.launch {
+            preferencesStore.updateGoalPsychologyProfile { currentProfile ->
+                val current = GoalChallengeEngines.parseChallenges(currentProfile.activeChallengesJson)
+                val updated = current.map { challenge ->
+                    if (challenge.id != challengeId || challenge.completed) {
+                        challenge
+                    } else {
+                        val next = challenge.progressDays + 1
+                        val target = challenge.targetDays
+                        challenge.copy(
+                            progressDays = next,
+                            completed = target != null && next >= target,
+                        )
+                    }
+                }
+                currentProfile.copy(
+                    activeChallengesJson = GoalChallengeEngines.encodeChallenges(updated),
+                )
+            }
+        }
+    }
+
+    fun removeChallenge(challengeId: String) {
+        viewModelScope.launch {
+            preferencesStore.updateGoalPsychologyProfile { currentProfile ->
+                val current = GoalChallengeEngines.parseChallenges(currentProfile.activeChallengesJson)
+                val updated = current.filterNot { it.id == challengeId }
+                currentProfile.copy(
+                    activeChallengesJson = GoalChallengeEngines.encodeChallenges(updated),
+                )
+            }
+        }
+    }
+
+    fun deleteLuckEntry(entry: LuckDiaryEntry) {
+        viewModelScope.launch {
+            luckDiaryRepository.deleteEntry(entry)
+        }
+    }
+
+    fun addLuckEntry(note: String, amountCents: Long?, category: String) {
+        val trimmed = note.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            luckDiaryRepository.addEntry(
+                LuckDiaryEntry(
+                    entryDate = System.currentTimeMillis(),
+                    note = trimmed,
+                    amountCents = amountCents,
+                    category = category,
+                ),
+            )
+            updateChecklist { it.copy(luckDiaryEntry = true) }
+        }
+    }
+
+    fun updateLuckEntry(entry: LuckDiaryEntry) {
+        val trimmed = entry.note.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            luckDiaryRepository.updateEntry(entry.copy(note = trimmed))
+        }
+    }
+
+    fun updateChecklist(transform: (WeeklyChecklistUiState) -> WeeklyChecklistUiState) {
+        viewModelScope.launch {
+            preferencesStore.updateGoalPsychologyProfile { currentProfile ->
+                val current = decodeChecklist(currentProfile.weeklyChecklistJson)
+                val updated = transform(current)
+                currentProfile.copy(weeklyChecklistJson = encodeChecklist(updated))
+            }
+        }
+    }
+
+    fun monthlyLuckSumCents(now: Long = System.currentTimeMillis()): Long {
+        val calendar = java.util.Calendar.getInstance().apply { timeInMillis = now }
+        val month = calendar.get(java.util.Calendar.MONTH)
+        val year = calendar.get(java.util.Calendar.YEAR)
+        return luckEntries.value
+            .filter { entry ->
+                val c = java.util.Calendar.getInstance().apply { timeInMillis = entry.entryDate }
+                c.get(java.util.Calendar.MONTH) == month && c.get(java.util.Calendar.YEAR) == year
+            }
+            .sumOf { it.amountCents ?: 0L }
+    }
+
+    private fun decodeChecklist(
+        json: String,
+        now: Long = System.currentTimeMillis(),
+    ): WeeklyChecklistUiState {
+        val currentWeek = currentIsoWeekKey(now)
+        if (json.isBlank() || json == "{}") {
+            return WeeklyChecklistUiState(weekKey = currentWeek)
+        }
+        return try {
+            val obj = JSONObject(json)
+            val weekKey = obj.optString("weekKey", "")
+            if (weekKey != currentWeek) {
+                WeeklyChecklistUiState(weekKey = currentWeek)
+            } else {
+                WeeklyChecklistUiState(
+                    checkedDebts = obj.optBoolean("checkedDebts"),
+                    madePayment = obj.optBoolean("madePayment"),
+                    savedEmergency = obj.optBoolean("savedEmergency"),
+                    pleasureOrRestraint = obj.optBoolean("pleasureOrRestraint"),
+                    luckDiaryEntry = obj.optBoolean("luckDiaryEntry"),
+                    weekKey = weekKey,
+                )
+            }
+        } catch (_: Exception) {
+            WeeklyChecklistUiState(weekKey = currentWeek)
+        }
+    }
+
+    private fun encodeChecklist(state: WeeklyChecklistUiState): String =
+        JSONObject()
+            .put("checkedDebts", state.checkedDebts)
+            .put("madePayment", state.madePayment)
+            .put("savedEmergency", state.savedEmergency)
+            .put("pleasureOrRestraint", state.pleasureOrRestraint)
+            .put("luckDiaryEntry", state.luckDiaryEntry)
+            .put("weekKey", state.weekKey.ifBlank { currentIsoWeekKey() })
+            .toString()
+
+    companion object {
+        fun currentIsoWeekKey(
+            now: Long = System.currentTimeMillis(),
+            zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+        ): String {
+            val date = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+            val weekYear = date.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR)
+            val week = date.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR)
+            return "$weekYear-W$week"
+        }
+
+        fun decodeChecklistForUi(
+            json: String,
+            now: Long = System.currentTimeMillis(),
+        ): WeeklyChecklistUiState {
+            val currentWeek = currentIsoWeekKey(now)
+            if (json.isBlank() || json == "{}") {
+                return WeeklyChecklistUiState(weekKey = currentWeek)
+            }
+            return try {
+                val obj = JSONObject(json)
+                val weekKey = obj.optString("weekKey", "")
+                if (weekKey != currentWeek) {
+                    WeeklyChecklistUiState(weekKey = currentWeek)
+                } else {
+                    WeeklyChecklistUiState(
+                        checkedDebts = obj.optBoolean("checkedDebts"),
+                        madePayment = obj.optBoolean("madePayment"),
+                        savedEmergency = obj.optBoolean("savedEmergency"),
+                        pleasureOrRestraint = obj.optBoolean("pleasureOrRestraint"),
+                        luckDiaryEntry = obj.optBoolean("luckDiaryEntry"),
+                        weekKey = weekKey,
+                    )
+                }
+            } catch (_: Exception) {
+                WeeklyChecklistUiState(weekKey = currentWeek)
+            }
+        }
+    }
+
+    private suspend fun syncChallengeProgressFromPayments(debtors: List<Debtor>) {
+        val current = GoalChallengeEngines.parseChallenges(profile.value.activeChallengesJson)
+        val synced = GoalChallengeEngines.syncPaymentChallengeProgress(current, debtors)
+        if (synced != current) {
+            preferencesStore.updateGoalPsychologyProfile {
+                it.copy(activeChallengesJson = GoalChallengeEngines.encodeChallenges(synced))
+            }
+        }
+    }
+
+    class Factory(
+        private val debtorRepository: DebtorRepository,
+        private val preferencesStore: MoneyPreferencesStore,
+        private val luckDiaryRepository: LuckDiaryRepository,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(GoalHubViewModel::class.java)) {
+                return GoalHubViewModel(debtorRepository, preferencesStore, luckDiaryRepository) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+}

@@ -1,0 +1,348 @@
+24-goal-form
+Новая цель / GoalFormDialog
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/goal/GoalFormDialog.kt =====
+
+private fun formatAmountForInput(amount: Double): String {
+    if (amount <= 0) return ""
+    return if (amount % 1.0 == 0.0) amount.toLong().toString() else amount.toString()
+}
+
+private fun defaultDeadlineMillis(): Long {
+    val cal = Calendar.getInstance().apply {
+        add(Calendar.MONTH, 3)
+        set(Calendar.HOUR_OF_DAY, 12)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    return cal.timeInMillis
+}
+
+@Composable
+fun GoalFormDialog(
+    existingGoal: SavingsGoal? = null,
+    onDismiss: () -> Unit,
+    onConfirm: (
+        name: String,
+        kind: GoalKind,
+        targetAmountCents: Long,
+        currentAmountCents: Long,
+        deadlineMillis: Long?,
+    ) -> Unit,
+) {
+    val isEdit = existingGoal != null
+    val goal = existingGoal
+    val context = LocalContext.current
+
+    var kind by remember(existingGoal?.id) {
+        mutableStateOf(existingGoal?.kind ?: GoalKind.ACTION)
+    }
+    var name by remember(existingGoal?.id) {
+        mutableStateOf(existingGoal?.name.orEmpty())
+    }
+    var targetText by remember(existingGoal?.id) {
+        mutableStateOf(
+            existingGoal?.let { formatAmountForInput(MoneyMath.fromCents(it.targetAmountCents)) }
+                .orEmpty(),
+        )
+    }
+    var hasDeadline by remember(existingGoal?.id) {
+        mutableStateOf(existingGoal?.deadlineMillis != null)
+    }
+    var deadlineMillis by remember(existingGoal?.id) {
+        mutableLongStateOf(existingGoal?.deadlineMillis ?: defaultDeadlineMillis())
+    }
+
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var targetError by remember { mutableStateOf<String?>(null) }
+
+    MoneyDialog(
+        title = if (goal != null) {
+            stringResource(R.string.goal_edit_title, goal.name)
+        } else {
+            stringResource(R.string.goal_add_title)
+        },
+        onDismiss = onDismiss,
+        confirmLabel = if (isEdit) {
+            stringResource(R.string.action_save)
+        } else {
+            stringResource(R.string.goal_add_confirm)
+        },
+        onConfirm = {
+            nameError = InputValidators.validateGoalPurpose(name)?.let(context::getString)
+            val isMoney = kind == GoalKind.MONEY
+            targetError = if (isMoney) {
+                InputValidators.validateTargetAmount(targetText)?.let(context::getString)
+            } else {
+                null
+            }
+            val target = if (isMoney) {
+                InputValidators.parseAmount(targetText) ?: return@MoneyDialog
+            } else {
+                goal?.targetAmountCents ?: 0L
+            }
+
+            if (nameError != null || targetError != null) return@MoneyDialog
+
+            onConfirm(
+                name.trim(),
+                kind,
+                target,
+                goal?.currentAmountCents ?: 0L,
+                deadlineMillis.takeIf { hasDeadline },
+            )
+        },
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.goal_kind_label),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = kind == GoalKind.ACTION,
+                    onClick = { kind = GoalKind.ACTION },
+                    label = { Text(stringResource(R.string.goal_kind_action)) },
+                )
+                FilterChip(
+                    selected = kind == GoalKind.MONEY,
+                    onClick = { kind = GoalKind.MONEY },
+                    label = { Text(stringResource(R.string.goal_kind_money)) },
+                )
+            }
+            OutlinedTextField(
+                value = name,
+                onValueChange = {
+                    name = it
+                    nameError = null
+                },
+                label = { Text(stringResource(R.string.goal_name_label)) },
+                placeholder = { Text(stringResource(R.string.goal_name_hint)) },
+                isError = nameError != null,
+                supportingText = nameError?.let { { Text(it) } },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewOnFocus(),
+            )
+            if (kind == GoalKind.MONEY) {
+                MoneyTextField(
+                    value = targetText,
+                    onValueChange = {
+                        targetText = it
+                        targetError = null
+                    },
+                    label = stringResource(R.string.goal_target_label),
+                    isError = targetError != null,
+                    supportingText = targetError,
+                )
+            }
+            if (kind == GoalKind.MONEY && isEdit) {
+                Text(
+                    text = stringResource(
+                        R.string.goal_current_readonly,
+                        formatAmountForInput(MoneyMath.fromCents(goal?.currentAmountCents ?: 0L)),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.goal_deadline_toggle),
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = hasDeadline,
+                    onCheckedChange = withLightHaptic(LocalContext.current) { hasDeadline = it },
+                )
+            }
+            if (hasDeadline) {
+                DatePickerField(
+                    label = stringResource(R.string.goal_deadline_label),
+                    selectedDateMillis = deadlineMillis,
+                    onDateSelected = { deadlineMillis = it },
+                )
+            }
+        }
+    }
+}
+
+===== ui/goal/GoalViewModel.kt =====
+
+class GoalViewModel(
+    private val goalRepository: GoalRepository,
+) : ViewModel() {
+
+    val goals: StateFlow<List<SavingsGoal>> = goalRepository.observeAllGoals()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    val actions: StateFlow<List<GoalAction>> = goalRepository.observeActions()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    val activeGoals: StateFlow<List<SavingsGoal>> = goals
+        .map { list -> list.filter { !it.isCompleted } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
+    fun addGoal(
+        name: String,
+        targetAmountCents: Long,
+        deadlineMillis: Long? = null,
+        kind: GoalKind = GoalKind.MONEY,
+    ) {
+        viewModelScope.launch {
+            goalRepository.addGoal(
+                name = name,
+                targetAmountCents = targetAmountCents,
+                deadlineMillis = deadlineMillis,
+                kind = kind,
+                currency = com.example.money.ui.util.Formatters.activeRegion.currencyCode,
+            )
+        }
+    }
+
+    fun updateGoal(
+        goal: SavingsGoal,
+        name: String,
+        targetAmountCents: Long,
+        currentAmountCents: Long,
+        deadlineMillis: Long?,
+        kind: GoalKind = goal.kind,
+    ) {
+        viewModelScope.launch {
+            goalRepository.updateGoal(
+                goal.copy(
+                    name = name.trim(),
+                    targetAmountCents = targetAmountCents,
+                    currentAmountCents = currentAmountCents,
+                    deadlineMillis = deadlineMillis,
+                    kind = kind,
+                ),
+            )
+        }
+    }
+
+    fun addAction(
+        goalId: Long,
+        title: String,
+        completed: Boolean = false,
+        occurredAt: Long = System.currentTimeMillis(),
+    ) {
+        viewModelScope.launch {
+            goalRepository.addAction(goalId, title, completed, occurredAt)
+        }
+    }
+
+    fun setActionCompleted(actionId: Long, completed: Boolean) {
+        viewModelScope.launch {
+            goalRepository.setActionCompleted(actionId, completed)
+        }
+    }
+
+    fun deleteAction(actionId: Long) {
+        viewModelScope.launch {
+            goalRepository.deleteAction(actionId)
+        }
+    }
+
+    fun deleteGoal(goal: SavingsGoal) {
+        viewModelScope.launch {
+            goalRepository.deleteGoal(goal)
+        }
+    }
+
+    fun stageDelete(goal: SavingsGoal) {
+        goalRepository.stageDelete(goal)
+    }
+
+    fun unstageDelete(id: Long) {
+        goalRepository.unstageDelete(id)
+    }
+
+    fun hasStagedDeletes(): Boolean = goalRepository.hasStagedDeletes()
+
+    fun commitDelete(goal: SavingsGoal) {
+        viewModelScope.launch {
+            goalRepository.deleteGoal(goal)
+            goalRepository.unstageDelete(goal.id)
+        }
+    }
+
+    fun commitStagedDeletes() {
+        goalRepository.stagedGoals().forEach { commitDelete(it) }
+    }
+
+    class Factory(
+        private val goalRepository: GoalRepository,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(GoalViewModel::class.java)) {
+                return GoalViewModel(goalRepository) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+}
+
+===== domain/repository/GoalRepository.kt =====
+
+interface GoalRepository {
+
+    fun observeAllGoals(): Flow<List<SavingsGoal>>
+
+    fun observeActions(): Flow<List<GoalAction>>
+
+    suspend fun addGoal(
+        name: String,
+        targetAmountCents: Long,
+        deadlineMillis: Long? = null,
+        kind: GoalKind = GoalKind.MONEY,
+        currency: String = "USD",
+    ): Long
+
+    suspend fun updateGoal(goal: SavingsGoal)
+
+    suspend fun deleteGoal(goal: SavingsGoal)
+
+    fun stageDelete(goal: SavingsGoal)
+
+    fun unstageDelete(id: Long)
+
+    fun hasStagedDeletes(): Boolean
+
+    fun stagedGoals(): List<SavingsGoal>
+
+    suspend fun commitStagedDeletes()
+
+    suspend fun addAction(
+        goalId: Long,
+        title: String,
+        completed: Boolean = false,
+        occurredAt: Long = System.currentTimeMillis(),
+    ): Long
+
+    suspend fun setActionCompleted(actionId: Long, completed: Boolean)
+
+    suspend fun deleteAction(actionId: Long)
+}

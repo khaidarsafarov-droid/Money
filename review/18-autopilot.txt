@@ -1,0 +1,224 @@
+18-autopilot
+Автопилот / AutopilotSettingsScreen
+Импорты и package убраны. Лимит ~2500 строк.
+
+===== ui/settings/AutopilotSettingsScreen.kt =====
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AutopilotSettingsScreen(
+    onBack: () -> Unit,
+    onOpenGoalHub: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val app = context.applicationContext as MoneyApplication
+    val viewModel: AutopilotSettingsViewModel = viewModel(
+        factory = AutopilotSettingsViewModel.Factory(app),
+    )
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.autopilot_settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_navigate_up))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.autopilot_enabled),
+                        modifier = Modifier.weight(1f),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Switch(
+                        checked = settings.enabled,
+                        onCheckedChange = withLightHaptic(LocalContext.current) { enabled ->
+                            viewModel.update { it.copy(enabled = enabled) }
+                        },
+                    )
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(R.string.autopilot_daily_amount), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        Formatters.currencyFromCents(settings.dailyAmountCents),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Slider(
+                        value = settings.dailyAmountCents.toFloat(),
+                        onValueChange = { value ->
+                            val stepped = ((value / 100f).toLong()) * 100L
+                            viewModel.update { it.copy(dailyAmountCents = stepped.coerceIn(100L, 10_000L)) }
+                        },
+                        valueRange = 100f..10_000f,
+                        steps = 20,
+                    )
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(R.string.autopilot_strategy), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        stringResource(
+                            R.string.autopilot_strategy_current,
+                            stringResource(
+                                if (settings.strategy == AutopilotStrategy.AVALANCHE) {
+                                    R.string.autopilot_strategy_avalanche
+                                } else {
+                                    R.string.autopilot_strategy_snowball
+                                },
+                            ),
+                        ),
+                    )
+                    TextButton(onClick = onOpenGoalHub) {
+                        Text(stringResource(R.string.autopilot_strategy_change))
+                    }
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.autopilot_round_to_ten),
+                        modifier = Modifier.weight(1f),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Switch(
+                        checked = settings.roundPaymentsToTen,
+                        onCheckedChange = withLightHaptic(LocalContext.current) { enabled ->
+                            viewModel.update { it.copy(roundPaymentsToTen = enabled) }
+                        },
+                    )
+                }
+            }
+
+            val weeklyCheckIn by viewModel.weeklyCheckInSettings.collectAsStateWithLifecycle()
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.weekly_checkin_enabled),
+                        modifier = Modifier.weight(1f),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Switch(
+                        checked = weeklyCheckIn.enabled,
+                        onCheckedChange = withLightHaptic(LocalContext.current) { enabled ->
+                            viewModel.updateWeeklyCheckIn { it.copy(enabled = enabled) }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+===== ui/settings/AutopilotSettingsViewModel.kt =====
+
+class AutopilotSettingsViewModel(
+    private val app: MoneyApplication,
+    private val preferencesStore: MoneyPreferencesStore,
+) : ViewModel() {
+
+    val settings: StateFlow<AutopilotSettings> = preferencesStore.autopilotSettings.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = AutopilotSettings(),
+    )
+
+    fun update(transform: (AutopilotSettings) -> AutopilotSettings) {
+        viewModelScope.launch {
+            preferencesStore.updateAutopilotSettings(transform)
+            MicroPaymentScheduler.syncSchedule(app)
+        }
+    }
+
+    fun setStrategy(strategy: AutopilotStrategy) {
+        viewModelScope.launch {
+            preferencesStore.updateAutopilotSettings { it.copy(strategy = strategy) }
+            preferencesStore.updateGoalPsychologyProfile { it.copy(payoffStrategy = strategy.name) }
+            MicroPaymentScheduler.syncSchedule(app)
+        }
+    }
+
+    val weeklyCheckInSettings: StateFlow<WeeklyCheckInSettings> =
+        preferencesStore.weeklyCheckInSettings.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = WeeklyCheckInSettings(),
+        )
+
+    fun updateWeeklyCheckIn(transform: (WeeklyCheckInSettings) -> WeeklyCheckInSettings) {
+        viewModelScope.launch {
+            preferencesStore.updateWeeklyCheckInSettings(transform)
+            WeeklyCheckInScheduler.syncSchedule(app)
+        }
+    }
+
+    class Factory(
+        private val app: MoneyApplication,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(AutopilotSettingsViewModel::class.java)) {
+                return AutopilotSettingsViewModel(app, app.preferencesStore) as T
+            }
+            throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+        }
+    }
+}
