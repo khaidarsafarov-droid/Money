@@ -23,6 +23,9 @@ interface GoalRepository {
 
     suspend fun deleteGoal(goal: SavingsGoal)
 
+    /** Puts a trashed goal back and enqueues it with a newer logical clock. */
+    suspend fun restoreFromTrash(id: Long)
+
     fun stageDelete(goal: SavingsGoal)
 
     fun unstageDelete(id: Long)

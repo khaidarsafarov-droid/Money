@@ -55,6 +55,9 @@ interface DebtorRepository {
 
     suspend fun deleteDebtor(debtor: Debtor)
 
+    /** Puts a trashed debt back. Bumps [com.example.money.data.local.entity.DebtorEntity.logicalClock] and enqueues the row. */
+    suspend fun restoreFromTrash(id: Long)
+
     /** Hide [debtor] from lists until [unstageDelete] or [commitStagedDeletes]. */
     fun stageDelete(debtor: Debtor)
 

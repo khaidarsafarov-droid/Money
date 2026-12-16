@@ -342,7 +342,6 @@ class AppContainer(
         TrashStore(
             debtorDao = database.debtorDao(),
             goalDao = database.savingsGoalDao(),
-            ledgerDao = database.ledgerDao(),
             debtorRepository = debtorRepository,
             goalRepository = goalRepository,
         )

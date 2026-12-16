@@ -2,7 +2,6 @@ package com.example.money.data.local.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
@@ -10,16 +9,11 @@ import androidx.room.PrimaryKey
  * Immutable debt balance change. [deltaMinor] is never zero.
  * `SUM(delta_minor)` is the remaining balance in minor units.
  */
+/**
+ * No foreign key: a purged debt keeps its ledger so the audit trail survives the row.
+ */
 @Entity(
     tableName = "debt_ledger_entries",
-    foreignKeys = [
-        ForeignKey(
-            entity = DebtorEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["debt_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
-    ],
     indices = [
         Index(value = ["debt_id", "created_at_utc"]),
     ],

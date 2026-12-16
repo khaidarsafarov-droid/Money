@@ -119,6 +119,7 @@ class SyncSecureChannelTest {
                 override fun observePendingCount(): Flow<Int> = flowOf(0)
                 override suspend fun insert(item: SyncQueueEntity) = Unit
                 override suspend fun deleteById(id: String) = Unit
+                override suspend fun deleteByIds(ids: List<String>) = Unit
                 override suspend fun deleteByEntity(entityId: Long, entityType: String) = Unit
                 override suspend fun clearAll() = Unit
             },

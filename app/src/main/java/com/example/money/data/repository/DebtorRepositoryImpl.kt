@@ -11,6 +11,7 @@ import com.example.money.data.local.dao.TransferDao
 import com.example.money.data.local.entity.DebtAdvanceEntity
 import com.example.money.data.local.entity.DebtPaymentEntity
 import com.example.money.data.local.entity.SyncTombstoneEntity
+import com.example.money.data.local.entity.SyncTombstoneRecordEntity
 import com.example.money.data.local.entity.ExpenseEntity
 import com.example.money.data.local.entity.TransferEntity
 import com.example.money.data.mapper.toDomain
@@ -377,14 +378,38 @@ class DebtorRepositoryImpl(
 
     override suspend fun deleteDebtor(debtor: com.example.money.domain.model.Debtor) {
         SyncWriteGuard.withWriteLock {
-            val syncAt = System.currentTimeMillis()
-            val existing = debtorDao.getDebtorById(debtor.id) ?: return@withWriteLock
-            val deletedPayments = debtPaymentDao.getPaymentsForDebtor(existing.mode, debtor.id)
+            deleteDebtorLocked(debtor.id)
+        }
+    }
+
+    override suspend fun restoreFromTrash(id: Long) {
+        SyncWriteGuard.withWriteLock {
             database.withTransaction {
-                removeAllLinkedOperations(debtor.id)
-                database.ledgerDao().deleteDebtEntries(existing.id)
-                debtorDao.delete(existing)
+                val now = System.currentTimeMillis()
+                debtorDao.restore(id, now)
+                val restored = debtorDao.getDebtorById(id) ?: return@withTransaction
+                syncQueueRecorder.recordDebt(restored, maxOf(restored.updatedAtUtc, now))
             }
+        }
+    }
+
+    private suspend fun deleteDebtorLocked(id: Long) {
+        val syncAt = System.currentTimeMillis()
+        val existing = debtorDao.getDebtorById(id) ?: return
+        val deletedPayments = debtPaymentDao.getPaymentsForDebtor(existing.mode, id)
+        val tombstoneClock = existing.logicalClock + 1
+        database.withTransaction {
+            database.ledgerDao().upsertTombstone(
+                SyncTombstoneRecordEntity(
+                    entityType = "DEBT",
+                    entityId = existing.syncId,
+                    deletedAtUtc = syncAt,
+                    logicalClock = tombstoneClock,
+                    originDeviceId = existing.originDeviceId,
+                ),
+            )
+            removeAllLinkedOperations(id)
+            debtorDao.delete(existing)
             deletedPayments.forEach { payment ->
                 syncQueueRecorder.recordDebtPayment(
                     entity = payment,
@@ -393,7 +418,11 @@ class DebtorRepositoryImpl(
                     syncUpdatedAt = syncAt,
                 )
             }
-            syncQueueRecorder.recordDebt(existing, syncAt, deleted = true)
+            syncQueueRecorder.recordDebt(
+                existing.copy(logicalClock = tombstoneClock, isDeleted = true, updatedAtUtc = syncAt),
+                syncAt,
+                deleted = true,
+            )
         }
     }
 
@@ -429,21 +458,33 @@ class DebtorRepositoryImpl(
 
     private suspend fun reversePaymentInternal(debtId: Long, paymentId: Long) {
         val deletedPayment = debtPaymentDao.getById(paymentId)
+        val now = System.currentTimeMillis()
         database.withTransaction {
             val payment = deletedPayment ?: return@withTransaction
             val debtor = debtorDao.getDebtorById(debtId) ?: return@withTransaction
             val newCurrent = (debtor.currentAmountCents - payment.amountCents).coerceAtLeast(0L)
-            val newStatus = MoneyMath.resolveDebtStatus(debtor.targetAmountCents, newCurrent)
-            debtorDao.update(
-                debtor.copy(
-                    currentAmountCents = newCurrent,
-                    status = newStatus.name,
-                ),
+            val updated = debtor.copy(
+                currentAmountCents = newCurrent,
+                status = com.example.money.domain.model.storedDebtStatus(
+                    debtor.targetAmountCents,
+                    newCurrent,
+                ).name,
+                logicalClock = debtor.logicalClock + 1,
+                updatedAtUtc = now,
             )
+            debtorDao.update(updated)
             debtPaymentDao.deleteById(paymentId)
+            appendDebtLedger(
+                debtId = debtId,
+                op = "PAYMENT_REVERSAL",
+                delta = payment.amountCents,
+                currency = updated.currencyCode,
+                at = now,
+                clock = updated.logicalClock,
+            )
         }
         deletedPayment?.let { syncQueueRecorder.recordDebtPayment(it, deleted = true) }
-        debtorDao.getDebtorById(debtId)?.let { syncQueueRecorder.recordDebt(it, System.currentTimeMillis()) }
+        debtorDao.getDebtorById(debtId)?.let { syncQueueRecorder.recordDebt(it, now) }
     }
 
     private suspend fun alignAdvances(
@@ -570,6 +611,11 @@ class DebtorRepositoryImpl(
                 clock = 1,
             )
             createdId = newId
+        }
+        createdId?.let { id ->
+            debtorDao.getDebtorById(id)?.let { created ->
+                syncQueueRecorder.recordDebt(created, maxOf(created.updatedAtUtc, System.currentTimeMillis()))
+            }
         }
         createdId
     }

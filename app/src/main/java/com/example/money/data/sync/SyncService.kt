@@ -205,6 +205,7 @@ class SyncService(
 
     private suspend fun syncOnceAsInitiator(host: String, port: Int, peerId: String) {
         SyncWriteGuard.withWriteLock {
+            val ackedIds = syncQueueDao.getAllPending().map { it.id }
             updateStatus(SyncStatus.Syncing)
             try {
                 httpClients.require().webSocket(host = host, port = port, path = "/sync") {
@@ -230,7 +231,7 @@ class SyncService(
                     SyncWriteGuard.runWithoutRecording {
                         applySnapshot(merged)
                     }
-                    syncQueueDao.clearAll()
+                    acknowledgeQueue(ackedIds)
                     markSynced()
                 }
             } catch (exception: CancellationException) {
@@ -247,6 +248,7 @@ class SyncService(
         receiveText: suspend () -> String,
     ) {
         SyncWriteGuard.withWriteLock {
+            val ackedIds = syncQueueDao.getAllPending().map { it.id }
             updateStatus(SyncStatus.Syncing)
             try {
                 val local = financeSnapshotRepository.buildSnapshot()
@@ -265,7 +267,7 @@ class SyncService(
                 SyncWriteGuard.runWithoutRecording {
                     applySnapshot(merged)
                 }
-                syncQueueDao.clearAll()
+                acknowledgeQueue(ackedIds)
                 markSynced()
             } catch (exception: CancellationException) {
                 throw exception
@@ -274,6 +276,22 @@ class SyncService(
                 reportError(exception.message)
             }
         }
+    }
+
+    private suspend fun acknowledgeQueue(ids: List<String>) {
+        if (ids.isEmpty()) return
+        syncQueueDao.deleteByIds(ids)
+    }
+
+    /** Parses a QR or PIN off the caller thread and stores the pairing attempt. */
+    suspend fun submitPairing(raw: String): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val trimmed = raw.trim()
+        if (trimmed.startsWith("money-pair:")) pairWithQr(trimmed) else pairWithPin(trimmed)
+    }
+
+    /** Builds a host offer off the caller thread. */
+    suspend fun issuePairingOffer(): PairingOffer = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        createPairingOffer()
     }
 
     private fun markSynced() {

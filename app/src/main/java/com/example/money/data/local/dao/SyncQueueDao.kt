@@ -22,6 +22,9 @@ interface SyncQueueDao {
     @Query("DELETE FROM sync_queue WHERE id = :id")
     suspend fun deleteById(id: String)
 
+    @Query("DELETE FROM sync_queue WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<String>)
+
     @Query("DELETE FROM sync_queue WHERE entityId = :entityId AND entityType = :entityType")
     suspend fun deleteByEntity(entityId: Long, entityType: String)
 
