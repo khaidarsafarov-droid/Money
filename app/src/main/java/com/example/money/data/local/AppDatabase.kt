@@ -68,6 +68,7 @@ import com.example.money.data.local.migration.MIGRATION_28_29
 import com.example.money.data.local.migration.MIGRATION_29_30
 import com.example.money.data.local.migration.MIGRATION_30_31
 import com.example.money.data.local.migration.MIGRATION_31_32
+import com.example.money.data.local.migration.MIGRATION_32_33
 
 @Database(
     entities = [
@@ -88,7 +89,7 @@ import com.example.money.data.local.migration.MIGRATION_31_32
         GoalLedgerEntryEntity::class,
         SyncTombstoneRecordEntity::class,
     ],
-    version = 32,
+    version = 33,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -150,6 +151,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_29_30,
                     MIGRATION_30_31,
                     MIGRATION_31_32,
+                    MIGRATION_32_33,
                 ).build().also { instance = it }
             }
         }

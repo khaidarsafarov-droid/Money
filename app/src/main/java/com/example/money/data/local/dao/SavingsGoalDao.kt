@@ -77,7 +77,8 @@ interface SavingsGoalDao {
     @Query(
         """
         UPDATE savings_goal
-        SET is_deleted = 0, deleted_at_utc = NULL, logical_clock = logical_clock + 1, updated_at_utc = :now
+        SET is_deleted = 0, deleted_at_utc = NULL, logical_clock = logical_clock + 1,
+            updated_at_utc = :now, updated_at = :now
         WHERE id = :id
         """,
     )

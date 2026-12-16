@@ -10,6 +10,7 @@ import com.example.money.data.local.dao.SavingsGoalDao
 import com.example.money.data.local.dao.TransferDao
 import com.example.money.data.local.entity.GoalActionEntity
 import com.example.money.data.local.entity.SavingsGoalEntity
+import com.example.money.data.local.entity.SyncTombstoneRecordEntity
 import com.example.money.data.mapper.toDomain
 import com.example.money.data.sync.SyncQueueRecorder
 import com.example.money.data.sync.SyncWriteGuard
@@ -149,8 +150,22 @@ class GoalRepositoryImpl(
                 transfers.forEach { transferDao.delete(it) }
                 expenses.forEach { expenseDao.delete(it) }
                 actions.forEach { goalActionDao.deleteById(it.id) }
-                val marked = existing.copy(updatedAt = now)
-                database.ledgerDao().deleteGoalEntries(existing.id)
+                val tombstoneClock = existing.logicalClock + 1
+                val marked = existing.copy(
+                    updatedAt = now,
+                    updatedAtUtc = now,
+                    logicalClock = tombstoneClock,
+                    isDeleted = true,
+                )
+                database.ledgerDao().upsertTombstone(
+                    SyncTombstoneRecordEntity(
+                        entityType = "GOAL",
+                        entityId = existing.syncId,
+                        deletedAtUtc = now,
+                        logicalClock = tombstoneClock,
+                        originDeviceId = existing.originDeviceId,
+                    ),
+                )
                 savingsGoalDao.delete(existing)
                 transfers.forEach { syncQueueRecorder.recordTransfer(it, deleted = true) }
                 expenses.forEach { syncQueueRecorder.recordExpense(it, deleted = true) }
@@ -158,6 +173,17 @@ class GoalRepositoryImpl(
                     syncQueueRecorder.recordGoalAction(action, existing.syncId, deleted = true)
                 }
                 syncQueueRecorder.recordGoal(marked, deleted = true)
+            }
+        }
+    }
+
+    override suspend fun restoreFromTrash(id: Long) {
+        SyncWriteGuard.withWriteLock {
+            database.withTransaction {
+                val now = System.currentTimeMillis()
+                savingsGoalDao.restore(id, now)
+                val restored = savingsGoalDao.getGoalById(id) ?: return@withTransaction
+                syncQueueRecorder.recordGoal(restored)
             }
         }
     }

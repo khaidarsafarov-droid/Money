@@ -1,9 +1,7 @@
 package com.example.money.data.trash
 
 import com.example.money.data.local.dao.DebtorDao
-import com.example.money.data.local.dao.LedgerDao
 import com.example.money.data.local.dao.SavingsGoalDao
-import com.example.money.data.local.entity.SyncTombstoneRecordEntity
 import com.example.money.data.mapper.toDomain
 import com.example.money.domain.repository.DebtorRepository
 import com.example.money.domain.repository.GoalRepository
@@ -22,7 +20,6 @@ data class TrashItem(
 class TrashStore(
     private val debtorDao: DebtorDao,
     private val goalDao: SavingsGoalDao,
-    private val ledgerDao: LedgerDao,
     private val debtorRepository: DebtorRepository,
     private val goalRepository: GoalRepository,
 ) {
@@ -53,27 +50,15 @@ class TrashStore(
     }
 
     suspend fun restore(item: TrashItem) {
-        val now = System.currentTimeMillis()
         when (item.kind) {
-            StagedDeleteKind.DEBT -> debtorDao.restore(item.id, now)
-            StagedDeleteKind.GOAL -> goalDao.restore(item.id, now)
+            StagedDeleteKind.DEBT -> debtorRepository.restoreFromTrash(item.id)
+            StagedDeleteKind.GOAL -> goalRepository.restoreFromTrash(item.id)
         }
     }
 
     suspend fun purge(item: TrashItem) {
-        val now = System.currentTimeMillis()
-        ledgerDao.upsertTombstone(
-            SyncTombstoneRecordEntity(
-                entityType = item.kind.name,
-                entityId = item.syncId,
-                deletedAtUtc = now,
-                logicalClock = item.logicalClock,
-                originDeviceId = item.originDeviceId,
-            ),
-        )
         when (item.kind) {
             StagedDeleteKind.DEBT -> {
-                ledgerDao.deleteDebtEntries(item.id)
                 debtorRepository.getDebtorById(item.id)?.let { debtorRepository.deleteDebtor(it) }
             }
             StagedDeleteKind.GOAL -> {

@@ -2,7 +2,6 @@ package com.example.money.data.local.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
@@ -10,16 +9,11 @@ import androidx.room.PrimaryKey
  * Immutable goal balance change. [deltaMinor] is never zero.
  * `SUM(delta_minor)` is the saved amount in minor units.
  */
+/**
+ * No foreign key: a purged goal keeps its ledger so the audit trail survives the row.
+ */
 @Entity(
     tableName = "goal_ledger_entries",
-    foreignKeys = [
-        ForeignKey(
-            entity = SavingsGoalEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["goal_id"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
-    ],
     indices = [
         Index(value = ["goal_id", "created_at_utc"]),
     ],

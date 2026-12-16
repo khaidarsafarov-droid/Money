@@ -487,7 +487,15 @@ class DebtorsViewModel(
     suspend fun openCounterDebtSync(debtorId: Long, extraCents: Long): Boolean {
         val createdId = debtorRepository.openCounterDebt(debtorId, extraCents) ?: return false
         debtReminderScheduler.cancel(debtorId)
-        debtorRepository.getDebtorById(createdId)?.let { scheduleDebtReminders(it) }
+        debtorRepository.getDebtorById(debtorId)?.let { settled ->
+            if (settled.isPaid) {
+                syncDebtToCalendar(settled, markClosed = true, force = true)
+            }
+        }
+        debtorRepository.getDebtorById(createdId)?.let { created ->
+            scheduleDebtReminders(created)
+            syncDebtToCalendar(created, force = true)
+        }
         return true
     }
 

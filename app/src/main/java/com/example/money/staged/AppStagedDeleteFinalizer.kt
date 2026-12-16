@@ -71,7 +71,6 @@ class AppStagedDeleteFinalizer(
         )
         when (kind) {
             StagedDeleteKind.DEBT -> {
-                ledgerDao.deleteDebtEntries(id)
                 val debtor = debtorRepository.getDebtorById(id) ?: return
                 debtorRepository.deleteDebtor(debtor)
             }

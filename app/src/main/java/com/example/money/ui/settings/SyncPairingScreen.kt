@@ -45,9 +45,13 @@ import com.example.money.ui.util.withLightHaptic
 import com.example.money.R
 import com.example.money.ui.components.bringIntoViewOnFocus
 import com.example.money.data.sync.PairingOffer
+import com.example.money.domain.sync.SyncStatus
+import com.example.money.ui.components.SyncStatusIndicator
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,8 +62,10 @@ fun SyncPairingScreen(
     val context = LocalContext.current
     val app = context.applicationContext as MoneyApplication
     val enabled by app.preferencesStore.peerSyncEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val connection by app.syncService.connectionState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var offer by remember { mutableStateOf<PairingOffer?>(null) }
+    var qrImage by remember { mutableStateOf<ImageBitmap?>(null) }
     var peerInput by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     val pairedMessage = stringResource(R.string.sync_pair_saved)
@@ -108,11 +114,21 @@ fun SyncPairingScreen(
                     },
                 )
             }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SyncStatusIndicator(connection)
+                Text(text = syncStatusLabel(connection.status), style = MaterialTheme.typography.bodyMedium)
+            }
             Button(
                 onClick = {
                     scope.launch {
                         app.preferencesStore.setPeerSyncEnabled(true)
-                        offer = app.syncService.createPairingOffer()
+                        val created = app.syncService.issuePairingOffer()
+                        val bitmap = withContext(Dispatchers.Default) { qrBitmap(created.qrPayload) }
+                        offer = created
+                        qrImage = bitmap
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -124,11 +140,13 @@ fun SyncPairingScreen(
                     text = stringResource(R.string.sync_pin_label, current.pin),
                     style = MaterialTheme.typography.headlineSmall,
                 )
-                Image(
-                    bitmap = remember(current.qrPayload) { qrBitmap(current.qrPayload) },
-                    contentDescription = stringResource(R.string.sync_qr_content_description),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                qrImage?.let { bitmap ->
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = stringResource(R.string.sync_qr_content_description),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             OutlinedTextField(
                 value = peerInput,
@@ -140,14 +158,11 @@ fun SyncPairingScreen(
             )
             Button(
                 onClick = {
-                    val accepted = if (peerInput.trim().startsWith("money-pair:")) {
-                        app.syncService.pairWithQr(peerInput.trim())
-                    } else {
-                        app.syncService.pairWithPin(peerInput.trim())
-                    }
-                    message = if (accepted) pairedMessage else rejectedMessage
-                    if (accepted) {
-                        scope.launch { app.preferencesStore.setPeerSyncEnabled(true) }
+                    val raw = peerInput
+                    scope.launch {
+                        val accepted = app.syncService.submitPairing(raw)
+                        message = if (accepted) pairedMessage else rejectedMessage
+                        if (accepted) app.preferencesStore.setPeerSyncEnabled(true)
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -159,6 +174,15 @@ fun SyncPairingScreen(
             }
         }
     }
+}
+
+@Composable
+private fun syncStatusLabel(status: SyncStatus): String = when (status) {
+    SyncStatus.Offline -> stringResource(R.string.sync_status_offline)
+    SyncStatus.Discovering -> stringResource(R.string.sync_status_discovering)
+    SyncStatus.PeerAvailable -> stringResource(R.string.sync_status_peer_available)
+    SyncStatus.Syncing -> stringResource(R.string.sync_status_syncing)
+    SyncStatus.Synced -> stringResource(R.string.sync_status_synced)
 }
 
 private fun qrBitmap(payload: String): ImageBitmap {
