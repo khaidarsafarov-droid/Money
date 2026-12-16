@@ -54,9 +54,8 @@ fun rememberTextFocus(): TextFocusState = remember { TextFocusState() }
 @Composable
 fun Modifier.scrollAboveIme(state: ScrollState): Modifier {
     val scrolling = verticalScroll(state)
-    // Robolectric dialog windows never settle IME insets, so imePadding()
-    // recomposes forever. Screenshot tests still scroll; they just skip the inset.
-    if (System.getProperty("money.robolectric") == "true") return scrolling
+    // Screenshot captures set this. Other Robolectric tests still apply the inset.
+    if (System.getProperty("money.review.capture") == "true") return scrolling
     return imePadding().then(scrolling)
 }
 
@@ -118,7 +117,7 @@ fun hideAmountKeypad(textFieldFocused: Boolean): Boolean {
  */
 @Composable
 fun DialogImeEffect() {
-    if (System.getProperty("money.robolectric") == "true") return
+    if (System.getProperty("money.review.capture") == "true") return
     val view = LocalView.current
     // Apply once. Repeating setSoftInputMode invalidates the dialog window and
     // recomposes forever under Robolectric (and on some OEM dialog windows).

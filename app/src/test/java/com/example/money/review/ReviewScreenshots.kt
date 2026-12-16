@@ -76,6 +76,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -105,6 +106,7 @@ class ReviewScreenshots {
 
     @Before
     fun resetDatabase() {
+        System.setProperty("money.review.capture", "true")
         AppDatabase.clearRobolectricInstance()
         val context = RuntimeEnvironment.getApplication()
         try {
@@ -300,6 +302,11 @@ class ReviewScreenshots {
 
     @Test fun backupPassword() = shot("41-backup-password", manualFrame = true) {
         BackupPasswordDialog(title = "Пароль бэкапа", requireConfirmation = true, onDismiss = {}, onConfirm = {})
+    }
+
+    @After
+    fun clearCaptureFlag() {
+        System.clearProperty("money.review.capture")
     }
 
     private lateinit var seeded: Seed
