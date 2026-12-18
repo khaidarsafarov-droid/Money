@@ -240,6 +240,7 @@ fun GoalListItem(
                 )
             }
 
+            if (!hideAmounts) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(MoneySpacing.md),
@@ -257,6 +258,7 @@ fun GoalListItem(
                     fontWeight = FontWeight.Bold,
                     color = progressColor,
                 )
+            }
             }
 
             if (onLog != null) {

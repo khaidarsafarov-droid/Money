@@ -206,6 +206,8 @@
     <string name="drawer_group_autopilot">Autopilot</string>
     <string name="drawer_group_settings">Settings</string>
     <string name="drawer_group_tools">Tools</string>
+    <string name="drawer_group_extra">More</string>
+    <string name="goal_remaining_hint">%1$s left to the goal</string>
     <string name="goal_status_active">Active</string>
     <string name="goal_status_completed">Completed</string>
     <string name="goal_deadline_passed_short">Overdue</string>
@@ -561,7 +563,7 @@
     <string name="contact_existing_debts_hint">This contact already has %1$d history records</string>
     <string name="contact_history_short">History (%1$d)</string>
     <string name="contact_history_action">History with contact</string>
-    <string name="contact_history_title">History with %1$s</string>
+    <string name="contact_history_title">History · %1$s</string>
     <string name="contact_history_active_summary">Active: %1$d · %2$s left</string>
     <string name="contact_history_closed_summary">Closed records: %1$d</string>
     <string name="contact_history_debts_section">All debts</string>

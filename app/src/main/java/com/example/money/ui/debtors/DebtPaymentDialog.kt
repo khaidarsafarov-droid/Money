@@ -102,7 +102,14 @@ fun DebtPaymentDialog(
                         amountError = null
                     },
                 ) {
-                    Text(stringResource(R.string.debt_payment_max))
+                    Text(
+                        stringResource(R.string.debt_payment_max) + " · " +
+                            Formatters.currencyFromCents(
+                                debtor.remainingAmountCents,
+                                debtor.currency,
+                                hide = hideAmounts,
+                            ),
+                    )
                 }
             }
         },
@@ -116,7 +123,7 @@ fun DebtPaymentDialog(
                         onOverpayment(amountCents)
                         return@TextButton
                     }
-                    onConfirm(amountCents, false)
+                    onConfirm(amountCents, debtor.debtType == DebtType.CREDITOR)
                 },
             ) {
                 Text(stringResource(paymentActionRes))

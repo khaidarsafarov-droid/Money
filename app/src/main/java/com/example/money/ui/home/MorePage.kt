@@ -228,20 +228,21 @@ internal fun MorePage(
                     },
                 )
             }
+            DrawerGroupLabel(stringResource(R.string.drawer_group_extra))
+            SettingsDrawerItem(
+                label = stringResource(R.string.income_ideas_title),
+                icon = Icons.Outlined.Lightbulb,
+                onClick = {
+                    onOpenIncomeIdeas()
+                    onAfterClick()
+                },
+            )
             DrawerGroupLabel(stringResource(R.string.drawer_group_tools))
             SettingsDrawerItem(
                 label = stringResource(R.string.advisor_open),
                 icon = Icons.Outlined.Psychology,
                 onClick = {
                     onOpenAdvisor()
-                    onAfterClick()
-                },
-            )
-            SettingsDrawerItem(
-                label = stringResource(R.string.income_ideas_title),
-                icon = Icons.Outlined.Lightbulb,
-                onClick = {
-                    onOpenIncomeIdeas()
                     onAfterClick()
                 },
             )
