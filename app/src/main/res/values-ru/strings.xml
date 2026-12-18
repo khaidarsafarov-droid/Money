@@ -196,6 +196,8 @@
     <string name="drawer_group_autopilot">Автопилот</string>
     <string name="drawer_group_settings">Настройки</string>
     <string name="drawer_group_tools">Инструменты</string>
+    <string name="drawer_group_extra">Дополнительно</string>
+    <string name="goal_remaining_hint">До цели осталось %1$s</string>
     <string name="goal_status_active">Активна</string>
     <string name="goal_status_completed">Выполнена</string>
     <string name="goal_deadline_passed_short">Просрочена</string>
@@ -607,7 +609,7 @@
     <string name="contact_existing_debts_hint">С этим контактом уже %1$d записей в истории</string>
     <string name="contact_history_short">История (%1$d)</string>
     <string name="contact_history_action">История с контактом</string>
-    <string name="contact_history_title">История с %1$s</string>
+    <string name="contact_history_title">История · %1$s</string>
     <string name="contact_history_active_summary">Активных: %1$d · осталось %2$s</string>
     <string name="contact_history_closed_summary">Закрытых записей: %1$d</string>
     <string name="contact_history_debts_section">Все долги</string>

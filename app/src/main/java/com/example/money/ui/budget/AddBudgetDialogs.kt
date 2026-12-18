@@ -96,6 +96,15 @@ fun AddTransferDialog(
                     selectedDateMillis = date,
                     onDateSelected = { date = it },
                 )
+                if (goalRemainingCents != null) {
+                    Text(
+                        stringResource(
+                            R.string.goal_remaining_hint,
+                            com.example.money.ui.util.Formatters.currencyFromCents(goalRemainingCents),
+                        ),
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         },
         confirmButton = {
@@ -121,6 +130,7 @@ fun AddTransferDialog(
 @Composable
 fun AddExpenseDialog(
     titleRes: Int = R.string.budget_new_expense_title,
+    recentCategories: List<String> = emptyList(),
     onDismiss: () -> Unit,
     onConfirm: (amountCents: Long, category: String, date: Long, note: String) -> Unit,
 ) {
@@ -152,6 +162,22 @@ fun AddExpenseDialog(
                     isError = amountError != null,
                     supportingText = amountError,
                 )
+                if (recentCategories.isNotEmpty()) {
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        recentCategories.distinct().take(6).forEach { chip ->
+                            androidx.compose.material3.FilterChip(
+                                selected = category == chip,
+                                onClick = {
+                                    category = chip
+                                    categoryError = null
+                                },
+                                label = { Text(chip) },
+                            )
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = category,
                     onValueChange = {

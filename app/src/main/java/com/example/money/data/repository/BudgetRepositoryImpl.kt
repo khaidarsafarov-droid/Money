@@ -110,8 +110,6 @@ class BudgetRepositoryImpl(
             }
         }
 
-    override suspend fun addTransfer(transfer: Transfer): Long = addDeposit(transfer)
-
     override suspend fun addExpense(expense: Expense): Long =
         SyncWriteGuard.withWriteLock {
             val goalSyncId = expense.goalId?.let { savingsGoalDao.getGoalById(it)?.syncId }

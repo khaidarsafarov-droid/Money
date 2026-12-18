@@ -33,6 +33,7 @@ fun DebtCheckInSheet(
     onDismiss: (() -> Unit)? = null,
 ) {
     val iOweActive = debtors.filter { it.debtType == DebtType.DEBTOR && !it.isPaid }
+    if (iOweActive.isEmpty()) return
     val iOwePaid = debtors.filter { it.debtType == DebtType.DEBTOR && it.isPaid }
     val totalRemaining = iOweActive.sumOf { it.remainingAmountCents }
 

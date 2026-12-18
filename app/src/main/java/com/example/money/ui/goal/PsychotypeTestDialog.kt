@@ -102,8 +102,14 @@ fun PsychotypeTestDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
+            if (step > 0) {
+                TextButton(onClick = { step -= 1 }) {
+                    Text(stringResource(R.string.action_back))
+                }
+            } else {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             }
         },
     )

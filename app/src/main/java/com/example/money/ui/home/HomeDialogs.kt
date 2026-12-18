@@ -10,6 +10,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.money.MoneyApplication
 import com.example.money.R
 import com.example.money.domain.model.DashboardGoalMetrics
@@ -324,6 +325,9 @@ internal fun HomeDialogs(
             onDismiss = { showIncomeIdeas = false },
         )
     }
+    val recentCategories = budgetViewModel.monthCategorySpend.collectAsStateWithLifecycle().value
+        .map { it.category }
+        .filter { it.isNotBlank() }
     if (showTransferDialog) {
         AddTransferDialog(
             onDismiss = { showTransferDialog = false },
@@ -336,6 +340,7 @@ internal fun HomeDialogs(
     }
     showGoalTransferDialog?.let { goal ->
         AddTransferDialog(
+            goalRemainingCents = goal.remainingAmountCents,
             onDismiss = { showGoalTransferDialog = null },
             onConfirm = { amount, date ->
                 budgetViewModel.addGoalTransfer(goal.id, amount, date) { result ->
@@ -358,6 +363,7 @@ internal fun HomeDialogs(
     val expenseGoal = goalExpenseTarget
     if (showExpenseDialog || expenseGoal != null) {
         AddExpenseDialog(
+            recentCategories = recentCategories,
             titleRes = if (expenseGoal != null) {
                 R.string.goal_expense_title
             } else {

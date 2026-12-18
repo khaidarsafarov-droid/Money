@@ -89,6 +89,9 @@ fun GoalDetailScreen(
         initialValue = PrivacySettings(),
     )
     val hideAmounts = privacySettings.hideAmounts
+    val recentCategories = budgetViewModel.monthCategorySpend.collectAsStateWithLifecycle().value
+        .map { it.category }
+        .filter { it.isNotBlank() }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val load by produceState(initialValue = GoalDetailLoad(), goalId) {
@@ -282,6 +285,7 @@ fun GoalDetailScreen(
     }
     if (showTransfer && goal != null) {
         AddTransferDialog(
+            goalRemainingCents = goal.remainingAmountCents,
             onDismiss = { showTransfer = false },
             onConfirm = { amount, date ->
                 budgetViewModel.addGoalTransfer(goal.id, amount, date) { result ->
@@ -299,6 +303,7 @@ fun GoalDetailScreen(
     }
     if (showExpense && goal != null) {
         AddExpenseDialog(
+            recentCategories = recentCategories,
             titleRes = R.string.goal_expense_title,
             onDismiss = { showExpense = false },
             onConfirm = { amount, category, date, note ->

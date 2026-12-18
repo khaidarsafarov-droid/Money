@@ -118,7 +118,12 @@ fun QuickPaymentSheet(
                             amountText = centsToInput(remainingCents)
                             errorText = null
                         },
-                        label = { Text(stringResource(R.string.quick_payment_remainder)) },
+                        label = {
+                            Text(
+                                stringResource(R.string.quick_payment_remainder) + " · " +
+                                    Formatters.currencyFromCents(remainingCents, currencyRegion),
+                            )
+                        },
                         modifier = Modifier.heightIn(min = 48.dp),
                     )
                 }

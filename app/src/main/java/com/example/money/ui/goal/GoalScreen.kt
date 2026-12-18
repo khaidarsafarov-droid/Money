@@ -88,7 +88,6 @@ fun GoalScreen(
     )
 
     val profile by viewModel.profile.collectAsStateWithLifecycle()
-    val psychotypeTestPrompt by viewModel.psychotypeTestPrompt.collectAsStateWithLifecycle()
     val userProfile by app.preferencesStore.userProfile.collectAsStateWithLifecycle(
         initialValue = com.example.money.settings.UserProfile(),
     )
@@ -105,11 +104,6 @@ fun GoalScreen(
     val goalText = userProfile.resolvedGoalText(stringResource(R.string.onboarding_default_goal))
 
     var showPsychotypeTest by remember { mutableStateOf(false) }
-    LaunchedEffect(psychotypeTestPrompt) {
-        if (psychotypeTestPrompt == true) {
-            showPsychotypeTest = true
-        }
-    }
     var showLuckForm by remember { mutableStateOf(false) }
     var editingLuck by remember { mutableStateOf<LuckDiaryEntry?>(null) }
     var showFears by remember { mutableStateOf(false) }

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -98,11 +99,21 @@ fun NoteFormDialog(
                     selected = kind == NoteKind.TEXT,
                     onClick = { kind = NoteKind.TEXT },
                     label = { Text(stringResource(R.string.note_kind_text)) },
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = kind == NoteKind.TEXT,
+                        borderColor = MaterialTheme.colorScheme.outline,
+                    ),
                 )
                 FilterChip(
                     selected = kind == NoteKind.FINANCIAL,
                     onClick = { kind = NoteKind.FINANCIAL },
                     label = { Text(stringResource(R.string.note_kind_financial)) },
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = kind == NoteKind.FINANCIAL,
+                        borderColor = MaterialTheme.colorScheme.outline,
+                    ),
                 )
             }
         }

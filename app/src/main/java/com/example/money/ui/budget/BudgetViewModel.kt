@@ -92,10 +92,6 @@ class BudgetViewModel(
         }
     }
 
-    fun addTransfer(amountCents: Long, date: Long) {
-        addDeposit(amountCents, date)
-    }
-
     fun addExpense(
         amountCents: Long,
         category: String,
