@@ -160,7 +160,6 @@ fun DebtorFormDialog(
 
     var nameError by remember { mutableStateOf<String?>(null) }
     var amountError by remember { mutableStateOf<String?>(null) }
-    val amountPositiveError = stringResource(R.string.error_amount_positive)
     val amountBelowPaidError = stringResource(R.string.error_amount_below_paid)
     var dateError by remember { mutableStateOf<String?>(null) }
 
@@ -448,12 +447,6 @@ fun DebtorFormDialog(
                 onClick = {
                     nameError = InputValidators.validateName(name)?.let(context::getString)
                     amountError = InputValidators.validateAmount(amountText)?.let(context::getString)
-                    if (amountError == null) {
-                        val parsedAmount = InputValidators.parseAmount(amountText)
-                        if (parsedAmount != null && parsedAmount <= 0L) {
-                            amountError = amountPositiveError
-                        }
-                    }
                     dateError = InputValidators.validateDueDate(dateGiven, dateDue)?.let(context::getString)
                     if (isEdit && amountError == null) {
                         val amount = InputValidators.parseAmount(amountText)

@@ -26,7 +26,14 @@ interface DebtorRepository {
     suspend fun addDebtor(debtor: Debtor): Long
 
     /** Gives more money to an existing debt. Increases that debt instead of creating another one. */
-    suspend fun addDebtAdvance(debtId: Long, amountCents: Long, givenAt: Long, note: String): Boolean
+    suspend fun addDebtAdvance(
+        debtId: Long,
+        amountCents: Long,
+        givenAt: Long,
+        note: String,
+        dateDue: Long? = null,
+        phone: String? = null,
+    ): Boolean
 
     suspend fun updateDebtor(debtor: Debtor, previousAffectsBalance: Boolean)
 

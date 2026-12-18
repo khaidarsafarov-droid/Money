@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material3.BottomSheetDefaults
@@ -36,6 +37,7 @@ import com.example.money.R
 import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.bringIntoViewOnFocus
 import com.example.money.ui.components.scrollAboveIme
+import com.example.money.ui.util.Formatters
 import com.example.money.domain.model.Debtor
 import com.example.money.domain.util.LocalFinancialAdvisor
 import com.example.money.settings.AutopilotStrategy
@@ -52,7 +54,12 @@ fun DebtAdvisorBottomSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scrollState = rememberScrollState()
     var draft by remember { mutableStateOf("") }
+    val extraExample = Formatters.currencyFromCents(5_000L)
+    LaunchedEffect(messages.size) {
+        scrollState.animateScrollTo(scrollState.maxValue)
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -63,7 +70,7 @@ fun DebtAdvisorBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .scrollAboveIme(rememberScrollState())
+                .scrollAboveIme(scrollState)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -77,7 +84,15 @@ fun DebtAdvisorBottomSheet(
                     FilterChip(
                         selected = false,
                         onClick = { onPromptSelected(prompt.id) },
-                        label = { Text(stringResource(prompt.labelRes)) },
+                        label = {
+                            Text(
+                                if (prompt == AdvisorPrompt.WHAT_IF) {
+                                    stringResource(prompt.labelRes, extraExample)
+                                } else {
+                                    stringResource(prompt.labelRes)
+                                },
+                            )
+                        },
                     )
                 }
             }
@@ -174,16 +189,22 @@ fun buildAdvisorMessages(
     locale: Locale = Locale.getDefault(),
 ): List<AdvisorChatMessage> {
     val en = locale.language.startsWith("en", ignoreCase = true)
+    val request = LocalFinancialAdvisor.AdviceRequest(rawText = rawText, promptId = promptId)
+    val resolvedId = LocalFinancialAdvisor.resolvePromptId(request)
+    val extraLabel = Formatters.currencyFromCents(
+        5_000L,
+        debts.map { it.currency }.filter { it.isNotBlank() }.distinct().singleOrNull()
+            ?: Formatters.activeRegion.currencyCode,
+    )
+    val promptLabel = LocalFinancialAdvisor.userFacingPromptLabel(resolvedId, rawText, en, extraLabel)
     val context = LocalFinancialAdvisor.AdviceContext(
         debts = debts,
         totalAccumulatedCents = totalAccumulatedCents,
         remainingToGoalCents = remainingToGoalCents,
         payoffStrategy = payoffStrategy,
         locale = locale,
+        extraLabel = extraLabel,
     )
-    val request = LocalFinancialAdvisor.AdviceRequest(rawText = rawText, promptId = promptId)
-    val resolvedId = LocalFinancialAdvisor.resolvePromptId(request)
-    val promptLabel = LocalFinancialAdvisor.userFacingPromptLabel(resolvedId, rawText, en)
     val reply = LocalFinancialAdvisor.buildReply(request.copy(promptId = resolvedId), context)
     return previous + AdvisorChatMessage(AdvisorRole.USER, promptLabel) +
         AdvisorChatMessage(AdvisorRole.ADVISOR, reply)

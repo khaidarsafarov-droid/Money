@@ -22,6 +22,7 @@ object LocalFinancialAdvisor {
         val totalAccumulatedCents: Long = 0L,
         val remainingToGoalCents: Long = 0L,
         val extraMonthlyCents: Long = 5_000L,
+        val extraLabel: String = "",
         val payoffStrategy: AutopilotStrategy = AutopilotStrategy.AVALANCHE,
         val now: Long = System.currentTimeMillis(),
         val locale: Locale = Locale.getDefault(),
@@ -95,7 +96,7 @@ object LocalFinancialAdvisor {
             "autopilot" -> autopilotAdvice(active, context.payoffStrategy, en)
             "owes_me" -> owesMeAdvice(context.debts, en)
             "i_owe" -> iOweAdvice(context.debts, en)
-            "freedom" -> freedomAdvice(active, context, en)
+            "freedom" -> freedomAdvice(active, context, en, context.extraLabel)
             else -> overviewAdvice(active, context, en)
         }
     }
@@ -209,20 +210,26 @@ object LocalFinancialAdvisor {
         }
     }
 
-    private fun freedomAdvice(active: List<Debtor>, context: AdviceContext, en: Boolean): String {
+    private fun freedomAdvice(
+        active: List<Debtor>,
+        context: AdviceContext,
+        en: Boolean,
+        extraLabel: String,
+    ): String {
         val projection = DebtFreedomEngine.calculateFreedomProjection(
             debts = active,
             extraMonthlyCents = 0L,
             now = context.now,
         )
         val date = projection.freedomDateMillis?.let { DebtFreedomEngine.isoDateLabel(it) }
+        val shownExtra = extraLabel.ifBlank { if (en) "an extra payment" else "доплату" }
         return if (date == null) {
             if (en) "Not enough payment history yet for a payoff date. Log a few payments first."
             else "Пока мало данных для даты погашения. Внесите несколько платежей."
         } else if (en) {
-            "At your current pace, the debts close around $date. Ask «what if +$50» to see acceleration."
+            "At your current pace, the debts close around $date. Ask «what if +$shownExtra» to see acceleration."
         } else {
-            "При текущем темпе долги закроются около $date. Спросите «что если +$50», чтобы увидеть ускорение."
+            "При текущем темпе долги закроются около $date. Спросите «что если +$shownExtra», чтобы увидеть ускорение."
         }
     }
 
@@ -239,11 +246,16 @@ object LocalFinancialAdvisor {
         }
     }
 
-    fun userFacingPromptLabel(promptId: String, rawText: String, en: Boolean): String {
+    fun userFacingPromptLabel(
+        promptId: String,
+        rawText: String,
+        en: Boolean,
+        extraLabel: String = "",
+    ): String {
         if (rawText.isNotBlank()) return rawText.trim()
         return when (promptId) {
             "which_debt_first" -> if (en) "Where should I start?" else "С чего начать?"
-            "what_if_extra" -> if (en) "What if I pay +$50?" else "Что если +$50?"
+            "what_if_extra" -> if (en) "What if I pay +$extraLabel?" else "Что если +$extraLabel?"
             "motivation" -> if (en) "Motivate me" else "Дай мотивацию"
             "overdue" -> if (en) "Any overdue debts?" else "Есть просрочки?"
             "goals" -> if (en) "How are my goals?" else "Как мои цели?"

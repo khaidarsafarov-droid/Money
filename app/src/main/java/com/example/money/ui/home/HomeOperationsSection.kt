@@ -151,7 +151,8 @@ internal fun historyEventTitle(event: AppHistoryEvent): String = when (event) {
     is AppHistoryEvent.TransferEvent -> "+${Formatters.currencyFromCents(event.transfer.amountCents)}"
     is AppHistoryEvent.ExpenseEvent -> "−${Formatters.currencyFromCents(event.expense.amountCents)}"
     is AppHistoryEvent.DebtPaymentEvent -> {
-        val amount = Formatters.currencyFromCents(event.payment.amountCents)
+        val code = event.payment.currency.ifBlank { event.debtor.currency }
+        val amount = Formatters.currencyFromCents(event.payment.amountCents, code)
         if (event.debtor.debtType == DebtType.CREDITOR) "+$amount" else "−$amount"
     }
     is AppHistoryEvent.GoalNoteEvent -> event.action.title

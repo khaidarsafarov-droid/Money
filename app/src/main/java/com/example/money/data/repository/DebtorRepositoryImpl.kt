@@ -206,6 +206,8 @@ class DebtorRepositoryImpl(
         amountCents: Long,
         givenAt: Long,
         note: String,
+        dateDue: Long?,
+        phone: String?,
     ): Boolean = SyncWriteGuard.withWriteLock {
         if (amountCents <= 0L) return@withWriteLock false
         var applied = false
@@ -224,8 +226,16 @@ class DebtorRepositoryImpl(
                 ),
             )
             val newTarget = debtor.targetAmountCents + amountCents
+            val nextDue = if (dateDue != null && dateDue > 0L && (debtor.dateDue <= 0L || dateDue < debtor.dateDue)) {
+                dateDue
+            } else {
+                debtor.dateDue
+            }
+            val nextPhone = if (debtor.phone.isBlank() && !phone.isNullOrBlank()) phone.trim() else debtor.phone
             val updated = debtor.copy(
                 targetAmountCents = newTarget,
+                dateDue = nextDue,
+                phone = nextPhone,
                 status = MoneyMath.resolveDebtStatus(newTarget, debtor.currentAmountCents).name,
                 logicalClock = debtor.logicalClock + 1,
                 updatedAtUtc = recordedAt,

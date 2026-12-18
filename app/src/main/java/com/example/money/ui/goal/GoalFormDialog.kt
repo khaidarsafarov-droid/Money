@@ -101,20 +101,19 @@ fun GoalFormDialog(
             stringResource(R.string.goal_add_confirm)
         },
         onConfirm = {
-            nameError = InputValidators.validateGoalPurpose(name)?.let(context::getString)
             val isMoney = kind == GoalKind.MONEY
+            nameError = InputValidators.validateGoalPurpose(name)?.let(context::getString)
             targetError = if (isMoney) {
                 InputValidators.validateTargetAmount(targetText)?.let(context::getString)
             } else {
                 null
             }
+            if (nameError != null || targetError != null) return@MoneyDialog
             val target = if (isMoney) {
                 InputValidators.parseAmount(targetText) ?: return@MoneyDialog
             } else {
                 goal?.targetAmountCents ?: 0L
             }
-
-            if (nameError != null || targetError != null) return@MoneyDialog
 
             onConfirm(
                 name.trim(),

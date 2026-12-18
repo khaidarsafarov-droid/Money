@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -92,6 +94,12 @@ fun DebtPhotoReviewSheet(
         }
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val listState = rememberLazyListState()
+    var editingId by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(editingId) {
+        val index = rows.indexOfFirst { it.id == editingId }
+        if (index >= 0) listState.animateScrollToItem(index)
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -143,12 +151,14 @@ fun DebtPhotoReviewSheet(
                 )
             }
             LazyColumn(
+                state = listState,
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(MoneySpacing.md),
             ) {
                 items(rows, key = { it.id }, contentType = { "photo-row" }) { row ->
                     DraftEditor(
                         row = row,
+                        onEditing = { editing -> editingId = if (editing) row.id else null },
                         onChange = { updated ->
                             val index = rows.indexOfFirst { it.id == row.id }
                             if (index >= 0) rows[index] = updated
@@ -209,9 +219,11 @@ fun DebtPhotoReviewSheet(
 @Composable
 private fun DraftEditor(
     row: DraftRow,
+    onEditing: (Boolean) -> Unit,
     onChange: (DraftRow) -> Unit,
 ) {
     var editing by remember(row.id) { mutableStateOf(row.nameUnsure || row.amountUnsure) }
+    LaunchedEffect(editing) { onEditing(editing) }
     Column {
         Row(
             modifier = Modifier
@@ -237,7 +249,9 @@ private fun DraftEditor(
                 }
             }
             Text(
-                text = row.amountText.ifBlank { stringResource(R.string.debt_import_amount) },
+                text = DebtPhotoParser.parseAmount(row.amountText)?.let {
+                    Formatters.currencyFromCents(it)
+                } ?: row.amountText.ifBlank { stringResource(R.string.debt_import_amount) },
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
                 color = if (row.amountUnsure || !row.selected) {

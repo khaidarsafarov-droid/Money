@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,20 +56,10 @@ fun QuickPaymentSheet(
     val context = LocalContext.current
 
     fun submit() {
-        when (val validation = InputValidators.validateAmount(amountText)) {
-            null -> Unit
-            R.string.error_amount_required -> {
-                errorText = amountRequired
-                return
-            }
-            R.string.error_amount_positive -> {
-                errorText = amountPositive
-                return
-            }
-            else -> {
-                errorText = amountPositive
-                return
-            }
+        val validation = InputValidators.validateAmount(amountText)
+        if (validation != null) {
+            errorText = if (validation == R.string.error_amount_required) amountRequired else amountPositive
+            return
         }
         val cents = InputValidators.parseAmount(amountText) ?: return
         if (cents > remainingCents) {
@@ -78,10 +67,6 @@ fun QuickPaymentSheet(
             return
         }
         onSave(cents)
-    }
-
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
     }
 
     ModalBottomSheet(
