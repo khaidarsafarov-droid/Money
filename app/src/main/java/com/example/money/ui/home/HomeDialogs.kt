@@ -17,6 +17,8 @@ import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
 import com.example.money.domain.model.GoalAction
 import com.example.money.domain.model.GoalKind
+import com.example.money.domain.model.GoalProgressResult
+import com.example.money.domain.model.OverpaymentResult
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.settings.CurrencyRegion
 import com.example.money.settings.PersonalBranchSettings
@@ -99,7 +101,7 @@ internal fun HomeDialogs(
     var showDebtPaymentDialog by showDebtPaymentDialogState
     var debtPaymentPrefillCents by debtPaymentPrefillCentsState
     var overpayment by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf<Pair<Debtor, Long>?>(null)
+        androidx.compose.runtime.mutableStateOf<OverpaymentPrompt?>(null)
     }
     var showIncomeIdeas by showIncomeIdeasState
     var showTransferDialog by showTransferDialogState
@@ -222,25 +224,53 @@ internal fun HomeDialogs(
             onDismiss = { remindDebtor = null },
         )
     }
-    overpayment?.let { (debtor, extra) ->
-        val extraLabel = com.example.money.ui.util.Formatters.currencyFromCents(extra, debtor.currency)
+    overpayment?.let { prompt ->
+        val extraLabel = com.example.money.ui.util.Formatters.currencyFromCents(prompt.extraCents, prompt.currency)
         val remainingLabel = com.example.money.ui.util.Formatters.currencyFromCents(
-            debtor.remainingAmountCents,
-            debtor.currency,
+            prompt.remainingCents,
+            prompt.currency,
         )
         com.example.money.ui.debtors.OverpaymentSheet(
             extraLabel = extraLabel,
             remainingLabel = remainingLabel,
             onSettle = {
+                val request = prompt
+                overpayment = null
                 scope.launch {
-                    debtorsViewModel.settleExactSync(debtor.id)
-                    overpayment = null
+                    val result = debtorsViewModel.resolveOverpaymentSync(
+                        debtorId = request.debtorId,
+                        enteredCents = request.enteredCents,
+                        openCounter = false,
+                    )
+                    showMessage(
+                        context.getString(
+                            if (result is OverpaymentResult.Rejected) {
+                                R.string.error_payment_failed
+                            } else {
+                                R.string.msg_payment_neutral
+                            },
+                        ),
+                    )
                 }
             },
             onCounterDebt = {
+                val request = prompt
+                overpayment = null
                 scope.launch {
-                    debtorsViewModel.openCounterDebtSync(debtor.id, extra)
-                    overpayment = null
+                    val result = debtorsViewModel.resolveOverpaymentSync(
+                        debtorId = request.debtorId,
+                        enteredCents = request.enteredCents,
+                        openCounter = true,
+                    )
+                    showMessage(
+                        context.getString(
+                            if (result is OverpaymentResult.Rejected) {
+                                R.string.error_payment_failed
+                            } else {
+                                R.string.msg_payment_neutral
+                            },
+                        ),
+                    )
                 }
             },
             onDismiss = { overpayment = null },
@@ -257,7 +287,13 @@ internal fun HomeDialogs(
                 debtPaymentPrefillCents = 0L
             },
             onOverpayment = { entered ->
-                overpayment = debtor to (entered - debtor.remainingAmountCents)
+                overpayment = OverpaymentPrompt(
+                    debtorId = debtor.id,
+                    enteredCents = entered,
+                    extraCents = entered - debtor.remainingAmountCents,
+                    currency = debtor.currency,
+                    remainingCents = debtor.remainingAmountCents,
+                )
                 showDebtPaymentDialog = null
                 debtPaymentPrefillCents = 0L
             },
@@ -327,7 +363,6 @@ internal fun HomeDialogs(
             } else {
                 R.string.budget_new_expense_title
             },
-            spendLimitCents = expenseGoal?.currentAmountCents,
             onDismiss = {
                 showExpenseDialog = false
                 goalExpenseTarget = null
@@ -378,35 +413,18 @@ internal fun HomeDialogs(
             hideAmounts = privacySettings.hideAmounts,
             onDismiss = { progressLogGoal = null },
             onSave = { amount, note, date ->
-                fun saveNote() {
-                    if (note.isNotBlank()) {
-                        goalViewModel.addAction(goal.id, note, completed = true, occurredAt = date)
-                    }
-                    progressLogGoal = null
+                progressLogGoal = null
+                goalViewModel.logProgress(goal.id, amount, note, date) { result ->
                     scope.launch {
-                        showMessage(context.getString(R.string.goal_log_saved))
+                        showMessage(
+                            context.getString(
+                                when (result) {
+                                    GoalProgressResult.Saved -> R.string.goal_log_saved
+                                    GoalProgressResult.Missing -> R.string.msg_save_failed
+                                },
+                            ),
+                        )
                     }
-                }
-                if (amount != null && goal.kind == GoalKind.MONEY) {
-                    budgetViewModel.addGoalTransfer(goal.id, amount, date) { result ->
-                        when (result) {
-                            BudgetActionResult.Success -> saveNote()
-                            BudgetActionResult.InsufficientFunds -> {
-                                progressLogGoal = null
-                                scope.launch {
-                                    showMessage(context.getString(R.string.msg_insufficient_funds))
-                                }
-                            }
-                            BudgetActionResult.Error -> {
-                                progressLogGoal = null
-                                scope.launch {
-                                    showMessage(context.getString(R.string.msg_save_failed))
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    saveNote()
                 }
             },
         )
@@ -486,3 +504,11 @@ internal fun HomeDialogs(
         )
     }
 }
+
+private data class OverpaymentPrompt(
+    val debtorId: Long,
+    val enteredCents: Long,
+    val extraCents: Long,
+    val currency: String,
+    val remainingCents: Long,
+)

@@ -5,8 +5,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.money.domain.model.GoalAction
 import com.example.money.domain.model.GoalKind
+import com.example.money.domain.model.GoalProgressResult
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.domain.repository.GoalRepository
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -74,6 +76,25 @@ class GoalViewModel(
                     kind = kind,
                 ),
             )
+        }
+    }
+
+    fun logProgress(
+        goalId: Long,
+        amountCents: Long?,
+        note: String,
+        occurredAt: Long,
+        onResult: (GoalProgressResult) -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            val result = try {
+                goalRepository.recordProgress(goalId, amountCents, note, occurredAt)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                GoalProgressResult.Missing
+            }
+            onResult(result)
         }
     }
 

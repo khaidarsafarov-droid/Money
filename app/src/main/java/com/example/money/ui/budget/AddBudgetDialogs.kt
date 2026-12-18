@@ -121,7 +121,6 @@ fun AddTransferDialog(
 @Composable
 fun AddExpenseDialog(
     titleRes: Int = R.string.budget_new_expense_title,
-    spendLimitCents: Long? = null,
     onDismiss: () -> Unit,
     onConfirm: (amountCents: Long, category: String, date: Long, note: String) -> Unit,
 ) {
@@ -133,7 +132,6 @@ fun AddExpenseDialog(
     var amountError by remember { mutableStateOf<String?>(null) }
     var categoryError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
-    val overLimit = stringResource(R.string.msg_goal_insufficient)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -191,10 +189,6 @@ fun AddExpenseDialog(
                     categoryError = InputValidators.validateCategory(category)?.let(context::getString)
                     if (amountError != null || categoryError != null) return@TextButton
                     val amount = InputValidators.parseAmount(amountText) ?: return@TextButton
-                    if (spendLimitCents != null && amount > spendLimitCents) {
-                        amountError = overLimit
-                        return@TextButton
-                    }
                     onConfirm(amount, category.trim(), date, note.trim())
                 },
             ) {

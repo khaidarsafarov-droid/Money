@@ -8,6 +8,7 @@ import com.example.money.data.datastore.MoneyPreferencesStore
 import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.LoanCategory
 import com.example.money.domain.model.Debtor
+import com.example.money.domain.model.OverpaymentResult
 import com.example.money.domain.util.ClientIdentity
 import com.example.money.domain.util.ImportedDebt
 import com.example.money.settings.AppMode
@@ -475,6 +476,32 @@ class DebtorsViewModel(
             syncDebtToCalendar(debtor, force = true)
         }
         return saved
+    }
+
+    suspend fun resolveOverpaymentSync(
+        debtorId: Long,
+        enteredCents: Long,
+        openCounter: Boolean,
+    ): OverpaymentResult {
+        val result = debtorRepository.resolveOverpayment(debtorId, enteredCents, openCounter)
+        if (result is OverpaymentResult.Rejected) return result
+        debtReminderScheduler.cancel(debtorId)
+        debtorRepository.getDebtorById(debtorId)?.let { settled ->
+            if (settled.isPaid) {
+                syncDebtToCalendar(settled, markClosed = true, force = true)
+                _celebrationDebtor.value = settled
+                if (!settled.calendarEventId.isNullOrBlank()) {
+                    _pendingCalendarClose.value = settled
+                }
+            }
+        }
+        if (result is OverpaymentResult.CounterOpened) {
+            debtorRepository.getDebtorById(result.debtId)?.let { created ->
+                scheduleDebtReminders(created)
+                syncDebtToCalendar(created, force = true)
+            }
+        }
+        return result
     }
 
     suspend fun settleExactSync(debtorId: Long): Boolean {

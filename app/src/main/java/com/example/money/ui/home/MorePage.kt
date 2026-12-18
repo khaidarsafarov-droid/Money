@@ -1,5 +1,6 @@
 package com.example.money.ui.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -69,6 +70,7 @@ internal fun MorePage(
     modifier: Modifier = Modifier,
 ) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = showSettings) { showSettings = false }
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -180,17 +182,6 @@ internal fun MorePage(
                         text = stringResource(R.string.home_brand),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = stringResource(
-                            if (appMode == AppMode.PROFESSIONAL) {
-                                R.string.mode_professional_short
-                            } else {
-                                R.string.mode_personal_short
-                            },
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

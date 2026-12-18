@@ -502,7 +502,7 @@ fun DebtorFormDialog(
     }
 }
 
-private fun defaultDueDateMillis(): Long {
+internal fun defaultDueDateMillis(): Long {
     val calendar = java.util.Calendar.getInstance().apply {
         add(java.util.Calendar.DAY_OF_YEAR, 30)
         set(java.util.Calendar.HOUR_OF_DAY, 12)

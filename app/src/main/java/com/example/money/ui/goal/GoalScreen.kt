@@ -70,8 +70,6 @@ import com.example.money.settings.FinancialPsychotype
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.InputValidators
 import com.example.money.ui.util.withLightHaptic
-import java.io.File
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GoalScreen(
@@ -123,13 +121,11 @@ fun GoalScreen(
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
     ) { uri: Uri? ->
-        uri?.let { picked ->
-            persistVisionImage(context, picked)?.let(viewModel::updateVisionPhotoPath)
-        }
+        uri?.let { picked -> viewModel.importVisionPhoto(context, picked) }
     }
 
     val psychotype = profile.psychotype ?: FinancialPsychotype.BALANCED
-    val monthlyLuck = viewModel.monthlyLuckSumCents()
+    val monthlyLuck by viewModel.monthlyLuckSumCents.collectAsStateWithLifecycle()
 
     if (showPsychotypeTest) {
         PsychotypeTestDialog(
@@ -778,23 +774,6 @@ private fun LuckEntryRow(
                 Text(stringResource(R.string.action_delete))
             }
         }
-    }
-}
-
-private fun persistVisionImage(context: android.content.Context, uri: Uri): String? {
-    return try {
-        val input = context.contentResolver.openInputStream(uri) ?: return null
-        val file = File(context.filesDir, "goal_vision_${System.currentTimeMillis()}.jpg")
-        input.use { stream ->
-            file.outputStream().use { output -> stream.copyTo(output) }
-        }
-        if (!file.exists() || file.length() == 0L) {
-            file.delete()
-            return null
-        }
-        file.absolutePath
-    } catch (_: Exception) {
-        null
     }
 }
 

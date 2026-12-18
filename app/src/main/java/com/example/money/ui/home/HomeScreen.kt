@@ -132,7 +132,6 @@ import com.example.money.ui.util.vibrate
 import com.example.money.ui.util.vibrateShort
 import com.example.money.ui.navigation.NotificationPermissionReason
 import com.example.money.ui.theme.moneySubheadingStyle
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -369,7 +368,7 @@ fun HomeScreen(
     val goalDeletedMessage = stringResource(R.string.msg_goal_deleted)
     val debtorPaidMessage = stringResource(R.string.msg_debtor_paid)
     val undoDeleteLabel = stringResource(R.string.action_undo)
-    val undoJob = remember { mutableStateOf<Job?>(null) }
+    val snackbarGate = remember { HomeSnackbarGate() }
     fun offerUndo(
         message: String = noteDeletedMessage,
         start: () -> Unit = {},
@@ -377,28 +376,28 @@ fun HomeScreen(
         undo: () -> Unit,
     ) {
         start()
-        val previous = undoJob.value
         val session = UndoSession(commit = commit, undo = undo)
-        val job = scope.launch {
-            previous?.join()
+        scope.launch {
             var undone = false
             try {
-                val result = withTimeoutOrNull(5_000) {
-                    snackbarHostState.showSnackbar(
-                        message = message,
-                        actionLabel = undoDeleteLabel,
-                        duration = SnackbarDuration.Indefinite,
-                    )
+                snackbarGate.turn { token ->
+                    val result = withTimeoutOrNull(5_000) {
+                        snackbarHostState.showSnackbar(
+                            message = message,
+                            actionLabel = undoDeleteLabel,
+                            duration = SnackbarDuration.Indefinite,
+                        )
+                    }
+                    undone = result == SnackbarResult.ActionPerformed
+                    if (undone) vibrate(context, HapticStrength.MEDIUM)
+                    snackbarGate.dismissOwned(token) {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                    }
                 }
-                undone = result == SnackbarResult.ActionPerformed
-                if (undone) vibrate(context, HapticStrength.MEDIUM)
             } finally {
-                snackbarHostState.currentSnackbarData?.dismiss()
                 session.finish(undone && isActive)
             }
         }
-        previous?.cancel()
-        undoJob.value = job
     }
     fun deleteDebtorWithUndo(debtor: Debtor) {
         debtorsViewModel.stageDelete(debtor)
@@ -408,32 +407,42 @@ fun HomeScreen(
         goalViewModel.stageDelete(goal)
         app.stagedDeleteCoordinator.stage(StagedDeleteKind.GOAL, goal.id)
     }
-    val pendingDeletes by app.stagedDeleteCoordinator.records.collectAsStateWithLifecycle()
-    LaunchedEffect(pendingDeletes) {
-        val record = pendingDeletes.maxByOrNull { it.stagedUntilUtc } ?: return@LaunchedEffect
-        val message = when (record.kind) {
-            StagedDeleteKind.DEBT -> debtorDeletedMessage
-            StagedDeleteKind.GOAL -> goalDeletedMessage
-        }
-        val remaining = (record.stagedUntilUtc - System.currentTimeMillis()).coerceAtLeast(1L)
-        val result = withTimeoutOrNull(remaining) {
-            snackbarHostState.showSnackbar(
-                message = message,
-                actionLabel = undoDeleteLabel,
-                duration = SnackbarDuration.Indefinite,
-            )
-        }
-        when (result) {
-            SnackbarResult.ActionPerformed -> {
-                vibrate(context, HapticStrength.MEDIUM)
-                app.stagedDeleteCoordinator.undoNow(record.kind, record.id)
-                when (record.kind) {
-                    StagedDeleteKind.DEBT -> debtorsViewModel.unstageDelete(record.id)
-                    StagedDeleteKind.GOAL -> goalViewModel.unstageDelete(record.id)
+    val seenDeleteKeys = remember { mutableSetOf<String>() }
+    LaunchedEffect(Unit) {
+        app.stagedDeleteCoordinator.records.collect { records ->
+            records.sortedBy { it.stagedUntilUtc }.forEach { record ->
+                val key = "${record.kind.name}:${record.id}:${record.stagedUntilUtc}"
+                if (!seenDeleteKeys.add(key)) return@forEach
+                launch {
+                    snackbarGate.turn {
+                        val message = when (record.kind) {
+                            StagedDeleteKind.DEBT -> debtorDeletedMessage
+                            StagedDeleteKind.GOAL -> goalDeletedMessage
+                        }
+                        val remaining = (record.stagedUntilUtc - System.currentTimeMillis()).coerceAtLeast(1L)
+                        val result = withTimeoutOrNull(remaining) {
+                            snackbarHostState.showSnackbar(
+                                message = message,
+                                actionLabel = undoDeleteLabel,
+                                duration = SnackbarDuration.Indefinite,
+                            )
+                        }
+                        when (result) {
+                            SnackbarResult.ActionPerformed -> {
+                                vibrate(context, HapticStrength.MEDIUM)
+                                app.stagedDeleteCoordinator.undoNow(record.kind, record.id)
+                                when (record.kind) {
+                                    StagedDeleteKind.DEBT -> debtorsViewModel.unstageDelete(record.id)
+                                    StagedDeleteKind.GOAL -> goalViewModel.unstageDelete(record.id)
+                                }
+                            }
+                            SnackbarResult.Dismissed ->
+                                app.stagedDeleteCoordinator.commitNow(record.kind, record.id)
+                            null -> Unit
+                        }
+                    }
                 }
             }
-            SnackbarResult.Dismissed -> app.stagedDeleteCoordinator.commitNow(record.kind, record.id)
-            null -> Unit
         }
     }
     fun markDebtPaidWithUndo(debtor: Debtor) {

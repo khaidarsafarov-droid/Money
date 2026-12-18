@@ -7,6 +7,7 @@ import com.example.money.data.local.entity.SyncQueueEntity
 import com.example.money.data.mapper.toDomain
 import com.example.money.data.sync.SyncQueueRecorder
 import com.example.money.domain.model.Debtor
+import com.example.money.domain.model.OverpaymentResult
 import com.example.money.settings.AppMode
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -82,6 +83,20 @@ class DataIntegrityTest {
         val restored = database.debtorDao().getDebtorById(id)!!
         assertEquals(0L, restored.currentAmountCents)
         assertTrue(restored.logicalClock > 1L)
+    }
+
+    @Test
+    fun resolveOverpayment_recomputesTheExtraFromTheCurrentRemainder() = runBlocking {
+        val id = debts.addDebtor(
+            Debtor(name = "Аня", targetAmountCents = 10_000, currency = "USD", dateGiven = 1, dateDue = 2),
+        )
+        debts.recordDebtPayment(id, 4_000, false, 10)
+        val result = debts.resolveOverpayment(id, enteredCents = 9_000, openCounter = true)
+
+        val opened = result as OverpaymentResult.CounterOpened
+        assertEquals(3_000L, debts.getDebtorById(opened.debtId)!!.targetAmountCents)
+        assertEquals(10_000L, debts.getDebtorById(id)!!.currentAmountCents)
+        assertTrue(debts.resolveOverpayment(id, 9_000, false) is OverpaymentResult.Rejected)
     }
 
     @Test

@@ -2,12 +2,15 @@ package com.example.money.domain.repository
 
 import com.example.money.domain.model.GoalAction
 import com.example.money.domain.model.GoalKind
+import com.example.money.domain.model.GoalProgressResult
 import com.example.money.domain.model.SavingsGoal
 import kotlinx.coroutines.flow.Flow
 
 interface GoalRepository {
 
     fun observeAllGoals(): Flow<List<SavingsGoal>>
+
+    fun observeGoal(id: Long): Flow<SavingsGoal?>
 
     fun observeActions(): Flow<List<GoalAction>>
 
@@ -35,6 +38,17 @@ interface GoalRepository {
     fun stagedGoals(): List<SavingsGoal>
 
     suspend fun commitStagedDeletes()
+
+    /**
+     * Writes a journal line and, for a money goal, the matching transfer.
+     * The balance check and both rows share one transaction.
+     */
+    suspend fun recordProgress(
+        goalId: Long,
+        amountCents: Long?,
+        note: String,
+        occurredAt: Long,
+    ): GoalProgressResult
 
     suspend fun addAction(
         goalId: Long,

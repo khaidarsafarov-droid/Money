@@ -79,7 +79,7 @@ class NoteViewModel(
     fun flushDraft(note: FinanceNote, title: String, body: String) {
         stageDraft(note, title, body)
         val draft = textDrafts.value[note.id] ?: return
-        viewModelScope.launch { flushDrafts(mapOf(note.id to draft)) }
+        saveScope.launch { flushDrafts(mapOf(note.id to draft)) }
     }
 
     override fun onCleared() {

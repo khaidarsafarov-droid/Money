@@ -17,6 +17,11 @@ class OverpaymentAndTrashTest {
     }
 
     @Test
+    fun settledDebt_isNotAnOverpayment() {
+        assertNull(OverpaymentPlanner.plan(remainingMinor = 0L, enteredMinor = 5_000L))
+    }
+
+    @Test
     fun exactPayment_isNotAnOverpayment() {
         assertNull(OverpaymentPlanner.plan(remainingMinor = 10_000L, enteredMinor = 10_000L))
         assertNull(OverpaymentPlanner.plan(remainingMinor = 10_000L, enteredMinor = 0L))

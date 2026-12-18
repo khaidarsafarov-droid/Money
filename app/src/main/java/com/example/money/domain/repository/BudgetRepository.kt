@@ -26,6 +26,7 @@ interface BudgetRepository {
 
     suspend fun addExpense(expense: Expense): Long
 
+    /** Inserts a goal transfer only when unallocated cash covers it, in one transaction. */
     suspend fun addGoalTransferIfAffordable(transfer: Transfer): Boolean
 
     suspend fun addExpenseIfAffordable(expense: Expense): Boolean

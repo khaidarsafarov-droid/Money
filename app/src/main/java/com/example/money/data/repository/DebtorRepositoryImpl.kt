@@ -567,6 +567,37 @@ class DebtorRepositoryImpl(
         )
     }
 
+    override suspend fun resolveOverpayment(
+        debtId: Long,
+        enteredCents: Long,
+        openCounter: Boolean,
+    ): com.example.money.domain.model.OverpaymentResult = SyncWriteGuard.withWriteLock {
+        var outcome: com.example.money.domain.model.OverpaymentResult =
+            com.example.money.domain.model.OverpaymentResult.Rejected
+        database.withTransaction {
+            val debtor = debtorDao.getDebtorById(debtId) ?: return@withTransaction
+            val remaining = MoneyMath.remainingCents(debtor.targetAmountCents, debtor.currentAmountCents)
+            val plan = com.example.money.domain.util.OverpaymentPlanner.plan(remaining, enteredCents)
+                ?: return@withTransaction
+            if (processDebtPaymentInternal(debtId, plan.remainingMinor, false) == null) {
+                return@withTransaction
+            }
+            if (!openCounter) {
+                outcome = com.example.money.domain.model.OverpaymentResult.Settled
+                return@withTransaction
+            }
+            val createdId = insertCounterDebt(debtor, plan.extraMinor)
+            if (createdId == null) return@withTransaction
+            outcome = com.example.money.domain.model.OverpaymentResult.CounterOpened(createdId)
+        }
+        (outcome as? com.example.money.domain.model.OverpaymentResult.CounterOpened)?.let { opened ->
+            debtorDao.getDebtorById(opened.debtId)?.let { created ->
+                syncQueueRecorder.recordDebt(created, maxOf(created.updatedAtUtc, System.currentTimeMillis()))
+            }
+        }
+        outcome
+    }
+
     override suspend fun openCounterDebt(debtId: Long, extraCents: Long): Long? = SyncWriteGuard.withWriteLock {
         if (extraCents <= 0L) return@withWriteLock null
         var createdId: Long? = null
@@ -577,40 +608,7 @@ class DebtorRepositoryImpl(
             if (processDebtPaymentInternal(debtId, remaining, false) == null && remaining > 0L) {
                 return@withTransaction
             }
-            val now = System.currentTimeMillis()
-            val opposite = if (debtor.debtType == DebtType.CREDITOR.name) {
-                DebtType.DEBTOR.name
-            } else {
-                DebtType.CREDITOR.name
-            }
-            val newId = debtorDao.insert(
-                debtor.copy(
-                    id = 0,
-                    syncId = com.example.money.data.sync.SyncIds.newId(),
-                    targetAmountCents = extraCents,
-                    currentAmountCents = 0,
-                    status = DebtStatus.ACTIVE.name,
-                    debtType = opposite,
-                    note = "Встречный долг",
-                    dateGiven = now,
-                    dateDue = now,
-                    logicalClock = 1,
-                    updatedAtUtc = now,
-                    isDeleted = false,
-                    deletedAtUtc = null,
-                    isStagedDelete = false,
-                    stagedUntilUtc = null,
-                ),
-            )
-            appendDebtLedger(
-                debtId = newId,
-                op = "COUNTER_DEBT_OFFSET",
-                delta = extraCents,
-                currency = debtor.currencyCode.ifBlank { debtor.currency },
-                at = now,
-                clock = 1,
-            )
-            createdId = newId
+            createdId = insertCounterDebt(debtor, extraCents)
         }
         createdId?.let { id ->
             debtorDao.getDebtorById(id)?.let { created ->
@@ -618,6 +616,47 @@ class DebtorRepositoryImpl(
             }
         }
         createdId
+    }
+
+    private suspend fun insertCounterDebt(
+        debtor: com.example.money.data.local.entity.DebtorEntity,
+        extraCents: Long,
+    ): Long? {
+        if (extraCents <= 0L) return null
+        val now = System.currentTimeMillis()
+        val opposite = if (debtor.debtType == DebtType.CREDITOR.name) {
+            DebtType.DEBTOR.name
+        } else {
+            DebtType.CREDITOR.name
+        }
+        val newId = debtorDao.insert(
+            debtor.copy(
+                id = 0,
+                syncId = com.example.money.data.sync.SyncIds.newId(),
+                targetAmountCents = extraCents,
+                currentAmountCents = 0,
+                status = DebtStatus.ACTIVE.name,
+                debtType = opposite,
+                note = "Встречный долг",
+                dateGiven = now,
+                dateDue = now,
+                logicalClock = 1,
+                updatedAtUtc = now,
+                isDeleted = false,
+                deletedAtUtc = null,
+                isStagedDelete = false,
+                stagedUntilUtc = null,
+            ),
+        )
+        appendDebtLedger(
+            debtId = newId,
+            op = "COUNTER_DEBT_OFFSET",
+            delta = extraCents,
+            currency = debtor.currencyCode.ifBlank { debtor.currency },
+            at = now,
+            clock = 1,
+        )
+        return newId
     }
 
     private suspend fun appendDebtLedger(

@@ -49,6 +49,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.money.MoneyApplication
 import com.example.money.R
 import com.example.money.domain.model.GoalKind
+import com.example.money.domain.model.GoalProgressResult
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.domain.util.GoalProgress
 import com.example.money.settings.PrivacySettings
@@ -91,8 +92,8 @@ fun GoalDetailScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val load by produceState(initialValue = GoalDetailLoad(), goalId) {
-        app.goalRepository.observeAllGoals().collect { list ->
-            value = GoalDetailLoad(ready = true, goal = list.find { it.id == goalId })
+        app.goalRepository.observeGoal(goalId).collect { goal ->
+            value = GoalDetailLoad(ready = true, goal = goal)
         }
     }
     val goal = load.goal
@@ -299,7 +300,6 @@ fun GoalDetailScreen(
     if (showExpense && goal != null) {
         AddExpenseDialog(
             titleRes = R.string.goal_expense_title,
-            spendLimitCents = goal.currentAmountCents,
             onDismiss = { showExpense = false },
             onConfirm = { amount, category, date, note ->
                 budgetViewModel.addExpense(amount, category, date, note, goal.id) { result ->
@@ -321,29 +321,14 @@ fun GoalDetailScreen(
             hideAmounts = hideAmounts,
             onDismiss = { showLog = false },
             onSave = { amount, note, date ->
-                fun saveNote() {
-                    if (note.isNotBlank()) {
-                        goalViewModel.addAction(goal.id, note, completed = true, occurredAt = date)
-                    }
-                    showLog = false
-                    showMessage(goalLogSavedMessage)
-                }
-                if (amount != null && goal.kind == GoalKind.MONEY) {
-                    budgetViewModel.addGoalTransfer(goal.id, amount, date) { result ->
+                showLog = false
+                goalViewModel.logProgress(goal.id, amount, note, date) { result ->
+                    showMessage(
                         when (result) {
-                            BudgetActionResult.Success -> saveNote()
-                            BudgetActionResult.InsufficientFunds -> {
-                                showLog = false
-                                showMessage(insufficientFundsMessage)
-                            }
-                            BudgetActionResult.Error -> {
-                                showLog = false
-                                showMessage(saveFailedMessage)
-                            }
-                        }
-                    }
-                } else {
-                    saveNote()
+                            GoalProgressResult.Saved -> goalLogSavedMessage
+                            GoalProgressResult.Missing -> saveFailedMessage
+                        },
+                    )
                 }
             },
         )

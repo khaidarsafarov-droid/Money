@@ -12,13 +12,18 @@ import com.example.money.data.local.entity.GoalActionEntity
 import com.example.money.data.local.entity.SavingsGoalEntity
 import com.example.money.data.local.entity.SyncTombstoneRecordEntity
 import com.example.money.data.mapper.toDomain
+import com.example.money.data.mapper.toEntity
 import com.example.money.data.sync.SyncQueueRecorder
 import com.example.money.data.sync.SyncWriteGuard
 import com.example.money.domain.model.GoalAction
 import com.example.money.domain.model.GoalKind
+import com.example.money.domain.model.GoalProgressResult
 import com.example.money.domain.model.SavingsGoal
+import com.example.money.domain.model.Transfer
 import com.example.money.domain.repository.GoalRepository
 import com.example.money.domain.util.GlobalFinanceEngine
+import com.example.money.domain.util.GoalProgressPlanResult
+import com.example.money.domain.util.planGoalProgress
 import com.example.money.domain.util.StagedDeletes
 import com.example.money.settings.AppMode
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +47,9 @@ class GoalRepositoryImpl(
 
     override fun observeAllGoals(): Flow<List<SavingsGoal>> =
         stagedDeletes.excluding(observeStoredGoals()) { it.id }
+
+    override fun observeGoal(id: Long): Flow<SavingsGoal?> =
+        observeAllGoals().map { goals -> goals.find { it.id == id } }.distinctUntilChanged()
 
     private fun observeStoredGoals(): Flow<List<SavingsGoal>> =
         appMode.map { it.name }.distinctUntilChanged().flatMapLatest { mode ->
@@ -184,6 +192,58 @@ class GoalRepositoryImpl(
                 savingsGoalDao.restore(id, now)
                 val restored = savingsGoalDao.getGoalById(id) ?: return@withTransaction
                 syncQueueRecorder.recordGoal(restored)
+            }
+        }
+    }
+
+    override suspend fun recordProgress(
+        goalId: Long,
+        amountCents: Long?,
+        note: String,
+        occurredAt: Long,
+    ): GoalProgressResult = SyncWriteGuard.withWriteLock {
+        database.withTransaction {
+            val goal = savingsGoalDao.getGoalById(goalId) ?: return@withTransaction GoalProgressResult.Missing
+            val modeName = appMode.first().name
+            when (
+                val planned = planGoalProgress(
+                    amountCents = amountCents,
+                    note = note,
+                    moneyGoal = goal.kind == GoalKind.MONEY.name,
+                )
+            ) {
+                GoalProgressPlanResult.Empty -> GoalProgressResult.Saved
+                is GoalProgressPlanResult.Ready -> {
+                    planned.plan.transferCents?.let { cents ->
+                        val id = transferDao.insert(
+                            Transfer(
+                                amountCents = cents,
+                                date = occurredAt,
+                                isConfirmed = true,
+                                goalId = goalId,
+                                mode = AppMode.fromStored(modeName),
+                            ).toEntity().copy(goalSyncId = goal.syncId),
+                        )
+                        transferDao.getById(id)?.let { syncQueueRecorder.recordTransfer(it) }
+                    }
+                    planned.plan.note?.let { title ->
+                        val now = System.currentTimeMillis()
+                        val actionId = goalActionDao.insert(
+                            GoalActionEntity(
+                                goalId = goalId,
+                                title = title,
+                                completed = true,
+                                sortOrder = goalActionDao.maxSortOrder(goalId) + 1,
+                                occurredAt = occurredAt,
+                                updatedAt = now,
+                            ),
+                        )
+                        goalActionDao.getById(actionId)?.let { action ->
+                            syncQueueRecorder.recordGoalAction(action, goal.syncId)
+                        }
+                    }
+                    GoalProgressResult.Saved
+                }
             }
         }
     }

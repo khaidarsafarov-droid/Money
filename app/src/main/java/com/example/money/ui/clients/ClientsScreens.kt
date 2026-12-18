@@ -47,8 +47,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -72,6 +72,7 @@ import com.example.money.domain.model.Client
 import com.example.money.messaging.ContactInfoResolver
 import com.example.money.messaging.SmsPermissions
 import com.example.money.settings.CurrencyRegion
+import com.example.money.ui.components.DatePickerField
 import com.example.money.ui.components.EmptyIllustration
 import com.example.money.ui.components.EmptyStateMessage
 import com.example.money.ui.components.MoneyButton
@@ -81,14 +82,14 @@ import com.example.money.ui.components.bringIntoViewOnFocus
 import com.example.money.ui.components.scrollAboveIme
 import com.example.money.ui.components.QuickPaymentSheet
 import com.example.money.ui.home.FinoraAvatar
-import com.example.money.ui.debtors.DebtorsViewModel
+import com.example.money.ui.debtors.defaultDueDateMillis
 import com.example.money.ui.util.HapticStrength
 import com.example.money.ui.util.vibrate
 import com.example.money.ui.util.vibrateShort
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.InputValidators
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,15 +102,11 @@ fun ClientListScreen(
     val context = LocalContext.current
     val app = context.applicationContext as MoneyApplication
     val viewModel: ClientsViewModel = viewModel(
-        factory = ClientsViewModel.factory(app.clientRepository, app.debtorRepository),
-    )
-    val debtorsViewModel: DebtorsViewModel = viewModel(
-        factory = DebtorsViewModel.Factory(
-            app.debtorRepository,
-            app.debtReminderScheduler,
-            app.preferencesStore,
-            app.debtCalendarSyncService,
-            app.personalDebtMessageScheduler,
+        factory = ClientsViewModel.factory(
+            clientRepository = app.clientRepository,
+            debtorRepository = app.debtorRepository,
+            preferencesStore = app.preferencesStore,
+            debtCalendarSyncService = app.debtCalendarSyncService,
         ),
     )
     val clients by viewModel.clients.collectAsStateWithLifecycle()
@@ -227,7 +224,7 @@ fun ClientListScreen(
             onSave = { cents ->
                 val debtorId = quickDebt.id
                 scope.launch {
-                    val paymentId = debtorsViewModel.recordPaymentSync(debtorId, cents, false)
+                    val paymentId = viewModel.recordPayment(debtorId, cents)
                     quickClientId = null
                     if (paymentId != null) {
                         vibrateShort(context)
@@ -237,7 +234,7 @@ fun ClientListScreen(
                         )
                         if (result == SnackbarResult.ActionPerformed) {
                             vibrate(context, HapticStrength.MEDIUM)
-                            debtorsViewModel.undoPaymentSync(debtorId, paymentId)
+                            viewModel.undoPayment(debtorId, paymentId)
                         }
                     }
                 }
@@ -486,15 +483,15 @@ fun ClientDetailScreen(
     val viewModel: ClientsViewModel = viewModel(
         factory = ClientsViewModel.factory(app.clientRepository, app.debtorRepository),
     )
-    val clientFlow = remember(clientId) { viewModel.observeClient(clientId) }
-    val client by clientFlow.collectAsStateWithLifecycle(initialValue = null)
-    val ready by produceState(initialValue = false, clientId) {
-        clientFlow.first()
-        value = true
-    }
+    val clientLoad by remember(clientId) {
+        viewModel.observeClient(clientId).map { ClientLoad(it) }
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val ready = clientLoad != null
+    val client = clientLoad?.client
     val debts by viewModel.observeDebts(clientId).collectAsStateWithLifecycle(initialValue = emptyList())
     var amountText by remember { mutableStateOf("") }
     var amountError by remember { mutableStateOf<String?>(null) }
+    var dateDue by remember { mutableLongStateOf(defaultDueDateMillis()) }
     var showAddDebt by remember { mutableStateOf(false) }
     val invalidAmount = stringResource(R.string.clients_debt_amount_invalid)
 
@@ -619,6 +616,11 @@ fun ClientDetailScreen(
                     isError = amountError != null,
                     supportingText = amountError,
                 )
+                DatePickerField(
+                    label = stringResource(R.string.field_date),
+                    selectedDateMillis = dateDue,
+                    onDateSelected = { dateDue = it },
+                )
                 MoneyButton(
                     text = stringResource(R.string.clients_add_debt),
                     onClick = {
@@ -626,8 +628,9 @@ fun ClientDetailScreen(
                         if (cents == null || cents <= 0L) {
                             amountError = invalidAmount
                         } else {
-                            viewModel.addDebt(currentForDebt, cents, currency.currencyCode) {
+                            viewModel.addDebt(currentForDebt, cents, currency.currencyCode, dateDue) {
                                 amountText = ""
+                                dateDue = defaultDueDateMillis()
                                 showAddDebt = false
                                 onDebtWithDueDateSaved()
                             }
@@ -638,3 +641,5 @@ fun ClientDetailScreen(
         }
     }
 }
+
+private data class ClientLoad(val client: Client?)

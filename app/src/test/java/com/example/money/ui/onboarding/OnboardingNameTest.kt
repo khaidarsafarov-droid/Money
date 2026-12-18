@@ -14,6 +14,14 @@ class OnboardingNameTest {
     }
 
     @Test
+    fun canContinue_updatesWhenEachRequiredPartBecomesValid() {
+        assertFalse(onboardingCanContinue(OnboardingDraft(firstName = "Иван")))
+        assertFalse(onboardingCanContinue(OnboardingDraft(lastName = "Петров")))
+        assertTrue(onboardingCanContinue(OnboardingDraft(firstName = "Иван", lastName = "Петров")))
+        assertFalse(onboardingCanContinue(OnboardingDraft(firstName = "Иван", lastName = "П")))
+    }
+
+    @Test
     fun continueRequiresBothNameParts() {
         assertTrue(isPersonNamePart("Иван", required = true))
         assertTrue(isPersonNamePart("Петров-Сидоров", required = true))

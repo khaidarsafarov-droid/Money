@@ -12,6 +12,7 @@ import com.example.money.domain.util.GoalChallengeEngines
 import com.example.money.domain.util.GoalPsychologyEngines
 import com.example.money.settings.AutopilotStrategy
 import com.example.money.settings.GoalPsychologyProfile
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -49,13 +51,6 @@ class GoalHubViewModel(
     private val _psychotypeTestPrompt = MutableStateFlow<Boolean?>(null)
     val psychotypeTestPrompt: StateFlow<Boolean?> = _psychotypeTestPrompt.asStateFlow()
 
-    init {
-        viewModelScope.launch {
-            val loaded = preferencesStore.goalPsychologyProfile.first()
-            _psychotypeTestPrompt.value = !loaded.psychotypeTestCompleted
-        }
-    }
-
     val debtors: StateFlow<List<Debtor>> = debtorRepository.getAllDebtors().stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -67,6 +62,14 @@ class GoalHubViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = emptyList(),
     )
+
+    val monthlyLuckSumCents: StateFlow<Long> = luckEntries
+        .map { entries -> sumLuckCentsForMonth(entries, System.currentTimeMillis()) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = 0L,
+        )
 
     val payoffPlan: StateFlow<List<GoalPsychologyEngines.PayoffPlanItem>> = combine(
         debtors,
@@ -93,6 +96,10 @@ class GoalHubViewModel(
     )
 
     init {
+        viewModelScope.launch {
+            val loaded = preferencesStore.goalPsychologyProfile.first()
+            _psychotypeTestPrompt.value = !loaded.psychotypeTestCompleted
+        }
         viewModelScope.launch {
             debtors
                 .map { GoalChallengeEngines.computeGoalBadges(it) }
@@ -166,12 +173,27 @@ class GoalHubViewModel(
         }
     }
 
+    fun importVisionPhoto(context: android.content.Context, uri: android.net.Uri) {
+        viewModelScope.launch {
+            val file = java.io.File(context.filesDir, "goal_vision_${System.currentTimeMillis()}.jpg")
+            val saved = withContext(Dispatchers.IO) {
+                copyVisionPhoto(
+                    open = { context.contentResolver.openInputStream(uri) },
+                    destination = file,
+                )
+            }
+            if (saved) updateVisionPhotoPath(file.absolutePath)
+        }
+    }
+
     fun updateVisionPhotoPath(path: String?) {
         viewModelScope.launch {
             val previous = preferencesStore.goalPsychologyProfile.first().visionPhotoPath
             preferencesStore.updateGoalPsychologyProfile { it.copy(visionPhotoPath = path) }
             if (!previous.isNullOrBlank() && previous != path) {
-                runCatching { java.io.File(previous).delete() }
+                withContext(Dispatchers.IO) {
+                    runCatching { java.io.File(previous).delete() }
+                }
             }
         }
     }
@@ -265,18 +287,6 @@ class GoalHubViewModel(
                 currentProfile.copy(weeklyChecklistJson = encodeChecklist(updated))
             }
         }
-    }
-
-    fun monthlyLuckSumCents(now: Long = System.currentTimeMillis()): Long {
-        val calendar = java.util.Calendar.getInstance().apply { timeInMillis = now }
-        val month = calendar.get(java.util.Calendar.MONTH)
-        val year = calendar.get(java.util.Calendar.YEAR)
-        return luckEntries.value
-            .filter { entry ->
-                val c = java.util.Calendar.getInstance().apply { timeInMillis = entry.entryDate }
-                c.get(java.util.Calendar.MONTH) == month && c.get(java.util.Calendar.YEAR) == year
-            }
-            .sumOf { it.amountCents ?: 0L }
     }
 
     private fun decodeChecklist(
@@ -379,5 +389,36 @@ class GoalHubViewModel(
             }
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }
+    }
+}
+
+internal fun sumLuckCentsForMonth(entries: List<LuckDiaryEntry>, now: Long): Long {
+    val calendar = java.util.Calendar.getInstance().apply { timeInMillis = now }
+    val month = calendar.get(java.util.Calendar.MONTH)
+    val year = calendar.get(java.util.Calendar.YEAR)
+    return entries
+        .filter { entry ->
+            val entryCalendar = java.util.Calendar.getInstance().apply { timeInMillis = entry.entryDate }
+            entryCalendar.get(java.util.Calendar.MONTH) == month &&
+                entryCalendar.get(java.util.Calendar.YEAR) == year
+        }
+        .sumOf { it.amountCents ?: 0L }
+}
+
+internal fun copyVisionPhoto(open: () -> java.io.InputStream?, destination: java.io.File): Boolean {
+    return try {
+        val input = open() ?: return false
+        input.use { stream ->
+            destination.outputStream().use { output -> stream.copyTo(output) }
+        }
+        if (!destination.exists() || destination.length() == 0L) {
+            destination.delete()
+            false
+        } else {
+            true
+        }
+    } catch (_: Exception) {
+        destination.delete()
+        false
     }
 }
