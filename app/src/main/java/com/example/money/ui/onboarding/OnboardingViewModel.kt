@@ -6,8 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.money.data.datastore.MoneyPreferencesStore
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -19,6 +22,11 @@ data class OnboardingDraft(
 /** Joins a first and last name into the single stored display name. */
 internal fun combinePersonName(firstName: String, lastName: String): String =
     listOf(firstName.trim(), lastName.trim()).filter { it.isNotEmpty() }.joinToString(" ")
+
+/** Both name parts are required. The button follows this value as the fields change. */
+internal fun onboardingCanContinue(draft: OnboardingDraft): Boolean =
+    isPersonNamePart(draft.firstName, required = true) &&
+        isPersonNamePart(draft.lastName, required = true)
 
 /** A required part must be a real name. A blank optional part is accepted. */
 internal fun isPersonNamePart(value: String, required: Boolean): Boolean {
@@ -34,6 +42,14 @@ class OnboardingViewModel(
     private val _draft = MutableStateFlow(OnboardingDraft())
     val draft: StateFlow<OnboardingDraft> = _draft.asStateFlow()
 
+    val canContinue: StateFlow<Boolean> = _draft
+        .map(::onboardingCanContinue)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false,
+        )
+
     fun updateFirstName(name: String) {
         _draft.value = _draft.value.copy(firstName = name)
     }
@@ -42,15 +58,9 @@ class OnboardingViewModel(
         _draft.value = _draft.value.copy(lastName = name)
     }
 
-    fun canContinue(): Boolean {
-        val draft = _draft.value
-        return isPersonNamePart(draft.firstName, required = true) &&
-            isPersonNamePart(draft.lastName, required = true)
-    }
-
     /** Saves the name and leaves any previously stored answers untouched. */
     fun complete(onFinished: () -> Unit) {
-        if (!canContinue()) return
+        if (!canContinue.value) return
         val name = combinePersonName(_draft.value.firstName, _draft.value.lastName)
         viewModelScope.launch {
             withContext(NonCancellable) {

@@ -4,11 +4,13 @@ import com.example.money.domain.model.FinanceNote
 import com.example.money.domain.model.FinanceNoteLine
 import com.example.money.domain.model.NoteKind
 import com.example.money.domain.repository.NoteRepository
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -66,6 +68,19 @@ class NoteViewModelTest {
 
         assertEquals(listOf("hello"), saved.map { it.body })
         assertEquals("List", saved.single().title)
+    }
+
+    @Test
+    fun flushDraft_writesOnTheSaveScopeWithoutWaitingForMain() = runTest(dispatcher) {
+        val viewModel = NoteViewModel(
+            repository,
+            saveScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+        )
+        val note = FinanceNote(id = 3L, title = "Old", kind = NoteKind.TEXT, body = "")
+
+        viewModel.flushDraft(note, "Old", "kept")
+
+        assertEquals(listOf("kept"), saved.map { it.body })
     }
 
     @Test

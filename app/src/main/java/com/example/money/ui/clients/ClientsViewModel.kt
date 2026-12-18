@@ -3,6 +3,8 @@ package com.example.money.ui.clients
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.money.calendar.DebtCalendarSyncService
+import com.example.money.data.datastore.MoneyPreferencesStore
 import com.example.money.domain.model.Client
 import com.example.money.domain.model.Debtor
 import com.example.money.domain.repository.ClientRepository
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -27,6 +30,8 @@ enum class ClientSort {
 class ClientsViewModel(
     private val clientRepository: ClientRepository,
     private val debtorRepository: DebtorRepository,
+    private val preferencesStore: MoneyPreferencesStore? = null,
+    private val debtCalendarSyncService: DebtCalendarSyncService? = null,
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
@@ -73,7 +78,13 @@ class ClientsViewModel(
         }
     }
 
-    fun addDebt(client: Client, amountCents: Long, currencyCode: String, onDone: () -> Unit) {
+    fun addDebt(
+        client: Client,
+        amountCents: Long,
+        currencyCode: String,
+        dateDue: Long,
+        onDone: () -> Unit,
+    ) {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
             debtorRepository.addDebtor(
@@ -82,7 +93,7 @@ class ClientsViewModel(
                     targetAmountCents = amountCents,
                     currency = currencyCode,
                     dateGiven = now,
-                    dateDue = now,
+                    dateDue = dateDue,
                     phone = client.phone,
                     email = client.email.orEmpty(),
                     clientId = client.id,
@@ -93,14 +104,56 @@ class ClientsViewModel(
         }
     }
 
+    suspend fun recordPayment(debtorId: Long, amountCents: Long): Long? {
+        val paymentId = debtorRepository.recordDebtPayment(debtorId, amountCents, false) ?: return null
+        refreshCalendar(debtorId)
+        return paymentId
+    }
+
+    suspend fun undoPayment(debtorId: Long, paymentId: Long) {
+        debtorRepository.undoDebtPayment(debtorId, paymentId)
+        refreshCalendar(debtorId)
+    }
+
+    private suspend fun refreshCalendar(debtorId: Long) {
+        val calendar = debtCalendarSyncService ?: return
+        val prefs = preferencesStore ?: return
+        val debtor = debtorRepository.getDebtorById(debtorId) ?: return
+        val settings = prefs.calendarSettings.first()
+        if (!settings.autoSyncEnabled && debtor.calendarEventId.isNullOrBlank()) return
+        val profile = prefs.userProfile.first()
+        val result = calendar.upsertDebtEvent(
+            debtor = debtor,
+            settings = settings,
+            displayName = profile.resolvedDisplayName(calendar.defaultDisplayName()),
+            markClosed = debtor.isPaid,
+            force = true,
+        )
+        val latest = debtorRepository.getDebtorById(debtor.id) ?: return
+        debtorRepository.updateDebtor(
+            latest.copy(
+                calendarEventId = result.eventId,
+                calendarSyncFailed = result.failed,
+            ),
+            latest.affectsBalance,
+        )
+    }
+
     companion object {
         fun factory(
             clientRepository: ClientRepository,
             debtorRepository: DebtorRepository,
+            preferencesStore: MoneyPreferencesStore? = null,
+            debtCalendarSyncService: DebtCalendarSyncService? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                ClientsViewModel(clientRepository, debtorRepository) as T
+                ClientsViewModel(
+                    clientRepository,
+                    debtorRepository,
+                    preferencesStore,
+                    debtCalendarSyncService,
+                ) as T
         }
     }
 }

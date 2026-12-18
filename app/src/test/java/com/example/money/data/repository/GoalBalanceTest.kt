@@ -7,6 +7,7 @@ import com.example.money.data.local.entity.SavingsGoalEntity
 import com.example.money.data.sync.SyncQueueRecorder
 import com.example.money.domain.model.Expense
 import com.example.money.domain.model.GoalKind
+import com.example.money.domain.model.GoalProgressResult
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.domain.model.Transfer
 import kotlinx.coroutines.flow.first
@@ -105,6 +106,22 @@ class GoalBalanceTest {
         val summary = budget.observeBudgetSummary().first()
         assertEquals(0L, summary.availableBalanceCents)
         assertEquals(11_000L, summary.totalGoalAllocatedCents)
+    }
+
+    @Test
+    fun recordProgress_writesTheTransferAndTheNoteInOneResult() = runBlocking {
+        val goalId = goals.addGoal(name = "Trip", targetAmountCents = 50_000L)
+        val result = goals.recordProgress(goalId, 4_000L, "Зарплата", 20L)
+
+        assertTrue(result is GoalProgressResult.Saved)
+        assertEquals(4_000L, database.transferDao().getGoalTransferTotalOnce(goalId))
+        assertEquals(listOf("Зарплата"), database.goalActionDao().getByGoalId(goalId).map { it.title })
+    }
+
+    @Test
+    fun recordProgress_missingGoal_writesNothing() = runBlocking {
+        assertTrue(goals.recordProgress(99L, 100L, "Шаг", 1L) is GoalProgressResult.Missing)
+        assertTrue(database.goalActionDao().getAllOnce().isEmpty())
     }
 
     @Test

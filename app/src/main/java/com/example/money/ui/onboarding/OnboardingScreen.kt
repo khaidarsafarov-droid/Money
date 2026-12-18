@@ -1,5 +1,7 @@
 package com.example.money.ui.onboarding
 
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,10 +22,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -45,6 +51,8 @@ fun OnboardingScreen(
         factory = OnboardingViewModel.Factory(app.preferencesStore),
     )
     val draft by viewModel.draft.collectAsStateWithLifecycle()
+    val canContinue by viewModel.canContinue.collectAsStateWithLifecycle()
+    val lastNameFocus = remember { FocusRequester() }
 
     fun finish() {
         OnboardingPreferences.markCompleted(context)
@@ -87,6 +95,8 @@ fun OnboardingScreen(
                             .fillMaxWidth()
                             .bringIntoViewOnFocus(),
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(onNext = { lastNameFocus.requestFocus() }),
                     )
                     OutlinedTextField(
                         value = draft.lastName,
@@ -94,12 +104,17 @@ fun OnboardingScreen(
                         label = { Text(stringResource(R.string.onboarding_last_name_label)) },
                         modifier = Modifier
                             .fillMaxWidth()
+                            .focusRequester(lastNameFocus)
                             .bringIntoViewOnFocus(),
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = { if (canContinue) viewModel.complete(::finish) },
+                        ),
                     )
                     Button(
                         onClick = { viewModel.complete(::finish) },
-                        enabled = viewModel.canContinue(),
+                        enabled = canContinue,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(stringResource(R.string.onboarding_continue))

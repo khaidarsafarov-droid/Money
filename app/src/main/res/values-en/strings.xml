@@ -75,6 +75,7 @@
     <string name="note_kind_financial">Financial</string>
     <string name="note_body_label">Text</string>
     <string name="note_line_label">For</string>
+    <string name="note_line_invalid">Enter what it was for and the amount</string>
     <string name="note_line_amount">Amount</string>
     <string name="action_date_label">Date</string>
     <string name="note_add_line">Add line</string>

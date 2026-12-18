@@ -98,7 +98,10 @@ class BudgetRepositoryImpl(
     override suspend fun addGoalTransferIfAffordable(transfer: Transfer): Boolean =
         SyncWriteGuard.withWriteLock {
             database.withTransaction {
-                val goalSyncId = transfer.goalId?.let { savingsGoalDao.getGoalById(it)?.syncId }
+                if (transfer.amountCents <= 0L) return@withTransaction false
+                val goalId = transfer.goalId ?: return@withTransaction false
+                if (savingsGoalDao.getGoalById(goalId) == null) return@withTransaction false
+                val goalSyncId = savingsGoalDao.getGoalById(goalId)?.syncId
                 val id = transferDao.insert(
                     transfer.copy(isConfirmed = true, mode = appMode.first()).toEntity().copy(goalSyncId = goalSyncId),
                 )
@@ -168,10 +171,11 @@ class BudgetRepositoryImpl(
     }
 
     private suspend fun canAffordCurrentBalance(amountCents: Long): Boolean {
+        val mode = appMode.first().name
         val summary = GlobalFinanceEngine.computeSummary(
-            totalDepositsCents = transferDao.getDepositTotalOnce(appMode.first().name),
-            totalGoalAllocatedCents = transferDao.getGoalAllocatedTotalOnce(appMode.first().name),
-            totalExpensesCents = expenseDao.getConfirmedTotalOnce(appMode.first().name),
+            totalDepositsCents = transferDao.getDepositTotalOnce(mode),
+            totalGoalAllocatedCents = transferDao.getGoalAllocatedTotalOnce(mode),
+            totalExpensesCents = expenseDao.getConfirmedTotalOnce(mode),
         )
         return GlobalFinanceEngine.canAfford(summary, amountCents)
     }

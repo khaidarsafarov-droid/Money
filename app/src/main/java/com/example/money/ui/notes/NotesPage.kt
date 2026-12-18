@@ -23,11 +23,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -263,6 +265,12 @@ private fun NoteEditor(
 ) {
     var title by remember(note.id) { mutableStateOf(note.title) }
     var body by remember(note.id) { mutableStateOf(note.body) }
+    val latestTitle = rememberUpdatedState(title)
+    val latestBody = rememberUpdatedState(body)
+    val flushDraft = rememberUpdatedState(onFlushNoteDraft)
+    DisposableEffect(note.id) {
+        onDispose { flushDraft.value(latestTitle.value, latestBody.value) }
+    }
     LaunchedEffect(note.updatedAt, note.title, note.body) {
         if (!noteDraftBlocksRemote()) {
             title = note.title
@@ -375,6 +383,10 @@ private fun FinancialNoteBody(
     var amountText by remember(note.id) { mutableStateOf("") }
     var occurredAt by remember(note.id) { mutableStateOf(System.currentTimeMillis()) }
     var editing by remember(note.id) { mutableStateOf<FinanceNoteLine?>(null) }
+    var lineError by remember(note.id) { mutableStateOf<String?>(null) }
+    val invalidLine = stringResource(R.string.note_line_invalid)
+    val nameRequired = stringResource(R.string.error_name_required)
+    val amountRequired = stringResource(R.string.error_amount_required)
     val total = NoteCalculator.totalCents(lines)
     val totalColor = markColor(note.mark)
 
@@ -465,7 +477,10 @@ private fun FinancialNoteBody(
     )
     OutlinedTextField(
         value = label,
-        onValueChange = { label = it },
+        onValueChange = {
+            label = it
+            lineError = null
+        },
         label = { Text(stringResource(R.string.note_line_label)) },
         singleLine = true,
         modifier = Modifier
@@ -474,8 +489,13 @@ private fun FinancialNoteBody(
     )
     MoneyTextField(
         value = amountText,
-        onValueChange = { amountText = it },
+        onValueChange = {
+            amountText = it
+            lineError = null
+        },
         label = stringResource(R.string.note_line_amount),
+        isError = lineError != null,
+        supportingText = lineError,
     )
     DatePickerField(
         label = stringResource(R.string.action_date_label),
@@ -485,8 +505,17 @@ private fun FinancialNoteBody(
     MoneyButton(
         text = stringResource(R.string.note_add_line),
         onClick = {
-            val amountCents = InputValidators.parseAmount(amountText) ?: return@MoneyButton
-            if (label.isBlank()) return@MoneyButton
+            val amountCents = InputValidators.parseAmount(amountText)
+            val labelBlank = label.isBlank()
+            if (amountCents == null || labelBlank) {
+                lineError = when {
+                    labelBlank && amountCents == null -> invalidLine
+                    labelBlank -> nameRequired
+                    else -> amountRequired
+                }
+                return@MoneyButton
+            }
+            lineError = null
             onTitleCommit()
             onAddLine(label.trim(), amountCents, occurredAt)
             label = ""

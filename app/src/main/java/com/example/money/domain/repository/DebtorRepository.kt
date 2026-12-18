@@ -2,6 +2,7 @@ package com.example.money.domain.repository
 
 import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
+import com.example.money.domain.model.OverpaymentResult
 import com.example.money.domain.model.Expense
 import com.example.money.domain.model.Transfer
 import com.example.money.ui.debtors.DebtTab
@@ -48,6 +49,16 @@ interface DebtorRepository {
 
     /** Pays the exact remainder and opens an opposite debt for [extraCents]. */
     suspend fun openCounterDebt(debtId: Long, extraCents: Long): Long?
+
+    /**
+     * Re-reads the remainder inside the write lock, then either settles it or
+     * opens a counter-debt for the extra computed from [enteredCents].
+     */
+    suspend fun resolveOverpayment(
+        debtId: Long,
+        enteredCents: Long,
+        openCounter: Boolean,
+    ): OverpaymentResult
 
     suspend fun getDebtorById(id: Long): Debtor?
 

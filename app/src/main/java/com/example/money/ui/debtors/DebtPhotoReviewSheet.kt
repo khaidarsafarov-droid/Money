@@ -45,9 +45,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.example.money.R
+import com.example.money.domain.util.DebtPhotoDrafts
 import com.example.money.domain.util.DebtPhotoParser
 import com.example.money.domain.util.ImportedDebt
 import com.example.money.domain.util.ParsedDebtLine
+import com.example.money.domain.util.PhotoDraftInput
 import com.example.money.ui.theme.MoneySpacing
 
 private data class DraftRow(
@@ -158,30 +160,34 @@ fun DebtPhotoReviewSheet(
             var saved by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
             Button(
                 onClick = {
-                    val imported = mutableListOf<ImportedDebt>()
-                    var invalid = false
-                    rows.forEachIndexed { index, row ->
-                        if (!row.selected) return@forEachIndexed
-                        val cents = DebtPhotoParser.parseAmount(row.amountText)
-                        val nameBlank = row.name.isBlank()
-                        if (cents == null || nameBlank) {
-                            invalid = true
-                            rows[index] = row.copy(nameUnsure = nameBlank, amountUnsure = cents == null)
-                        } else {
-                            imported += ImportedDebt(
-                                name = row.name.trim(),
-                                amountCents = cents,
-                                dateDue = DebtPhotoParser.parseDue(row.dateText, now) ?: 0L,
+                    val parsed = DebtPhotoDrafts.parse(
+                        rows = rows.map { row ->
+                            PhotoDraftInput(
+                                id = row.id,
+                                selected = row.selected,
+                                name = row.name,
+                                amountText = row.amountText,
+                                dateText = row.dateText,
                                 phone = row.phone,
+                            )
+                        },
+                        now = now,
+                    )
+                    parsed.issues.forEach { issue ->
+                        val index = rows.indexOfFirst { it.id == issue.id }
+                        if (index >= 0) {
+                            rows[index] = rows[index].copy(
+                                nameUnsure = issue.nameUnsure,
+                                amountUnsure = issue.amountUnsure,
                             )
                         }
                     }
-                    if (invalid || imported.isEmpty()) {
+                    if (parsed.issues.isNotEmpty() || parsed.imported.isEmpty()) {
                         saveView.moneyHaptic(MoneyHaptic.Reject)
                     } else {
                         saved = true
                         saveView.moneyHaptic(MoneyHaptic.Confirm)
-                        onSave(imported)
+                        onSave(parsed.imported)
                     }
                 },
                 enabled = rows.any { it.selected } && !saved,
