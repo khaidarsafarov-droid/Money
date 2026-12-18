@@ -57,11 +57,19 @@ fun CalendarSettingsScreen(
     var hasCalendarPermissions by remember {
         mutableStateOf(app.debtCalendarSyncService.hasPermissions())
     }
+    var pendingEnable by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                hasCalendarPermissions = app.debtCalendarSyncService.hasPermissions()
+                val granted = app.debtCalendarSyncService.hasPermissions()
+                hasCalendarPermissions = granted
+                if (granted && pendingEnable) {
+                    pendingEnable = false
+                    viewModel.update { it.copy(autoSyncEnabled = true) }
+                } else if (granted && settings.autoSyncEnabled) {
+                    viewModel.syncMissingDebtEvents()
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -109,9 +117,12 @@ fun CalendarSettingsScreen(
                         label = stringResource(R.string.calendar_auto_sync),
                         checked = settings.autoSyncEnabled,
                         onCheckedChange = { enabled ->
-                            viewModel.update { it.copy(autoSyncEnabled = enabled) }
                             if (enabled && !hasCalendarPermissions) {
+                                pendingEnable = true
                                 onRequestPermission()
+                            } else {
+                                pendingEnable = false
+                                viewModel.update { it.copy(autoSyncEnabled = enabled) }
                             }
                         },
                     )
@@ -159,11 +170,6 @@ fun CalendarSettingsScreen(
                     ) {
                         Text(stringResource(R.string.calendar_create_debts_calendar))
                     }
-                    Text(
-                        stringResource(R.string.calendar_permission_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
         }

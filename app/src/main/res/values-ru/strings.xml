@@ -9,6 +9,7 @@
     <!-- App language -->
     <string name="app_language_menu">Язык интерфейса</string>
     <string name="app_language_title">Язык приложения</string>
+    <string name="app_language_hint">Язык применится сразу.</string>
     <string name="app_language_system">Как в системе</string>
     <string name="app_language_ru">Русский</string>
     <string name="app_language_en">English</string>
@@ -313,6 +314,8 @@
     <string name="privacy_hide_widget">Скрывать суммы в виджете</string>
     <string name="privacy_data_title">Приватность и данные</string>
     <string name="privacy_data_local">Данные хранятся только на устройстве. Без аккаунтов, рекламы и аналитики.</string>
+    <string name="privacy_mask_note">Скрытие прячет суммы в списках и на виджете. Сами записи остаются.</string>
+    <string name="privacy_write_error">Не удалось сохранить настройку.</string>
     <string name="privacy_data_sync">Синхронизация по Wi-Fi и бэкап в Google Drive работают только по вашему действию.</string>
     <string name="msg_payment_neutral">Операция сохранена</string>
 
@@ -367,6 +370,9 @@
     <string name="backup_password">Пароль резервной копии</string>
     <string name="backup_password_repeat">Повторите пароль</string>
     <string name="backup_password_hint">Пароль шифрует копию. На новом устройстве его нужно ввести снова.</string>
+    <string name="backup_password_min">Не короче %1$d символов</string>
+    <string name="backup_password_show">Показать пароль</string>
+    <string name="backup_password_hide">Скрыть пароль</string>
     <string name="backup_password_mismatch">Пароли не совпадают</string>
     <string name="backup_password_export_title">Пароль для экспорта</string>
     <string name="backup_password_google_title">Пароль для копии на Google Диске</string>
@@ -465,7 +471,7 @@
     <string name="cd_more_options">Ещё</string>
     <string name="cd_navigate_up">Назад</string>
     <string name="settings_open">Настройки</string>
-    <string name="autopilot_round_to_ten">Округлять платёж до $10</string>
+    <string name="autopilot_round_to_ten">Округлять платёж до %1$s</string>
     <string name="loan_category_label">Тип долга</string>
     <string name="loan_category_credit_card">Кредитная карта</string>
     <string name="loan_category_consumer">Потребительский</string>

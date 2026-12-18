@@ -23,6 +23,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -106,18 +109,24 @@ fun AutopilotSettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(stringResource(R.string.autopilot_daily_amount), fontWeight = FontWeight.SemiBold)
+                    var dragCents by remember(settings.dailyAmountCents) {
+                        mutableLongStateOf(settings.dailyAmountCents.coerceIn(AUTOPILOT_MIN_CENTS, AUTOPILOT_MAX_CENTS))
+                    }
                     Text(
-                        Formatters.currencyFromCents(settings.dailyAmountCents),
+                        Formatters.currencyFromCents(dragCents),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Slider(
-                        value = settings.dailyAmountCents.toFloat(),
+                        value = dragCents.toFloat(),
                         onValueChange = { value ->
-                            val stepped = ((value / 100f).toLong()) * 100L
-                            viewModel.update { it.copy(dailyAmountCents = stepped.coerceIn(100L, 10_000L)) }
+                            dragCents = ((value / AUTOPILOT_STEP_CENTS).toLong() * AUTOPILOT_STEP_CENTS)
+                                .coerceIn(AUTOPILOT_MIN_CENTS, AUTOPILOT_MAX_CENTS)
                         },
-                        valueRange = 100f..10_000f,
-                        steps = 20,
+                        onValueChangeFinished = {
+                            viewModel.update { it.copy(dailyAmountCents = dragCents) }
+                        },
+                        valueRange = AUTOPILOT_MIN_CENTS.toFloat()..AUTOPILOT_MAX_CENTS.toFloat(),
+                        steps = autopilotSliderSteps(AUTOPILOT_MIN_CENTS, AUTOPILOT_MAX_CENTS, AUTOPILOT_STEP_CENTS),
                     )
                 }
             }
@@ -160,7 +169,10 @@ fun AutopilotSettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        stringResource(R.string.autopilot_round_to_ten),
+                        stringResource(
+                            R.string.autopilot_round_to_ten,
+                            Formatters.currencyFromCents(1_000L),
+                        ),
                         modifier = Modifier.weight(1f),
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -199,4 +211,14 @@ fun AutopilotSettingsScreen(
             }
         }
     }
+}
+
+private const val AUTOPILOT_MIN_CENTS = 100L
+private const val AUTOPILOT_MAX_CENTS = 10_000L
+private const val AUTOPILOT_STEP_CENTS = 100L
+
+/** Stops between the ends. A 100-cent step across $1..$100 is 98, not 20. */
+internal fun autopilotSliderSteps(minCents: Long, maxCents: Long, stepCents: Long): Int {
+    if (stepCents <= 0L || maxCents <= minCents) return 0
+    return ((maxCents - minCents) / stepCents).toInt() - 1
 }

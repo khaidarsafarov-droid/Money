@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class VoiceSettingsViewModel(
     application: Application,
@@ -35,25 +37,31 @@ class VoiceSettingsViewModel(
     private val _isTestingVoice = MutableStateFlow(false)
     val isTestingVoice: StateFlow<Boolean> = _isTestingVoice.asStateFlow()
 
+    private val scheduleMutex = Mutex()
+
     private val voiceEngine: VoiceReportEngine by lazy {
         VoiceReportEngine(getApplication<MoneyApplication>())
     }
 
     fun setEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            preferencesStore.updateVoiceReportSettings { current ->
-                current.copy(enabled = enabled)
+            scheduleMutex.withLock {
+                preferencesStore.updateVoiceReportSettings { current ->
+                    current.copy(enabled = enabled)
+                }
+                VoiceReportScheduler.syncSchedule(getApplication())
             }
-            VoiceReportScheduler.syncSchedule(getApplication())
         }
     }
 
     fun setReportTime(hour: Int, minute: Int) {
         viewModelScope.launch {
-            preferencesStore.updateVoiceReportSettings { current ->
-                current.copy(reportHour = hour, reportMinute = minute)
+            scheduleMutex.withLock {
+                preferencesStore.updateVoiceReportSettings { current ->
+                    current.copy(reportHour = hour, reportMinute = minute)
+                }
+                VoiceReportScheduler.syncSchedule(getApplication())
             }
-            VoiceReportScheduler.syncSchedule(getApplication())
         }
     }
 

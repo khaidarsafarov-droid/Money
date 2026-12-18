@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +52,7 @@ import com.example.money.voice.VoiceGender
 import com.example.money.voice.VoiceLanguage
 import com.example.money.voice.VoiceReportSpeaker
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,7 +74,8 @@ fun VoiceSettingsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val isTestingVoice by viewModel.isTestingVoice.collectAsStateWithLifecycle()
     var showTimePicker by remember { mutableStateOf(false) }
-    var feedbackMessage by remember { mutableStateOf<String?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     if (showTimePicker) {
         val pickerState = rememberTimePickerState(
@@ -100,21 +105,9 @@ fun VoiceSettingsScreen(
         )
     }
 
-    feedbackMessage?.let { message ->
-        AlertDialog(
-            onDismissRequest = { feedbackMessage = null },
-            title = { Text(stringResource(R.string.voice_settings_test_title)) },
-            text = { Text(message) },
-            confirmButton = {
-                TextButton(onClick = { feedbackMessage = null }) {
-                    Text(stringResource(R.string.action_got_it))
-                }
-            },
-        )
-    }
-
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
@@ -185,11 +178,13 @@ fun VoiceSettingsScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(
                                 selected = settings.language == VoiceLanguage.RU,
+                                enabled = settings.enabled,
                                 onClick = { viewModel.setLanguage(VoiceLanguage.RU) },
                                 label = { Text(stringResource(R.string.voice_settings_language_ru)) },
                             )
                             FilterChip(
                                 selected = settings.language == VoiceLanguage.EN,
+                                enabled = settings.enabled,
                                 onClick = { viewModel.setLanguage(VoiceLanguage.EN) },
                                 label = { Text(stringResource(R.string.voice_settings_language_en)) },
                             )
@@ -202,11 +197,13 @@ fun VoiceSettingsScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(
                                 selected = settings.gender == VoiceGender.MALE,
+                                enabled = settings.enabled,
                                 onClick = { viewModel.setGender(VoiceGender.MALE) },
                                 label = { Text(stringResource(R.string.voice_settings_gender_male)) },
                             )
                             FilterChip(
                                 selected = settings.gender == VoiceGender.FEMALE,
+                                enabled = settings.enabled,
                                 onClick = { viewModel.setGender(VoiceGender.FEMALE) },
                                 label = { Text(stringResource(R.string.voice_settings_gender_female)) },
                             )
@@ -225,6 +222,7 @@ fun VoiceSettingsScreen(
                         )
                         Switch(
                             checked = settings.forceInSilentMode,
+                            enabled = settings.enabled,
                             onCheckedChange = withLightHaptic(
                                 LocalContext.current,
                                 onCheckedChange = viewModel::setForceInSilentMode,
@@ -235,7 +233,7 @@ fun VoiceSettingsScreen(
                     OutlinedButton(
                         onClick = {
                             viewModel.testVoiceReport { result ->
-                                feedbackMessage = when (result) {
+                                val message = when (result) {
                                     VoiceReportSpeaker.SpeakResult.Success -> voiceTestSuccess
                                     VoiceReportSpeaker.SpeakResult.BlockedSilent -> voiceTestSilent
                                     VoiceReportSpeaker.SpeakResult.BlockedDnd -> voiceTestDnd
@@ -243,6 +241,7 @@ fun VoiceSettingsScreen(
                                     VoiceReportSpeaker.SpeakResult.TtsUnavailable -> voiceTestUnavailable
                                     VoiceReportSpeaker.SpeakResult.TtsError -> voiceTestError
                                 }
+                                scope.launch { snackbarHostState.showSnackbar(message) }
                             }
                         },
                         enabled = !isTestingVoice,
