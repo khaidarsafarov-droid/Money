@@ -101,11 +101,13 @@ internal fun LastBackupCard(state: BackupSettingsUiState) {
         if (device.reconnectRequired) {
             Text(stringResource(R.string.backup_google_reconnect), color = MaterialTheme.colorScheme.error)
         }
-        device.lastError?.let { error ->
-            Text(
-                stringResource(R.string.backup_status_error, deviceErrorMessage(error)),
-                color = MaterialTheme.colorScheme.error,
-            )
+        if (state.error == null) {
+            device.lastError?.let { error ->
+                Text(
+                    stringResource(R.string.backup_status_error, deviceErrorMessage(error)),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
         }
     }
 }

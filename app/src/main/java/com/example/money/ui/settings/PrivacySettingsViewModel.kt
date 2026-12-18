@@ -6,8 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.money.MoneyApplication
 import com.example.money.data.datastore.MoneyPreferencesStore
 import com.example.money.settings.PrivacySettings
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -21,10 +24,24 @@ class PrivacySettingsViewModel(
         initialValue = PrivacySettings(),
     )
 
+    private val _writeError = MutableStateFlow(false)
+    val writeError: StateFlow<Boolean> = _writeError.asStateFlow()
+
     fun update(transform: (PrivacySettings) -> PrivacySettings) {
         viewModelScope.launch {
-            preferencesStore.updatePrivacySettings(transform)
+            try {
+                preferencesStore.updatePrivacySettings(transform)
+                _writeError.value = false
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _writeError.value = true
+            }
         }
+    }
+
+    fun dismissWriteError() {
+        _writeError.value = false
     }
 
     class Factory(

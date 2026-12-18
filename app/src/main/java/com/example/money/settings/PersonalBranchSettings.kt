@@ -22,6 +22,7 @@ data class PersonalBranchSettings(
     }
 
     fun enabledAutoChannels(): List<MessagingChannel> = buildList {
+        if (!debtAutoMessageEnabled) return emptyList()
         if (debtAutoMessageSms) add(MessagingChannel.SMS)
         if (debtAutoMessageWhatsapp) add(MessagingChannel.WHATSAPP)
         if (debtAutoMessageTelegram) add(MessagingChannel.TELEGRAM)

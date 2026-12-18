@@ -45,6 +45,7 @@ fun PrivacySettingsScreen(
         factory = PrivacySettingsViewModel.Factory(app),
     )
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val writeError by viewModel.writeError.collectAsStateWithLifecycle()
 
     Scaffold(
         modifier = modifier,
@@ -78,6 +79,18 @@ fun PrivacySettingsScreen(
                 checked = settings.hideOnWidget,
                 onCheckedChange = { checked -> viewModel.update { it.copy(hideOnWidget = checked) } },
             )
+            Text(
+                text = stringResource(R.string.privacy_mask_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (writeError) {
+                Text(
+                    text = stringResource(R.string.privacy_write_error),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             Text(
                 text = stringResource(R.string.privacy_data_title),
                 style = MaterialTheme.typography.titleMedium,

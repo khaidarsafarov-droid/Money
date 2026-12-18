@@ -44,6 +44,15 @@ class CalendarSettingsViewModel(
         }
     }
 
+    fun syncMissingDebtEvents() {
+        viewModelScope.launch {
+            val current = preferencesStore.calendarSettings.first()
+            if (current.autoSyncEnabled) {
+                debtCalendarReconciler.reconcileMissingActiveEvents(current)
+            }
+        }
+    }
+
     private suspend fun syncMissingDebtEvents(settings: CalendarSettings) {
         debtCalendarReconciler.reconcileMissingActiveEvents(settings)
     }

@@ -33,7 +33,6 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,7 +48,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.money.MoneyApplication
 import com.example.money.R
-import com.example.money.ui.debtors.DebtorsViewModel
 import com.example.money.ui.util.withLightHaptic
 import java.util.Locale
 
@@ -61,31 +59,11 @@ fun DebtNotificationSettingsScreen(
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as MoneyApplication
-    val viewModel: DebtorsViewModel = viewModel(
-        factory = DebtorsViewModel.Factory(
-            app.debtorRepository,
-            app.debtReminderScheduler,
-            app.preferencesStore,
-            app.debtCalendarSyncService,
-            app.personalDebtMessageScheduler,
-        ),
+    val viewModel: NotificationSettingsViewModel = viewModel(
+        factory = NotificationSettingsViewModel.Factory(app),
     )
-    val settings by viewModel.personalBranchSettings.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     var showTimePicker by remember { mutableStateOf(false) }
-
-    LaunchedEffect(settings.debtAutoMessageEnabled) {
-        app.syncPersonalDebtMessageSchedule()
-    }
-    LaunchedEffect(
-        settings.debtNotificationsEnabled,
-        settings.clientNotificationsEnabled,
-        settings.debtAdvanceRemind1Day,
-        settings.debtAdvanceRemind3Days,
-        settings.reminderHour,
-        settings.reminderMinute,
-    ) {
-        app.rescheduleDebtReminders()
-    }
 
     if (showTimePicker) {
         val pickerState = rememberTimePickerState(
@@ -100,7 +78,7 @@ fun DebtNotificationSettingsScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.updatePersonalBranchSettings {
+                        viewModel.update {
                             it.copy(reminderHour = pickerState.hour, reminderMinute = pickerState.minute)
                         }
                         showTimePicker = false
@@ -141,28 +119,28 @@ fun DebtNotificationSettingsScreen(
                 label = stringResource(R.string.debt_notification_personal),
                 checked = settings.debtNotificationsEnabled,
                 onCheckedChange = { enabled ->
-                    viewModel.updatePersonalBranchSettings { it.copy(debtNotificationsEnabled = enabled) }
+                    viewModel.update { it.copy(debtNotificationsEnabled = enabled) }
                 },
             )
             SettingsToggle(
                 label = stringResource(R.string.debt_notification_clients),
                 checked = settings.clientNotificationsEnabled,
                 onCheckedChange = { enabled ->
-                    viewModel.updatePersonalBranchSettings { it.copy(clientNotificationsEnabled = enabled) }
+                    viewModel.update { it.copy(clientNotificationsEnabled = enabled) }
                 },
             )
             SettingsToggle(
                 label = stringResource(R.string.debt_notification_advance_3d),
                 checked = settings.debtAdvanceRemind3Days,
                 onCheckedChange = { enabled ->
-                    viewModel.updatePersonalBranchSettings { it.copy(debtAdvanceRemind3Days = enabled) }
+                    viewModel.update { it.copy(debtAdvanceRemind3Days = enabled) }
                 },
             )
             SettingsToggle(
                 label = stringResource(R.string.debt_notification_advance_1d),
                 checked = settings.debtAdvanceRemind1Day,
                 onCheckedChange = { enabled ->
-                    viewModel.updatePersonalBranchSettings { it.copy(debtAdvanceRemind1Day = enabled) }
+                    viewModel.update { it.copy(debtAdvanceRemind1Day = enabled) }
                 },
             )
             Row(
@@ -202,35 +180,40 @@ fun DebtNotificationSettingsScreen(
                 label = stringResource(R.string.debt_auto_message_enabled),
                 checked = settings.debtAutoMessageEnabled,
                 onCheckedChange = { enabled ->
-                    viewModel.updatePersonalBranchSettings { it.copy(debtAutoMessageEnabled = enabled) }
+                    viewModel.update { it.copy(debtAutoMessageEnabled = enabled) }
                 },
             )
+            val channelsEnabled = settings.debtAutoMessageEnabled
             SettingsToggle(
                 label = stringResource(R.string.debt_auto_message_sms),
                 checked = settings.debtAutoMessageSms,
+                enabled = channelsEnabled,
                 onCheckedChange = { enabled ->
-                    viewModel.updatePersonalBranchSettings { it.copy(debtAutoMessageSms = enabled) }
+                    viewModel.update { it.copy(debtAutoMessageSms = enabled) }
                 },
             )
             SettingsToggle(
                 label = stringResource(R.string.debt_auto_message_whatsapp),
                 checked = settings.debtAutoMessageWhatsapp,
+                enabled = channelsEnabled,
                 onCheckedChange = { enabled ->
-                    viewModel.updatePersonalBranchSettings { it.copy(debtAutoMessageWhatsapp = enabled) }
+                    viewModel.update { it.copy(debtAutoMessageWhatsapp = enabled) }
                 },
             )
             SettingsToggle(
                 label = stringResource(R.string.debt_auto_message_telegram),
                 checked = settings.debtAutoMessageTelegram,
+                enabled = channelsEnabled,
                 onCheckedChange = { enabled ->
-                    viewModel.updatePersonalBranchSettings { it.copy(debtAutoMessageTelegram = enabled) }
+                    viewModel.update { it.copy(debtAutoMessageTelegram = enabled) }
                 },
             )
             SettingsToggle(
                 label = stringResource(R.string.debt_auto_message_email),
                 checked = settings.debtAutoMessageEmail,
+                enabled = channelsEnabled,
                 onCheckedChange = { enabled ->
-                    viewModel.updatePersonalBranchSettings { it.copy(debtAutoMessageEmail = enabled) }
+                    viewModel.update { it.copy(debtAutoMessageEmail = enabled) }
                 },
             )
         }
@@ -241,6 +224,7 @@ fun DebtNotificationSettingsScreen(
 private fun SettingsToggle(
     label: String,
     checked: Boolean,
+    enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     androidx.compose.foundation.layout.Row(
@@ -249,14 +233,23 @@ private fun SettingsToggle(
             .heightIn(min = 48.dp)
             .toggleable(
                 value = checked,
+                enabled = enabled,
                 role = Role.Switch,
                 onValueChange = withLightHaptic(LocalContext.current, onCheckedChange = onCheckedChange),
             ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, modifier = Modifier.weight(1f).padding(end = 8.dp))
-        Switch(checked = checked, onCheckedChange = null)
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
+            color = if (enabled) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            },
+        )
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 

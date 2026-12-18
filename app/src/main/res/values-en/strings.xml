@@ -10,6 +10,7 @@
     <!-- App language -->
     <string name="app_language_menu">Interface language</string>
     <string name="app_language_title">App language</string>
+    <string name="app_language_hint">The language applies right away.</string>
     <string name="app_language_system">System default</string>
     <string name="app_language_ru">Русский</string>
     <string name="app_language_en">English</string>
@@ -337,6 +338,8 @@
     <string name="privacy_hide_widget">Hide amounts on widget</string>
     <string name="privacy_data_title">Privacy and data</string>
     <string name="privacy_data_local">Data stays on this device. No accounts, ads, or analytics.</string>
+    <string name="privacy_mask_note">Hiding covers amounts in lists and on the widget. The records stay.</string>
+    <string name="privacy_write_error">Could not save the setting.</string>
     <string name="privacy_data_sync">Wi-Fi sync and Google Drive backup run only when you ask.</string>
     <string name="msg_payment_neutral">Transaction saved</string>
 
@@ -415,7 +418,7 @@
     <string name="action_next">Next</string>
     <string name="action_done">Done</string>
     <string name="action_close">Close</string>
-    <string name="autopilot_round_to_ten">Round payment to $10</string>
+    <string name="autopilot_round_to_ten">Round payment to %1$s</string>
     <string name="loan_category_label">Debt type</string>
     <string name="loan_category_credit_card">Credit card</string>
     <string name="loan_category_consumer">Consumer loan</string>
@@ -599,6 +602,9 @@
     <string name="backup_password">Backup password</string>
     <string name="backup_password_repeat">Repeat password</string>
     <string name="backup_password_hint">The password encrypts this backup. A replacement device will ask for it again.</string>
+    <string name="backup_password_min">At least %1$d characters</string>
+    <string name="backup_password_show">Show password</string>
+    <string name="backup_password_hide">Hide password</string>
     <string name="backup_password_mismatch">Passwords do not match</string>
     <string name="backup_password_export_title">Export password</string>
     <string name="backup_password_google_title">Google Drive backup password</string>

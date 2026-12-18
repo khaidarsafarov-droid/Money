@@ -4,10 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
@@ -32,7 +38,10 @@ internal fun BackupPasswordDialog(
 ) {
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
-    val valid = password.isNotEmpty() && (!requireConfirmation || password == confirmation)
+    var passwordVisible by remember { mutableStateOf(false) }
+    val longEnough = !requireConfirmation || password.length >= BACKUP_PASSWORD_MIN_LENGTH
+    val valid = password.isNotEmpty() && longEnough && (!requireConfirmation || password == confirmation)
+    val transformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -43,11 +52,32 @@ internal fun BackupPasswordDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(stringResource(R.string.backup_password_hint))
+                if (requireConfirmation) {
+                    Text(
+                        stringResource(R.string.backup_password_min, BACKUP_PASSWORD_MIN_LENGTH),
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    )
+                }
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
                     label = { Text(stringResource(R.string.backup_password)) },
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation = transformation,
+                    isError = requireConfirmation && password.isNotEmpty() && !longEnough,
+                    trailingIcon = {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(
+                                imageVector = if (passwordVisible) {
+                                    Icons.Outlined.VisibilityOff
+                                } else {
+                                    Icons.Outlined.Visibility
+                                },
+                                contentDescription = stringResource(
+                                    if (passwordVisible) R.string.backup_password_hide else R.string.backup_password_show,
+                                ),
+                            )
+                        }
+                    },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -64,7 +94,7 @@ internal fun BackupPasswordDialog(
                             null
                         },
                         isError = confirmation.isNotEmpty() && password != confirmation,
-                        visualTransformation = PasswordVisualTransformation(),
+                        visualTransformation = transformation,
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -232,3 +262,4 @@ internal fun DeleteAllLocalDataDialog(
 }
 
 private const val DELETE_CONFIRMATION = "DELETE"
+private const val BACKUP_PASSWORD_MIN_LENGTH = 8
