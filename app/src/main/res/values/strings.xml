@@ -336,6 +336,9 @@
     <string name="trash_empty">Корзина пуста</string>
     <string name="trash_restore">Восстановить</string>
     <string name="trash_purge">Удалить навсегда</string>
+    <string name="trash_days_left">Осталось %1$d дн.</string>
+    <string name="trash_purge_title">Удалить навсегда?</string>
+    <string name="trash_purge_body">«%1$s» исчезнет без восстановления.</string>
     <string name="overpay_title">Переплата +%1$s</string>
     <string name="overpay_remaining">Остаток: %1$s</string>
     <string name="overpay_settle">Закрыть долг</string>
@@ -351,7 +354,7 @@
     <string name="advisor_title">Финансовый советник</string>
     <string name="advisor_open">Советник</string>
     <string name="advisor_prompt_first">С чего начать?</string>
-    <string name="advisor_prompt_extra">Что если +$50?</string>
+    <string name="advisor_prompt_extra">Что если +%1$s?</string>
     <string name="advisor_prompt_motivation">Мотивация</string>
     <string name="advisor_prompt_overview">Сводка</string>
     <string name="advisor_prompt_overdue">Просрочки</string>

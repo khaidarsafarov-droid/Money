@@ -382,22 +382,7 @@ class DebtorsViewModel(
         note: String,
         phone: String,
     ): Boolean {
-        val advanced = addDebtAdvanceSync(match.id, amountCents, givenAt, note)
-        val fresh = debtorRepository.getDebtorById(match.id) ?: return advanced
-        val due = if (dateDue > 0L && (fresh.dateDue <= 0L || dateDue < fresh.dateDue)) dateDue else fresh.dateDue
-        val nextPhone = if (fresh.phone.isBlank() && phone.isNotBlank()) phone.trim() else fresh.phone
-        if (due != fresh.dateDue || nextPhone != fresh.phone) {
-            debtorRepository.updateDebtor(
-                fresh.copy(dateDue = due, phone = nextPhone),
-                fresh.affectsBalance,
-            )
-            val updated = debtorRepository.getDebtorById(match.id) ?: fresh
-            if (!updated.isPaid) {
-                scheduleDebtReminders(updated)
-                syncDebtToCalendar(updated, force = true)
-            }
-        }
-        return advanced
+        return addDebtAdvanceSync(match.id, amountCents, givenAt, note, dateDue, phone)
     }
 
     fun updateDebtor(
@@ -468,8 +453,10 @@ class DebtorsViewModel(
         amountCents: Long,
         givenAt: Long,
         note: String,
+        dateDue: Long? = null,
+        phone: String? = null,
     ): Boolean {
-        val saved = debtorRepository.addDebtAdvance(debtorId, amountCents, givenAt, note)
+        val saved = debtorRepository.addDebtAdvance(debtorId, amountCents, givenAt, note, dateDue, phone)
         val debtor = debtorRepository.getDebtorById(debtorId)
         if (saved && debtor != null && !debtor.isPaid) {
             scheduleDebtReminders(debtor)

@@ -47,9 +47,10 @@ fun IncomeIdeasDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val totalRemaining = debtors
-        .filter { it.debtType == DebtType.DEBTOR && !it.isPaid }
-        .sumOf { it.remainingAmountCents }
+    val owed = debtors.filter { it.debtType == DebtType.DEBTOR && !it.isPaid }
+    val totalRemaining = owed.sumOf { it.remainingAmountCents }
+    val owedCurrency = owed.map { it.currency }.filter { it.isNotBlank() }.distinct().singleOrNull()
+        ?: Formatters.activeRegion.currencyCode
     val monthsToAccelerate = 12
     val extraNeeded = if (totalRemaining > 0) {
         (totalRemaining + monthsToAccelerate - 1) / monthsToAccelerate
@@ -71,7 +72,7 @@ fun IncomeIdeasDialog(
                     Text(
                         text = stringResource(
                             R.string.income_calculator_hint,
-                            Formatters.currencyFromCents(extraNeeded, hide = hideAmounts),
+                            Formatters.currencyFromCents(extraNeeded, owedCurrency, hide = hideAmounts),
                             monthsToAccelerate,
                         ),
                         style = MaterialTheme.typography.bodyMedium,
@@ -82,7 +83,9 @@ fun IncomeIdeasDialog(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                         onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(resource.url)))
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(resource.url)))
+                            }
                         },
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {

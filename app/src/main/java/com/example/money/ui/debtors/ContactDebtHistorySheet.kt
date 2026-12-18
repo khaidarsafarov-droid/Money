@@ -44,6 +44,8 @@ fun ContactDebtHistorySheet(
     val history = remember(lookupKey, allDebtors) {
         ContactDebtHistoryEngine.aggregate(allDebtors, lookupKey, displayName)
     }
+    val summaryCurrency = history.debts.map { it.currency }.filter { it.isNotBlank() }.distinct()
+        .singleOrNull() ?: Formatters.activeRegion.currencyCode
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -81,7 +83,7 @@ fun ContactDebtHistorySheet(
                         text = stringResource(
                             R.string.contact_history_active_summary,
                             history.activeDebtCount,
-                            Formatters.currencyFromCents(history.activeRemainingCents, hide = hideAmounts),
+                            Formatters.currencyFromCents(history.activeRemainingCents, summaryCurrency, hide = hideAmounts),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -141,7 +143,11 @@ fun ContactDebtHistorySheet(
                                 )
                             }
                             Text(
-                                text = Formatters.currencyFromCents(debtor.targetAmountCents, hide = hideAmounts),
+                                text = Formatters.currencyFromCents(
+                                    debtor.targetAmountCents,
+                                    debtor.currency,
+                                    hide = hideAmounts,
+                                ),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -158,7 +164,11 @@ fun ContactDebtHistorySheet(
                                 Text(
                                     text = stringResource(
                                         R.string.debtor_remaining,
-                                        Formatters.currencyFromCents(debtor.remainingAmountCents, hide = hideAmounts),
+                                        Formatters.currencyFromCents(
+                                            debtor.remainingAmountCents,
+                                            debtor.currency,
+                                            hide = hideAmounts,
+                                        ),
                                     ),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
@@ -181,7 +191,11 @@ fun ContactDebtHistorySheet(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = Formatters.currencyFromCents(entry.payment.amountCents, hide = hideAmounts),
+                                text = Formatters.currencyFromCents(
+                                    entry.payment.amountCents,
+                                    entry.payment.currency.ifBlank { Formatters.activeRegion.currencyCode },
+                                    hide = hideAmounts,
+                                ),
                                 fontWeight = FontWeight.Medium,
                             )
                             Text(

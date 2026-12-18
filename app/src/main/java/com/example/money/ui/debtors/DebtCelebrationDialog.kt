@@ -113,7 +113,9 @@ fun DebtCelebrationDialog(
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, shareText)
                     }
-                    context.startActivity(Intent.createChooser(intent, null))
+                    runCatching {
+                        context.startActivity(Intent.createChooser(intent, null))
+                    }
                     onDismiss()
                 },
             ) {

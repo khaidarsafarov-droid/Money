@@ -74,6 +74,9 @@ interface SavingsGoalDao {
     @Query("SELECT * FROM savings_goal WHERE is_deleted = 1 ORDER BY deleted_at_utc DESC")
     suspend fun getDeleted(): List<SavingsGoalEntity>
 
+    @Query("SELECT * FROM savings_goal WHERE is_deleted = 1 ORDER BY deleted_at_utc DESC")
+    fun observeDeleted(): Flow<List<SavingsGoalEntity>>
+
     @Query(
         """
         UPDATE savings_goal

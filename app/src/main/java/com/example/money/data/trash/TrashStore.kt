@@ -6,6 +6,8 @@ import com.example.money.data.mapper.toDomain
 import com.example.money.domain.repository.DebtorRepository
 import com.example.money.domain.repository.GoalRepository
 import com.example.money.staged.StagedDeleteKind
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 data class TrashItem(
     val kind: StagedDeleteKind,
@@ -23,8 +25,20 @@ class TrashStore(
     private val debtorRepository: DebtorRepository,
     private val goalRepository: GoalRepository,
 ) {
-    suspend fun items(): List<TrashItem> {
-        val debts = debtorDao.getDeleted().map { entity ->
+    fun observe(): Flow<List<TrashItem>> = combine(
+        debtorDao.observeDeleted(),
+        goalDao.observeDeleted(),
+    ) { debts, goals ->
+        toItems(debts, goals)
+    }
+
+    suspend fun items(): List<TrashItem> = toItems(debtorDao.getDeleted(), goalDao.getDeleted())
+
+    private fun toItems(
+        debts: List<com.example.money.data.local.entity.DebtorEntity>,
+        goals: List<com.example.money.data.local.entity.SavingsGoalEntity>,
+    ): List<TrashItem> {
+        val debtItems = debts.map { entity ->
             TrashItem(
                 kind = StagedDeleteKind.DEBT,
                 id = entity.id,
@@ -35,7 +49,7 @@ class TrashStore(
                 originDeviceId = entity.originDeviceId,
             )
         }
-        val goals = goalDao.getDeleted().map { entity ->
+        val goalItems = goals.map { entity ->
             TrashItem(
                 kind = StagedDeleteKind.GOAL,
                 id = entity.id,
@@ -46,7 +60,7 @@ class TrashStore(
                 originDeviceId = entity.originDeviceId,
             )
         }
-        return (debts + goals).sortedByDescending { it.deletedAtUtc }
+        return (debtItems + goalItems).sortedByDescending { it.deletedAtUtc }
     }
 
     suspend fun restore(item: TrashItem) {
@@ -99,5 +113,14 @@ class TrashStore(
 
     companion object {
         const val RETENTION_MS: Long = 30L * 24L * 60L * 60L * 1000L
+        private const val DAY_MS: Long = 24L * 60L * 60L * 1000L
+
+        /** Whole days left in the 30-day window, rounded up, never above 30. */
+        fun daysRemaining(deletedAtUtc: Long, now: Long = System.currentTimeMillis()): Int {
+            if (deletedAtUtc <= 0L) return 0
+            val left = deletedAtUtc + RETENTION_MS - now
+            if (left <= 0L) return 0
+            return ((left + DAY_MS - 1) / DAY_MS).toInt().coerceAtMost(30)
+        }
     }
 }

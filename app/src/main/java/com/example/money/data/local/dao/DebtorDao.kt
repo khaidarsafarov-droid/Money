@@ -137,6 +137,15 @@ interface DebtorDao {
 
     @Query(
         """
+        SELECT * FROM debtor
+        WHERE is_deleted = 1
+        ORDER BY deleted_at_utc DESC
+        """,
+    )
+    fun observeDeleted(): Flow<List<DebtorEntity>>
+
+    @Query(
+        """
         UPDATE debtor
         SET is_deleted = 0,
             deleted_at_utc = NULL,
