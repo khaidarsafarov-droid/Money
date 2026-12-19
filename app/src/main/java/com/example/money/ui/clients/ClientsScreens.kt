@@ -12,9 +12,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -51,6 +54,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -61,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -85,7 +90,7 @@ import com.example.money.ui.components.MoneyButton
 import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.MoneyTextField
 import com.example.money.ui.components.bringIntoViewOnFocus
-import com.example.money.ui.components.scrollAboveIme
+import com.example.money.ui.motion.ValidationShakeState
 import com.example.money.ui.components.CircleActionButton
 import com.example.money.ui.components.QuickPaymentSheet
 import com.example.money.ui.home.FinoraAvatar
@@ -370,49 +375,109 @@ fun ClientEditorScreen(
             ) { onBack() }
         }
     }
-    Scaffold(
-        topBar = {
-            LargeTopAppBar(
-                title = {
-                    Text(
-                        stringResource(
-                            if (clientId == null) R.string.clients_add else R.string.clients_edit,
-                        ),
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
+    ClientEditorForm(
+        isNew = clientId == null,
+        name = name,
+        phone = phone,
+        email = email,
+        company = company,
+        note = note,
+        nameError = nameError,
+        shake = shake,
+        onNameChange = {
+            name = it
+            nameError = false
+        },
+        onPhoneChange = { phone = it },
+        onEmailChange = { email = it },
+        onCompanyChange = { company = it },
+        onNoteChange = { note = it },
+        onPickContact = {
+            if (SmsPermissions.canReadContacts(context)) {
+                contactPicker.launch(null)
+            } else {
+                permissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+            }
+        },
+        onSave = saveClient,
+        onBack = onBack,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ClientEditorForm(
+    isNew: Boolean,
+    name: String,
+    phone: String,
+    email: String,
+    company: String,
+    note: String,
+    nameError: Boolean,
+    shake: ValidationShakeState,
+    onNameChange: (String) -> Unit,
+    onPhoneChange: (String) -> Unit,
+    onEmailChange: (String) -> Unit,
+    onCompanyChange: (String) -> Unit,
+    onNoteChange: (String) -> Unit,
+    onPickContact: () -> Unit,
+    onSave: () -> Unit,
+    onBack: () -> Unit,
+    nameFieldModifier: Modifier = Modifier,
+    phoneFieldModifier: Modifier = Modifier,
+) {
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val title = stringResource(if (isNew) R.string.clients_add else R.string.clients_edit)
+    val back: @Composable () -> Unit = {
+        IconButton(onClick = onBack) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.action_back),
             )
+        }
+    }
+    Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding(),
+        topBar = {
+            if (imeVisible) {
+                TopAppBar(
+                    title = { Text(title) },
+                    navigationIcon = back,
+                )
+            } else {
+                LargeTopAppBar(
+                    title = { Text(title) },
+                    navigationIcon = back,
+                )
+            }
         },
         bottomBar = {
             MoneyButton(
                 text = stringResource(R.string.action_save),
-                onClick = saveClient,
+                onClick = onSave,
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .imePadding()
                     .padding(16.dp),
             )
         },
     ) { padding ->
+        // Lift the whole scaffold once. Padding the Save bar and the form
+        // separately applied the IME inset twice and collapsed the fields.
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .scrollAboveIme(rememberScrollState())
+                .consumeWindowInsets(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OutlinedTextField(
                 value = name,
-                onValueChange = {
-                    name = it
-                    nameError = false
-                },
+                onValueChange = onNameChange,
                 label = { Text(stringResource(R.string.clients_name)) },
                 isError = nameError,
                 supportingText = if (nameError) {
@@ -423,12 +488,13 @@ fun ClientEditorScreen(
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(nameFieldModifier)
                     .moneyValidationShake(shake.trigger)
                     .bringIntoViewOnFocus(),
             )
             OutlinedTextField(
                 value = phone,
-                onValueChange = { phone = it },
+                onValueChange = onPhoneChange,
                 label = { Text(stringResource(R.string.clients_phone)) },
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Phone,
@@ -437,11 +503,12 @@ fun ClientEditorScreen(
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(phoneFieldModifier)
                     .bringIntoViewOnFocus(),
             )
             OutlinedTextField(
                 value = email,
-                onValueChange = { email = it },
+                onValueChange = onEmailChange,
                 label = { Text(stringResource(R.string.clients_email)) },
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Email,
@@ -454,7 +521,7 @@ fun ClientEditorScreen(
             )
             OutlinedTextField(
                 value = company,
-                onValueChange = { company = it },
+                onValueChange = onCompanyChange,
                 label = { Text(stringResource(R.string.clients_company)) },
                 singleLine = true,
                 modifier = Modifier
@@ -463,21 +530,13 @@ fun ClientEditorScreen(
             )
             OutlinedTextField(
                 value = note,
-                onValueChange = { note = it },
+                onValueChange = onNoteChange,
                 label = { Text(stringResource(R.string.clients_note)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .bringIntoViewOnFocus(),
             )
-            TextButton(
-                onClick = {
-                    if (SmsPermissions.canReadContacts(context)) {
-                        contactPicker.launch(null)
-                    } else {
-                        permissionLauncher.launch(Manifest.permission.READ_CONTACTS)
-                    }
-                },
-            ) {
+            TextButton(onClick = onPickContact) {
                 Icon(Icons.Outlined.Contacts, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.clients_pick_contact))
@@ -738,7 +797,8 @@ fun ClientDetailScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .scrollAboveIme(rememberScrollState())
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

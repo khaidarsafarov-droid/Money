@@ -59,7 +59,6 @@ import com.example.money.ui.components.MoneyButton
 import com.example.money.ui.components.MoneyDialog
 import com.example.money.ui.components.MoneyTextField
 import com.example.money.ui.components.bringIntoViewOnFocus
-import com.example.money.ui.components.scrollAboveIme
 import com.example.money.ui.theme.MoneySpacing
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.InputValidators
@@ -370,7 +369,7 @@ private fun NoteEditor(
                 onFlushNoteDraft(title, body)
                 onBack()
             }
-            .scrollAboveIme(rememberScrollState())
+            .verticalScroll(rememberScrollState())
             .padding(MoneySpacing.lg),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

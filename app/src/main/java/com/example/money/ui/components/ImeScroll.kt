@@ -50,6 +50,9 @@ fun rememberTextFocus(): TextFocusState = remember { TextFocusState() }
  * Shrinks the scroll viewport by the IME, then scrolls inside that viewport.
  * Padding has to come before [verticalScroll], otherwise the focused field is
  * treated as visible while it sits under the keyboard.
+ *
+ * Apply this only when an ancestor has not already consumed [WindowInsets.ime]
+ * and a sibling has not already lifted the same content above the keyboard.
  */
 @Composable
 fun Modifier.scrollAboveIme(state: ScrollState): Modifier = imePadding().verticalScroll(state)

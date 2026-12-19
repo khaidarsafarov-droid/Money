@@ -1,6 +1,7 @@
 package com.example.money.ui.home
 
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -47,6 +48,7 @@ import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
@@ -299,6 +301,7 @@ fun HomeScreen(
     var openDebtSearch by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var showWorkClients by rememberSaveable { mutableStateOf(false) }
+    var lastDebtListTab by rememberSaveable { mutableStateOf(DebtTab.OwesMe) }
     var photoLines by remember { mutableStateOf<List<ParsedDebtLine>?>(null) }
     var photoBusy by remember { mutableStateOf(false) }
     val cameraFile = remember { mutableStateOf<java.io.File?>(null) }
@@ -695,10 +698,34 @@ fun HomeScreen(
         val syncState by app.syncService.connectionState.collectAsStateWithLifecycle()
 
         val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+        val page = HomeTab.entries.getOrElse(selectedTab) { HomeTab.Home }
+        val backTarget = homeBackTarget(
+            selectedTab = page,
+            openNoteId = openNoteId,
+            debtTab = debtTab,
+            showWorkClients = showWorkClients,
+            tablet = isTablet,
+        )
+        fun navigateHomeBack() {
+            when (backTarget) {
+                HomeBackTarget.None -> Unit
+                HomeBackTarget.CloseNote -> openNoteId = null
+                HomeBackTarget.NotesToMore -> selectedTab = HomeTab.More.ordinal
+                HomeBackTarget.LeaveCalendar -> debtListViewModel.setDebtTab(lastDebtListTab)
+                HomeBackTarget.LeaveWorkClients -> showWorkClients = false
+                HomeBackTarget.TabToHome -> selectedTab = HomeTab.Home.ordinal
+            }
+        }
+        BackHandler(enabled = backTarget != HomeBackTarget.None, onBack = ::navigateHomeBack)
+        LaunchedEffect(debtTab) {
+            if (debtTab != DebtTab.Calendar) lastDebtListTab = debtTab
+        }
         val topBar: @Composable () -> Unit = {
-            val page = HomeTab.entries.getOrElse(selectedTab) { HomeTab.Home }
             val title = when {
+                openNoteId != null -> stringResource(R.string.tab_notes)
+                page == HomeTab.Notes -> stringResource(R.string.tab_notes)
                 page == HomeTab.Debts && showWorkClients -> stringResource(R.string.clients_title)
+                page == HomeTab.Debts && debtTab == DebtTab.Calendar -> stringResource(R.string.debt_tab_calendar)
                 page == HomeTab.Debts -> stringResource(R.string.tab_debts)
                 page == HomeTab.Goals -> stringResource(R.string.section_goals)
                 page == HomeTab.More -> stringResource(R.string.nav_more)
@@ -712,6 +739,16 @@ fun HomeScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                },
+                navigationIcon = {
+                    if (homeShowsBackButton(backTarget)) {
+                        IconButton(onClick = ::navigateHomeBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.cd_navigate_up),
+                            )
+                        }
+                    }
                 },
                 scrollBehavior = scrollBehavior,
                 actions = {
