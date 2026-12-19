@@ -60,6 +60,8 @@ import com.example.money.ui.budget.BudgetActionResult
 import com.example.money.ui.budget.BudgetViewModel
 import com.example.money.ui.components.CircleActionButton
 import com.example.money.ui.components.GoalStatusBadge
+import com.example.money.ui.motion.goalSharedKey
+import com.example.money.ui.motion.moneySharedBounds
 import com.example.money.ui.theme.finoraGoalBrush
 import com.example.money.ui.util.Formatters
 import kotlinx.coroutines.launch
@@ -190,6 +192,7 @@ fun GoalDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(96.dp)
+                            .moneySharedBounds(goalSharedKey(goal.id))
                             .background(finoraGoalBrush(goal.name.hashCode())),
                     )
                     Column(

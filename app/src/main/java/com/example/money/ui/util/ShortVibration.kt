@@ -1,5 +1,6 @@
 package com.example.money.ui.util
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
@@ -8,6 +9,9 @@ import android.os.VibratorManager
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalView
 
 enum class HapticStrength {
     LIGHT,
@@ -78,25 +82,59 @@ internal fun systemMotionEnabled(context: Context): Boolean = try {
     true
 }
 
-internal enum class MoneyHaptic {
+enum class MoneyHaptic {
     Confirm,
     Reject,
     ClockTick,
+    Tick,
+    GestureThreshold,
     LongPress,
 }
 
-internal fun hapticConstant(kind: MoneyHaptic, sdk: Int): Int = when (kind) {
+@SuppressLint("InlinedApi")
+fun hapticConstant(kind: MoneyHaptic, sdk: Int): Int = when (kind) {
     MoneyHaptic.Confirm ->
         if (sdk >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
     MoneyHaptic.Reject ->
         if (sdk >= Build.VERSION_CODES.R) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
     MoneyHaptic.ClockTick -> HapticFeedbackConstants.CLOCK_TICK
+    MoneyHaptic.Tick ->
+        if (sdk >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+        } else {
+            HapticFeedbackConstants.CLOCK_TICK
+        }
+    MoneyHaptic.GestureThreshold -> when {
+        sdk >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE
+        sdk >= Build.VERSION_CODES.R -> HapticFeedbackConstants.GESTURE_START
+        else -> HapticFeedbackConstants.VIRTUAL_KEY
+    }
     MoneyHaptic.LongPress -> HapticFeedbackConstants.LONG_PRESS
 }
 
-internal fun View.moneyHaptic(kind: MoneyHaptic) {
+fun View.moneyHaptic(kind: MoneyHaptic) {
     if (!systemHapticsEnabled(context)) return
     performHapticFeedback(hapticConstant(kind, Build.VERSION.SDK_INT))
+}
+
+@Composable
+fun rememberMoneyHaptic(): (MoneyHaptic) -> Unit {
+    val view = LocalView.current
+    return remember(view) {
+        { kind -> view.moneyHaptic(kind) }
+    }
+}
+
+@Composable
+fun hapticClick(
+    kind: MoneyHaptic = MoneyHaptic.Tick,
+    onClick: () -> Unit,
+): () -> Unit {
+    val haptic = rememberMoneyHaptic()
+    return {
+        haptic(kind)
+        onClick()
+    }
 }
 
 private fun systemVibrator(context: Context): Vibrator? {

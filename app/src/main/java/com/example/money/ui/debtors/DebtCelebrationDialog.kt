@@ -10,6 +10,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,7 +64,7 @@ fun DebtCelebrationDialog(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CelebrationReward.entries.forEach { reward ->
-                        FilterChip(
+                        MoneyFilterChip(
                             selected = selectedReward == reward,
                             onClick = { selectedReward = reward },
                             label = {

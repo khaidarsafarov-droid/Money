@@ -60,6 +60,7 @@ import com.example.money.ui.debtors.DebtorSort
 import com.example.money.ui.motion.AnimatedAmount
 import com.example.money.ui.motion.MotionGlyph
 import com.example.money.ui.motion.MotionGlyphIcon
+import com.example.money.ui.motion.goalSharedKey
 import com.example.money.ui.motion.moneySharedBounds
 import com.example.money.ui.motion.pressScale
 import com.example.money.ui.motion.rememberDrawFraction
@@ -606,7 +607,7 @@ private fun FinoraGoalPreview(
     val drawFraction = rememberDrawFraction(goal.progressFraction)
     Column(
         modifier = modifier
-            .moneySharedBounds("goal-detail-${goal.id}")
+            .moneySharedBounds(goalSharedKey(goal.id))
             .pressScale()
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surface)

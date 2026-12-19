@@ -72,7 +72,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -300,7 +300,6 @@ internal fun PhoneHomeLayout(
                 },
                 label = "phoneHomeTab",
             ) { tabIndex ->
-            CompositionLocalProvider(com.example.money.ui.motion.LocalMoneyVisibility provides this) {
             val page = HomeTab.entries[tabIndex]
             if (page == HomeTab.More) {
                 MorePage(
@@ -456,12 +455,12 @@ internal fun PhoneHomeLayout(
                         modifier = Modifier.padding(horizontal = MoneySpacing.lg),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        FilterChip(
+                        MoneyFilterChip(
                             selected = goalFilter == com.example.money.ui.goal.GoalListFilter.ACTIVE,
                             onClick = { goalFilter = com.example.money.ui.goal.GoalListFilter.ACTIVE },
                             label = { Text(stringResource(R.string.goal_filter_active)) },
                         )
-                        FilterChip(
+                        MoneyFilterChip(
                             selected = goalFilter == com.example.money.ui.goal.GoalListFilter.COMPLETED,
                             onClick = { goalFilter = com.example.money.ui.goal.GoalListFilter.COMPLETED },
                             label = { Text(stringResource(R.string.goal_filter_completed)) },
@@ -572,7 +571,6 @@ internal fun PhoneHomeLayout(
                         onAddDebt = onAddDebt,
                     )
                 }
-            }
             }
             }
         }

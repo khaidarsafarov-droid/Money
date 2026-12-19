@@ -1,7 +1,6 @@
 package com.example.money.ui.motion
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -41,11 +40,11 @@ fun AnimatedAmount(
         modifier = modifier,
         transitionSpec = {
             (
-                fadeIn(tween(MoneyMotion.short, easing = MoneyMotion.emphasizedDecelerate)) +
-                    slideInVertically(tween(MoneyMotion.short, easing = MoneyMotion.emphasizedDecelerate)) { it / 5 }
+                fadeIn(MoneyMotion.effectsSpec(true)) +
+                    slideInVertically(MoneyMotion.spatialSpec(true)) { it / 5 }
                 ) togetherWith (
-                fadeOut(tween(MoneyMotion.fadeOut, easing = MoneyMotion.emphasizedAccelerate)) +
-                    slideOutVertically(tween(MoneyMotion.fadeOut, easing = MoneyMotion.emphasizedAccelerate)) { -it / 5 }
+                fadeOut(MoneyMotion.effectsSpec(true)) +
+                    slideOutVertically(MoneyMotion.spatialSpec(true)) { -it / 5 }
                 )
         },
         label = "amount",

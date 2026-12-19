@@ -19,6 +19,8 @@ import androidx.compose.material3.Button
 import com.example.money.ui.motion.MotionGlyph
 import com.example.money.ui.motion.MotionGlyphIcon
 import com.example.money.ui.motion.moneySheetMotion
+import com.example.money.ui.motion.rememberValidationShake
+import androidx.compose.ui.platform.LocalView
 import com.example.money.ui.util.MoneyHaptic
 import com.example.money.ui.util.moneyHaptic
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.example.money.R
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.MaterialTheme
 import com.example.money.contacts.ContactResolver
 import com.example.money.contacts.PickedContact
@@ -166,6 +169,8 @@ fun DebtorFormDialog(
 
     var nameError by remember { mutableStateOf<String?>(null) }
     var amountError by remember { mutableStateOf<String?>(null) }
+    val shake = rememberValidationShake()
+    val hapticView = LocalView.current
     val amountBelowPaidError = stringResource(R.string.error_amount_below_paid)
     var dateError by remember { mutableStateOf<String?>(null) }
 
@@ -250,6 +255,7 @@ fun DebtorFormDialog(
         title = title,
         onDismiss = onDismiss,
         confirmLabel = stringResource(R.string.action_save),
+        shakeTrigger = shake.trigger,
         onConfirm = {
             nameError = InputValidators.validateName(name)?.let(context::getString)
             amountError = InputValidators.validateAmount(amountText)?.let(context::getString)
@@ -262,11 +268,13 @@ fun DebtorFormDialog(
             }
             if (nameError != null || amountError != null || dateError != null) {
                 if (dateError != null) showDue = true
+                shake.shake()
                 return@MoneyFormSheet
             }
             val amount = InputValidators.parseAmount(amountText) ?: return@MoneyFormSheet
             val interestRateBps = existingDebtor?.interestRateBps ?: 0
             onDebtTypeChange(resolvedType)
+            hapticView.moneyHaptic(MoneyHaptic.Confirm)
             onConfirm(
                 name.trim(),
                 amount,
@@ -368,22 +376,22 @@ fun DebtorFormDialog(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
+                MoneyFilterChip(
                     selected = false,
                     onClick = { dateGiven = System.currentTimeMillis() },
                     label = { Text(stringResource(R.string.debt_chip_today)) },
                 )
-                FilterChip(
+                MoneyFilterChip(
                     selected = showDue,
                     onClick = { showDue = !showDue },
                     label = { Text(stringResource(R.string.debt_chip_due)) },
                 )
-                FilterChip(
+                MoneyFilterChip(
                     selected = showNote,
                     onClick = { showNote = !showNote },
                     label = { Text(stringResource(R.string.debt_note_label)) },
                 )
-                FilterChip(
+                MoneyFilterChip(
                     selected = showDetails,
                     onClick = { showDetails = !showDetails },
                     label = { Text(stringResource(R.string.action_more)) },
@@ -453,7 +461,7 @@ fun DebtorFormDialog(
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("USD", "RUB", "EUR", "UZS", "KZT", "GBP").forEach { code ->
-                        FilterChip(
+                        MoneyFilterChip(
                             selected = currencyCode == code,
                             onClick = { currencyCode = code },
                             label = { Text(code) },
@@ -463,7 +471,7 @@ fun DebtorFormDialog(
                 if (resolvedType == DebtType.DEBTOR) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         LoanCategory.entries.forEach { category ->
-                            FilterChip(
+                            MoneyFilterChip(
                                 selected = loanCategory == category,
                                 onClick = { loanCategory = category },
                                 label = { Text(loanCategoryLabel(category)) },

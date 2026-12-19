@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,10 +78,10 @@ fun AppLanguageScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     AppLanguage.entries.forEach { language ->
-                        FilterChip(
+                        MoneyFilterChip(
                             selected = selectedLanguage == language,
                             onClick = {
-                                if (selectedLanguage == language) return@FilterChip
+                                if (selectedLanguage == language) return@MoneyFilterChip
                                 selectedLanguage = language
                                 AppLanguageManager.persistAndApply(context, language)
                             },

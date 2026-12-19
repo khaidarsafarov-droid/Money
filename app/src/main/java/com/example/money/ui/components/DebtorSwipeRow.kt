@@ -10,11 +10,9 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -116,18 +114,12 @@ fun DebtorSwipeRow(
                     Alignment.CenterEnd
                 },
             ) {
-                if (label.isNotBlank()) {
-                    androidx.compose.foundation.layout.Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(icon, contentDescription = label, tint = contentColor)
-                        Text(
-                            text = label,
-                            color = contentColor,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    }
-                }
+                SwipeActionChrome(
+                    state = dismissState,
+                    icon = icon,
+                    label = label,
+                    contentColor = contentColor,
+                )
             }
         },
         content = { content() },

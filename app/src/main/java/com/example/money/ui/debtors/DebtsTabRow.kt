@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.FilterChip
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -201,7 +202,7 @@ fun DebtorFilterRow(
             } else {
                 stringResource(option.labelRes)
             }
-            FilterChip(
+            MoneyFilterChip(
                 selected = selected,
                 onClick = { onFilterSelected(option) },
                 label = {
@@ -272,7 +273,7 @@ internal fun DebtFilterAndSearch(
                 hideFilters = showClients,
                 leading = onToggleClients?.let { toggle ->
                     {
-                        FilterChip(
+                        MoneyFilterChip(
                             selected = showClients,
                             onClick = toggle,
                             label = {

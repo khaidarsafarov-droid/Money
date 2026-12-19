@@ -19,12 +19,13 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Savings
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.example.money.ui.motion.HOME_ADD_FAB_SHARED_KEY
+import com.example.money.ui.motion.MoneyInWindowSheet
+import com.example.money.ui.motion.moneySharedBounds
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +53,6 @@ enum class AddAction {
  * Bottom sheet for pages whose plus button offers more than one record type.
  * [actions] limits the list to that page. [highlighted] is listed first.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddActionSheet(
     highlighted: AddAction,
@@ -68,10 +68,11 @@ fun AddActionSheet(
     onPhoto: () -> Unit = {},
 ) {
     val ordered = actions.sortedBy { action -> if (action == highlighted) 0 else 1 }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    MoneyInWindowSheet(onDismiss = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .moneySharedBounds(HOME_ADD_FAB_SHARED_KEY, remeasure = true)
                 .navigationBarsPadding()
                 .padding(horizontal = MoneySpacing.lg)
                 .padding(bottom = MoneySpacing.xl),
@@ -111,7 +112,6 @@ fun AddActionSheet(
 }
 
 /** Debts plus menu: type a debt, or import one from a photo. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DebtAddMenuSheet(
     onDismiss: () -> Unit,
@@ -119,7 +119,7 @@ fun DebtAddMenuSheet(
     onCamera: () -> Unit,
     onGallery: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    MoneyInWindowSheet(onDismiss = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

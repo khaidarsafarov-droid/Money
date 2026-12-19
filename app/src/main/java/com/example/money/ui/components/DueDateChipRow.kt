@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.FilterChip
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -63,7 +64,7 @@ private fun DueChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    FilterChip(
+    MoneyFilterChip(
         selected = selected,
         onClick = onClick,
         label = { Text(label) },

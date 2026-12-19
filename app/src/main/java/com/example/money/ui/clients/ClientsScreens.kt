@@ -37,6 +37,7 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -95,7 +96,11 @@ import com.example.money.export.DebtHistoryShare
 import com.example.money.ui.util.HapticStrength
 import com.example.money.ui.util.vibrate
 import com.example.money.ui.util.vibrateShort
+import com.example.money.ui.motion.moneyValidationShake
+import com.example.money.ui.motion.rememberValidationShake
 import com.example.money.ui.util.Formatters
+import com.example.money.ui.util.MoneyHaptic
+import com.example.money.ui.util.rememberMoneyHaptic
 import com.example.money.ui.util.InputValidators
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -169,7 +174,7 @@ fun ClientListScreen(
             )
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(ClientSort.entries, key = { it.name }) { option ->
-                    FilterChip(
+                    MoneyFilterChip(
                         selected = sort == option,
                         onClick = { viewModel.setSort(option) },
                         label = {
@@ -342,10 +347,14 @@ fun ClientEditorScreen(
         if (granted) contactPicker.launch(null)
     }
 
+    val shake = rememberValidationShake()
+    val haptic = rememberMoneyHaptic()
     val saveClient = {
         if (name.isBlank()) {
             nameError = true
+            shake.shake()
         } else {
+            haptic(MoneyHaptic.Confirm)
             viewModel.save(
                 Client(
                     id = existing?.id ?: 0L,
@@ -414,6 +423,7 @@ fun ClientEditorScreen(
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .moneyValidationShake(shake.trigger)
                     .bringIntoViewOnFocus(),
             )
             OutlinedTextField(

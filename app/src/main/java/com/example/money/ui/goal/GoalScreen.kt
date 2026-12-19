@@ -29,6 +29,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -69,6 +70,7 @@ import com.example.money.domain.util.GoalChallengeEngines
 import com.example.money.domain.util.GoalPsychologyEngines
 import com.example.money.settings.AutopilotStrategy
 import com.example.money.settings.FinancialPsychotype
+import com.example.money.ui.motion.rememberDrawFraction
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.InputValidators
 import com.example.money.ui.util.withLightHaptic
@@ -418,12 +420,12 @@ private fun PayoffPlanCard(
         )
         if (!expanded) return@HubCard
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
+            MoneyFilterChip(
                 selected = strategy == AutopilotStrategy.AVALANCHE,
                 onClick = { onStrategyChange(AutopilotStrategy.AVALANCHE) },
                 label = { Text(stringResource(R.string.autopilot_strategy_avalanche)) },
             )
-            FilterChip(
+            MoneyFilterChip(
                 selected = strategy == AutopilotStrategy.SNOWBALL,
                 onClick = { onStrategyChange(AutopilotStrategy.SNOWBALL) },
                 label = { Text(stringResource(R.string.autopilot_strategy_snowball)) },
@@ -451,8 +453,9 @@ private fun PayoffPlanCard(
                         else -> stringResource(R.string.goal_hub_close_soon)
                     }
                     Text("→ $closeLabel", style = MaterialTheme.typography.bodySmall)
+                    val planFraction = rememberDrawFraction(item.progressPercent / 100f)
                     LinearProgressIndicator(
-                        progress = { item.progressPercent / 100f },
+                        progress = planFraction,
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                     )
                 }
@@ -557,7 +560,7 @@ private fun BadgesCard(badgeIds: Set<String>) {
         Text(stringResource(R.string.goal_hub_badges_title), fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             badgeIds.forEach { badgeId ->
-                FilterChip(
+                MoneyFilterChip(
                     selected = true,
                     onClick = {},
                     enabled = false,
@@ -656,8 +659,9 @@ private fun ChallengesCard(
                         else -> challenge.targetDays
                     }
                     if (target != null && target > 0) {
+                        val challengeFraction = rememberDrawFraction(challenge.progressDays.toFloat() / target)
                         LinearProgressIndicator(
-                            progress = { challenge.progressDays.toFloat() / target },
+                            progress = challengeFraction,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         )
                         Text(
@@ -846,7 +850,7 @@ private fun LuckDiaryEntryDialog(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     categories.forEach { (id, labelRes) ->
-                        FilterChip(
+                        MoneyFilterChip(
                             selected = category == id,
                             onClick = { category = id },
                             label = { Text(stringResource(labelRes)) },

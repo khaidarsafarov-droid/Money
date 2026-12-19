@@ -46,6 +46,9 @@ import com.example.money.ui.debtors.DebtDueStatus
 import com.example.money.ui.debtors.dueStatus
 import com.example.money.ui.debtors.initials
 import com.example.money.ui.motion.PaidCheck
+import com.example.money.ui.motion.debtCardSharedKey
+import com.example.money.ui.motion.debtorAvatarSharedKey
+import com.example.money.ui.motion.moneySharedBounds
 import com.example.money.ui.motion.pressScale
 import com.example.money.ui.theme.MoneyRadius
 import com.example.money.ui.theme.MoneySpacing
@@ -115,6 +118,7 @@ fun DebtorListItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .moneySharedBounds(debtCardSharedKey(debtor.id))
                 .clip(RoundedCornerShape(MoneyRadius.lg))
                 .background(rowBackground)
                 .pressScale()
@@ -153,7 +157,12 @@ fun DebtorListItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MoneySpacing.sm),
         ) {
-            DebtorAvatar(name = debtor.name, overdue = isOverdue, sharedKey = "debtor-${debtor.id}", paid = debtor.isPaid)
+            DebtorAvatar(
+                name = debtor.name,
+                overdue = isOverdue,
+                sharedKey = debtorAvatarSharedKey(debtor.id),
+                paid = debtor.isPaid,
+            )
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -195,6 +204,7 @@ private fun DebtorAvatar(name: String, overdue: Boolean, sharedKey: Any, paid: B
         Box(
             modifier = Modifier
                 .size(40.dp)
+                .moneySharedBounds(sharedKey)
                 .clip(RoundedCornerShape(13.dp))
                 .background(finoraAvatarColor(name))
                 .clearAndSetSemantics { },
