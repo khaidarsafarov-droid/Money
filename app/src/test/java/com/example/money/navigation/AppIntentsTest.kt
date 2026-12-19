@@ -83,4 +83,15 @@ class AppIntentsTest {
 
         assertEquals(HomeTab.Goals, config.initialTab)
     }
+
+    @Test
+    fun parseLaunchConfig_quickPaymentOpensDebts() {
+        val config = AppIntents.parseLaunchConfig(
+            Intent().putExtra(AppIntents.EXTRA_ACTION, AppIntents.ACTION_QUICK_PAYMENT),
+        )
+
+        assertEquals(HomeTab.Debts, config.initialTab)
+        assertEquals(true, config.openQuickPaymentPicker)
+        assertEquals(false, config.withoutOneShotActions().openQuickPaymentPicker)
+    }
 }

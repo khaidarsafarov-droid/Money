@@ -242,6 +242,7 @@ fun HomeScreen(
 
     var selectedTab by remember { mutableIntStateOf(launchConfig.initialTab.ordinal) }
     val showAddDebtorDialogState = remember { mutableStateOf(false) }
+    var noteDebtDraft by remember { mutableStateOf<com.example.money.ui.notes.NoteDebtDraft?>(null) }
     var showAddDebtorDialog by showAddDebtorDialogState
     val editDebtorState = remember { mutableStateOf<Debtor?>(null) }
     var editDebtor by editDebtorState
@@ -483,6 +484,7 @@ fun HomeScreen(
         launchConfig.highlightDebtorId,
         launchConfig.openDebtPaymentForDebtorId,
         launchConfig.openWeeklyCheckIn,
+        launchConfig.openQuickPaymentPicker,
     ) {
         selectedTab = launchConfig.initialTab.ordinal
         tabletSection = when (launchConfig.initialTab) {
@@ -532,6 +534,17 @@ fun HomeScreen(
         if (launchConfig.openWeeklyCheckIn) {
             debtListViewModel.setDebtTab(DebtTab.IOwe)
             debtorsViewModel.openCheckIn()
+        }
+
+        if (launchConfig.openQuickPaymentPicker) {
+            selectedTab = HomeTab.Debts.ordinal
+            tabletSection = HomeSection.Debts
+            val payable = allDebtors.filter { !it.isPaid && it.remainingAmountCents > 0L }
+            when (payable.size) {
+                0 -> showAddDebtorDialog = true
+                1 -> showDebtPaymentDialog = payable.first()
+                else -> Unit
+            }
         }
 
         onLaunchConfigConsumed()
@@ -625,6 +638,8 @@ fun HomeScreen(
         showCurrencyPickerState = showCurrencyPickerState,
         showAddSheetState = showAddSheetState,
         showAdvisorSheetState = showAdvisorSheetState,
+        noteDebtDraft = noteDebtDraft,
+        onNoteDebtDraftConsumed = { noteDebtDraft = null },
         onDebtWithDueDateSaved = {
             requestNotificationPermissionIfNeeded(NotificationPermissionReason.FIRST_DUE_DEBT)
         },
@@ -940,6 +955,10 @@ fun HomeScreen(
                         undo = { noteViewModel.undoDeleteNote(id) },
                     )
                 },
+                onConvertNoteToDebt = { note, total ->
+                    noteDebtDraft = com.example.money.ui.notes.NoteDebtDraft(note.title, total, note.body)
+                    showAddDebtorDialog = true
+                },
                 onAddLine = noteViewModel::addLine,
                 onUpdateLine = noteViewModel::updateLine,
                 onDeleteLine = { noteId, lineId ->
@@ -1065,6 +1084,11 @@ fun HomeScreen(
                         undo = { noteViewModel.undoDeleteNote(id) },
                     )
                 },
+                onConvertNoteToDebt = { note, total ->
+                    noteDebtDraft = com.example.money.ui.notes.NoteDebtDraft(note.title, total, note.body)
+                    showAddDebtorDialog = true
+                },
+                onOpenGoalHub = onOpenGoalHub,
                 onAddLine = noteViewModel::addLine,
                 onUpdateLine = noteViewModel::updateLine,
                 onDeleteLine = { noteId, lineId ->

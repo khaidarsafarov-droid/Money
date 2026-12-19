@@ -92,6 +92,8 @@ internal fun HomeDialogs(
     showCurrencyPickerState: MutableState<Boolean>,
     showAddSheetState: MutableState<Boolean>,
     showAdvisorSheetState: MutableState<Boolean>,
+    noteDebtDraft: com.example.money.ui.notes.NoteDebtDraft? = null,
+    onNoteDebtDraftConsumed: () -> Unit = {},
     onDebtWithDueDateSaved: () -> Unit = {},
     onPaymentFromAddSheet: () -> Unit = {},
     onPhotoFromAddSheet: () -> Unit = {},
@@ -149,8 +151,14 @@ internal fun HomeDialogs(
             onDebtTypeChange = { chosenDebtType = it },
             availableBalance = availableBalanceCents,
             allDebtors = allDebtors,
+            initialName = noteDebtDraft?.name.orEmpty(),
+            initialAmountCents = noteDebtDraft?.amountCents ?: 0L,
+            initialNote = noteDebtDraft?.note.orEmpty(),
             onViewContactHistory = openContactHistory,
-            onDismiss = { showAddDebtorDialog = false },
+            onDismiss = {
+                showAddDebtorDialog = false
+                onNoteDebtDraftConsumed()
+            },
             onConfirm = { name, amount, dateGiven, dateDue, affectsBalance, note, loanCategory, interestRateBps, contactLookupKey, contactUri, contactPhotoUri, phone, email, currencyCode ->
                 debtorsViewModel.addDebtor(
                     name = name,
@@ -170,6 +178,7 @@ internal fun HomeDialogs(
                     currency = currencyCode,
                 )
                 showAddDebtorDialog = false
+                onNoteDebtDraftConsumed()
                 if (dateDue > 0L) onDebtWithDueDateSaved()
                 scope.launch { showMessage(context.getString(R.string.msg_debtor_added)) }
             },

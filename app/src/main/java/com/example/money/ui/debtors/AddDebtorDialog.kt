@@ -81,6 +81,9 @@ fun DebtorFormDialog(
     existingDebtor: Debtor? = null,
     @Suppress("UNUSED_PARAMETER") availableBalance: Long,
     allDebtors: List<Debtor> = emptyList(),
+    initialName: String = "",
+    initialAmountCents: Long = 0L,
+    initialNote: String = "",
     onDismiss: () -> Unit,
     onViewContactHistory: ((String, String) -> Unit)? = null,
     onDebtTypeChange: (DebtType) -> Unit = {},
@@ -113,16 +116,17 @@ fun DebtorFormDialog(
     }
 
     var name by remember(existingDebtor?.id, debtType) {
-        mutableStateOf(existingDebtor?.name.orEmpty())
+        mutableStateOf(existingDebtor?.name ?: initialName)
     }
     var amountText by remember(existingDebtor?.id, debtType) {
         mutableStateOf(
             existingDebtor?.let { formatAmountForInput(MoneyMath.fromCents(it.targetAmountCents)) }
+                ?: initialAmountCents.takeIf { it > 0L }?.let { formatAmountForInput(MoneyMath.fromCents(it)) }
                 .orEmpty(),
         )
     }
     var note by remember(existingDebtor?.id, debtType) {
-        mutableStateOf(existingDebtor?.note.orEmpty())
+        mutableStateOf(existingDebtor?.note ?: initialNote)
     }
     var affectsBalance by remember(existingDebtor?.id, debtType) {
         mutableStateOf(existingDebtor?.affectsBalance ?: false)

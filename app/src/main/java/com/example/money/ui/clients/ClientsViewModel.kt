@@ -78,6 +78,19 @@ class ClientsViewModel(
         }
     }
 
+    fun deleteClient(id: Long, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            clientRepository.delete(id)
+            onDone()
+        }
+    }
+
+    fun restoreClient(id: Long) {
+        viewModelScope.launch {
+            clientRepository.restore(id)
+        }
+    }
+
     fun addDebt(
         client: Client,
         amountCents: Long,

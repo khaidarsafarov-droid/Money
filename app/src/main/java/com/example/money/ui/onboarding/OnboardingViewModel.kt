@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.money.data.datastore.MoneyPreferencesStore
+import com.example.money.settings.AppMode
+import com.example.money.settings.CurrencyRegion
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,16 +19,18 @@ import kotlinx.coroutines.withContext
 data class OnboardingDraft(
     val firstName: String = "",
     val lastName: String = "",
+    val currency: CurrencyRegion = CurrencyRegion.US,
+    val appMode: AppMode = AppMode.PERSONAL,
 )
 
 /** Joins a first and last name into the single stored display name. */
 internal fun combinePersonName(firstName: String, lastName: String): String =
     listOf(firstName.trim(), lastName.trim()).filter { it.isNotEmpty() }.joinToString(" ")
 
-/** Both name parts are required. The button follows this value as the fields change. */
+/** First name is enough to continue. Last name stays optional. */
 internal fun onboardingCanContinue(draft: OnboardingDraft): Boolean =
     isPersonNamePart(draft.firstName, required = true) &&
-        isPersonNamePart(draft.lastName, required = true)
+        isPersonNamePart(draft.lastName, required = false)
 
 /** A required part must be a real name. A blank optional part is accepted. */
 internal fun isPersonNamePart(value: String, required: Boolean): Boolean {
@@ -58,18 +62,34 @@ class OnboardingViewModel(
         _draft.value = _draft.value.copy(lastName = name)
     }
 
-    /** Saves the name and leaves any previously stored answers untouched. */
+    fun updateCurrency(region: CurrencyRegion) {
+        _draft.value = _draft.value.copy(currency = region)
+    }
+
+    fun updateAppMode(mode: AppMode) {
+        _draft.value = _draft.value.copy(appMode = mode)
+    }
+
+    /** Saves the name, currency, and mode chosen during first launch. */
     fun complete(onFinished: () -> Unit) {
-        if (!canContinue.value) return
-        val name = combinePersonName(_draft.value.firstName, _draft.value.lastName)
+        val draft = _draft.value
+        val name = combinePersonName(draft.firstName, draft.lastName)
         viewModelScope.launch {
             withContext(NonCancellable) {
-                preferencesStore.updateUserProfile { current ->
-                    current.copy(
-                        displayName = name,
-                        onboardingCompleted = true,
-                    )
+                if (name.isNotBlank()) {
+                    preferencesStore.updateUserProfile { current ->
+                        current.copy(
+                            displayName = name,
+                            onboardingCompleted = true,
+                        )
+                    }
+                } else {
+                    preferencesStore.updateUserProfile { current ->
+                        current.copy(onboardingCompleted = true)
+                    }
                 }
+                preferencesStore.setCurrencyRegion(draft.currency)
+                preferencesStore.setAppMode(draft.appMode)
             }
             onFinished()
         }

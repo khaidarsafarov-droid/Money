@@ -67,8 +67,14 @@ interface ClientDao {
     @Query("SELECT * FROM client")
     suspend fun getAllOnce(): List<ClientEntity>
 
-    @Query("SELECT * FROM debtor WHERE client_id = :clientId AND mode = :mode")
+    @Query("SELECT * FROM debtor WHERE client_id = :clientId AND mode = :mode AND is_deleted = 0")
     fun observeDebts(clientId: Long, mode: String): Flow<List<DebtorEntity>>
+
+    @Query("UPDATE client SET deleted = 1, sync_updated_at = :now WHERE id = :id")
+    suspend fun markDeleted(id: Long, now: Long)
+
+    @Query("UPDATE client SET deleted = 0, sync_updated_at = :now WHERE id = :id")
+    suspend fun restore(id: Long, now: Long)
 
     @Insert
     suspend fun insert(client: ClientEntity): Long

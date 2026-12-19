@@ -12,6 +12,7 @@ data class HomeLaunchConfig(
     val highlightDebtorId: Long? = null,
     val openDebtPaymentForDebtorId: Long? = null,
     val openWeeklyCheckIn: Boolean = false,
+    val openQuickPaymentPicker: Boolean = false,
 ) {
     fun withoutOneShotActions(): HomeLaunchConfig = copy(
         openExpenseDialog = false,
@@ -20,6 +21,7 @@ data class HomeLaunchConfig(
         highlightDebtorId = null,
         openDebtPaymentForDebtorId = null,
         openWeeklyCheckIn = false,
+        openQuickPaymentPicker = false,
     )
 }
 

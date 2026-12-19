@@ -57,9 +57,21 @@ class GoalProgressWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val snapshot = WidgetGoalRepository(context).observeSnapshot().first()
+        val appearance = (context.applicationContext as? MoneyApplication)
+            ?.preferencesStore
+            ?.appearanceSettings
+            ?.first()
+        val dynamic = appearance?.dynamicColor != false &&
+            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
         provideContent {
-            GlanceTheme(colors = WidgetColorProviders) {
-                GoalWidgetContent(context = context, snapshot = snapshot)
+            if (dynamic) {
+                GlanceTheme {
+                    GoalWidgetContent(context = context, snapshot = snapshot, dynamicColor = true)
+                }
+            } else {
+                GlanceTheme(colors = WidgetColorProviders) {
+                    GoalWidgetContent(context = context, snapshot = snapshot, dynamicColor = false)
+                }
             }
         }
     }
@@ -142,12 +154,21 @@ private fun style(
 internal fun GoalWidgetContent(
     context: Context,
     snapshot: WidgetGoalSnapshot,
+    dynamicColor: Boolean = false,
 ) {
     val size = LocalSize.current
     val compact = size.height < 132.dp
     val pad = widgetContentPadding(size.height)
     val openApp = actionStartActivity(AppIntents.openAppIntent(context))
     val addDebt = actionStartActivity(AppIntents.addDebtIntent(context))
+    val payment = actionStartActivity(AppIntents.quickPaymentIntent(context))
+    val titleColor = if (dynamicColor) GlanceTheme.colors.onSurface else Title
+    val labelColor = if (dynamicColor) GlanceTheme.colors.onSurfaceVariant else Label
+    val positiveColor = if (dynamicColor) GlanceTheme.colors.primary else Mint
+    val negativeColor = if (dynamicColor) GlanceTheme.colors.error else Pink
+    val plusFill = if (dynamicColor) GlanceTheme.colors.primary else PlusFill
+    val plusInk = if (dynamicColor) GlanceTheme.colors.onPrimary else PlusInk
+    val track = if (dynamicColor) GlanceTheme.colors.surfaceVariant else Track
     val trackWidth = widgetGoalTrackWidth(size.width, pad)
     val fillWidth = widgetProgressFillWidth(trackWidth, snapshot.featuredGoalPercent)
     val sideBySide = widgetSideBySideAmounts(size.width)
@@ -156,26 +177,40 @@ internal fun GoalWidgetContent(
         modifier = GlanceModifier
             .fillMaxSize()
             .cornerRadius(widgetOuterRadius(context))
-            .background(ImageProvider(R.drawable.widget_card_bg))
+            .then(
+                if (dynamicColor) {
+                    GlanceModifier.background(GlanceTheme.colors.widgetBackground)
+                } else {
+                    GlanceModifier.background(ImageProvider(R.drawable.widget_card_bg))
+                },
+            )
             .clickable(openApp)
             .padding(pad),
         verticalAlignment = Alignment.Vertical.Top,
     ) {
-        WidgetHeader(context = context, addDebt = addDebt, compact = compact)
+        WidgetHeader(
+            context = context,
+            addDebt = addDebt,
+            payment = payment,
+            compact = compact,
+            titleColor = titleColor,
+            plusFill = plusFill,
+            plusInk = plusInk,
+        )
         Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
             if (sideBySide) {
                 Spacer(modifier = GlanceModifier.height(if (compact) 4.dp else 10.dp))
-                AmountColumns(context, snapshot, compact)
+                AmountColumns(context, snapshot, compact, labelColor, positiveColor, negativeColor)
             } else if (compact) {
                 Spacer(modifier = GlanceModifier.height(4.dp))
-                InlineDebts(context, snapshot)
+                InlineDebts(context, snapshot, labelColor, positiveColor, negativeColor)
             } else {
                 Spacer(modifier = GlanceModifier.height(8.dp))
-                StackedAmounts(context, snapshot)
+                StackedAmounts(context, snapshot, labelColor, positiveColor, negativeColor)
             }
             Spacer(modifier = GlanceModifier.defaultWeight())
             if (snapshot.hasFeaturedGoal) {
-                GoalFooter(snapshot, fillWidth, compact)
+                GoalFooter(snapshot, fillWidth, compact, titleColor, labelColor, positiveColor, track)
             }
         }
     }
@@ -185,7 +220,11 @@ internal fun GoalWidgetContent(
 private fun WidgetHeader(
     context: Context,
     addDebt: Action,
+    payment: Action,
     compact: Boolean,
+    titleColor: ColorProvider,
+    plusFill: ColorProvider,
+    plusInk: ColorProvider,
 ) {
     val chip = widgetPlusSize(LocalSize.current.height)
     Row(
@@ -194,23 +233,40 @@ private fun WidgetHeader(
     ) {
         Text(
             text = context.getString(R.string.home_brand),
-            style = style(Title, if (compact) 16.sp else 18.sp, FontWeight.Medium),
+            style = style(titleColor, if (compact) 16.sp else 18.sp, FontWeight.Medium),
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight(),
         )
         Box(
             modifier = GlanceModifier
+                .height(chip)
+                .cornerRadius(chip / 2)
+                .background(plusFill)
+                .clickable(payment)
+                .padding(horizontal = 8.dp)
+                .semantics { contentDescription = context.getString(R.string.widget_add_payment) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = context.getString(R.string.widget_payment),
+                style = style(plusInk, if (compact) 11.sp else 12.sp, FontWeight.Bold),
+                maxLines = 1,
+            )
+        }
+        Spacer(modifier = GlanceModifier.width(6.dp))
+        Box(
+            modifier = GlanceModifier
                 .width(chip)
                 .height(chip)
                 .cornerRadius(chip / 2)
-                .background(PlusFill)
+                .background(plusFill)
                 .clickable(addDebt)
                 .semantics { contentDescription = context.getString(R.string.widget_add_debt) },
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = context.getString(R.string.widget_plus),
-                style = style(PlusInk, if (compact) 16.sp else 20.sp, FontWeight.Bold),
+                style = style(plusInk, if (compact) 16.sp else 20.sp, FontWeight.Bold),
                 maxLines = 1,
             )
         }
@@ -222,6 +278,9 @@ private fun AmountColumns(
     context: Context,
     snapshot: WidgetGoalSnapshot,
     compact: Boolean,
+    labelColor: ColorProvider,
+    positiveColor: ColorProvider,
+    negativeColor: ColorProvider,
 ) {
     val owes = maskFromCents(snapshot.owedToMeCents, snapshot)
     val owe = maskFromCents(snapshot.iOweCents, snapshot)
@@ -236,13 +295,13 @@ private fun AmountColumns(
         Column(modifier = GlanceModifier.defaultWeight()) {
             Text(
                 text = context.getString(R.string.debt_dashboard_owes_me),
-                style = style(Label, labelSize),
+                style = style(labelColor, labelSize),
                 maxLines = 1,
             )
             Spacer(modifier = GlanceModifier.height(2.dp))
             Text(
                 text = owes,
-                style = style(Mint, hero, FontWeight.Bold),
+                style = style(positiveColor, hero, FontWeight.Bold),
                 maxLines = 1,
             )
         }
@@ -252,13 +311,13 @@ private fun AmountColumns(
         ) {
             Text(
                 text = context.getString(R.string.debt_dashboard_i_owe),
-                style = style(Label, labelSize, align = TextAlign.End),
+                style = style(labelColor, labelSize, align = TextAlign.End),
                 maxLines = 1,
             )
             Spacer(modifier = GlanceModifier.height(2.dp))
             Text(
                 text = owe,
-                style = style(Pink, secondary, FontWeight.Bold, TextAlign.End),
+                style = style(negativeColor, secondary, FontWeight.Bold, TextAlign.End),
                 maxLines = 1,
             )
         }
@@ -269,6 +328,9 @@ private fun AmountColumns(
 private fun StackedAmounts(
     context: Context,
     snapshot: WidgetGoalSnapshot,
+    labelColor: ColorProvider,
+    positiveColor: ColorProvider,
+    negativeColor: ColorProvider,
 ) {
     val owes = maskFromCents(snapshot.owedToMeCents, snapshot)
     val owe = maskFromCents(snapshot.iOweCents, snapshot)
@@ -277,14 +339,16 @@ private fun StackedAmounts(
     AmountStack(
         label = context.getString(R.string.debt_dashboard_owes_me),
         amount = owes,
-        amountColor = Mint,
+        amountColor = positiveColor,
+        labelColor = labelColor,
         amountSize = hero,
     )
     Spacer(modifier = GlanceModifier.height(8.dp))
     AmountStack(
         label = context.getString(R.string.debt_dashboard_i_owe),
         amount = owe,
-        amountColor = Pink,
+        amountColor = negativeColor,
+        labelColor = labelColor,
         amountSize = widgetSecondaryAmountSize(hero),
     )
 }
@@ -294,9 +358,10 @@ private fun AmountStack(
     label: String,
     amount: String,
     amountColor: ColorProvider,
+    labelColor: ColorProvider,
     amountSize: androidx.compose.ui.unit.TextUnit,
 ) {
-    Text(text = label, style = style(Label, 12.sp), maxLines = 1)
+    Text(text = label, style = style(labelColor, 12.sp), maxLines = 1)
     Spacer(modifier = GlanceModifier.height(2.dp))
     Text(text = amount, style = style(amountColor, amountSize, FontWeight.Bold), maxLines = 1)
 }
@@ -305,6 +370,9 @@ private fun AmountStack(
 private fun InlineDebts(
     context: Context,
     snapshot: WidgetGoalSnapshot,
+    labelColor: ColorProvider,
+    positiveColor: ColorProvider,
+    negativeColor: ColorProvider,
 ) {
     val owes = maskFromCents(snapshot.owedToMeCents, snapshot)
     val owe = maskFromCents(snapshot.iOweCents, snapshot)
@@ -313,14 +381,16 @@ private fun InlineDebts(
     InlineDebt(
         label = context.getString(R.string.debt_dashboard_owes_me),
         amount = owes,
-        amountColor = Mint,
+        amountColor = positiveColor,
+        labelColor = labelColor,
         amountSize = hero,
     )
     Spacer(modifier = GlanceModifier.height(2.dp))
     InlineDebt(
         label = context.getString(R.string.debt_dashboard_i_owe),
         amount = owe,
-        amountColor = Pink,
+        amountColor = negativeColor,
+        labelColor = labelColor,
         amountSize = widgetSecondaryAmountSize(hero),
     )
 }
@@ -330,6 +400,7 @@ private fun InlineDebt(
     label: String,
     amount: String,
     amountColor: ColorProvider,
+    labelColor: ColorProvider,
     amountSize: androidx.compose.ui.unit.TextUnit,
 ) {
     Row(
@@ -338,7 +409,7 @@ private fun InlineDebt(
     ) {
         Text(
             text = label,
-            style = style(Label, 12.sp),
+            style = style(labelColor, 12.sp),
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight(),
         )
@@ -355,6 +426,10 @@ private fun GoalFooter(
     snapshot: WidgetGoalSnapshot,
     fillWidth: Dp,
     compact: Boolean,
+    titleColor: ColorProvider,
+    labelColor: ColorProvider,
+    positiveColor: ColorProvider,
+    track: ColorProvider,
 ) {
     val bar = if (compact) 5.dp else 8.dp
     val flag = if (compact) 12.dp else 14.dp
@@ -370,18 +445,18 @@ private fun GoalFooter(
         Spacer(modifier = GlanceModifier.width(6.dp))
         Text(
             text = snapshot.featuredGoalName,
-            style = style(Title, if (compact) 12.sp else 14.sp, FontWeight.Medium),
+            style = style(titleColor, if (compact) 12.sp else 14.sp, FontWeight.Medium),
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight(),
         )
         Text(
             text = featuredGoalRatio(snapshot),
-            style = style(Label, if (compact) 12.sp else 13.sp),
+            style = style(labelColor, if (compact) 12.sp else 13.sp),
             maxLines = 1,
         )
         Text(
             text = " · ${featuredGoalPercentLabel(snapshot.featuredGoalPercent)}",
-            style = style(Mint, if (compact) 12.sp else 13.sp, FontWeight.Bold),
+            style = style(positiveColor, if (compact) 12.sp else 13.sp, FontWeight.Bold),
             maxLines = 1,
         )
     }
@@ -391,7 +466,7 @@ private fun GoalFooter(
             .fillMaxWidth()
             .height(bar)
             .cornerRadius(bar / 2)
-            .background(Track),
+            .background(track),
         contentAlignment = Alignment.CenterStart,
     ) {
         if (fillWidth >= 1.dp) {
@@ -400,7 +475,7 @@ private fun GoalFooter(
                     .width(fillWidth)
                     .height(bar)
                     .cornerRadius(bar / 2)
-                    .background(Mint),
+                    .background(positiveColor),
             ) {}
         }
     }

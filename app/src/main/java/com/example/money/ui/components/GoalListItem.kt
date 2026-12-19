@@ -1,36 +1,16 @@
 package com.example.money.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -43,7 +23,6 @@ import com.example.money.domain.model.SavingsGoal
 import com.example.money.domain.util.GoalProgress
 import com.example.money.ui.motion.pressScale
 import com.example.money.ui.motion.rememberDrawFraction
-import com.example.money.ui.theme.finoraGoalBrush
 import com.example.money.ui.theme.MoneySpacing
 import com.example.money.ui.theme.moneyCaptionStyle
 import com.example.money.ui.util.Formatters
@@ -61,8 +40,7 @@ fun GoalListItem(
     modifier: Modifier = Modifier,
 ) {
     val isMoney = goal.kind == GoalKind.MONEY
-    val transferAction = if (isMoney) onTransfer else null
-    val expenseAction = if (isMoney) onExpense else null
+    val contribute = onLog ?: if (isMoney) onTransfer else null
     val barFraction = if (isMoney) goal.progressFraction else goal.actionProgressFraction
     val drawFraction = rememberDrawFraction(barFraction)
     val barPercent = if (isMoney) goal.progressPercent else goal.actionProgressPercent
@@ -75,37 +53,16 @@ fun GoalListItem(
         isDeadlinePassed -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.primary
     }
-    var showMenu by remember { mutableStateOf(false) }
 
     Card(
         onClick = onOpen,
         modifier = modifier
             .pressScale()
-            .fillMaxWidth()
-            .then(
-                if (goal.isOverAchieved) {
-                    Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), MaterialTheme.shapes.large)
-                } else {
-                    Modifier
-                },
-            ),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+            .fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         shape = MaterialTheme.shapes.large,
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (!goal.isCompleted) 1.dp else 0.dp,
-            pressedElevation = if (!goal.isCompleted) 1.dp else 0.dp,
-            focusedElevation = if (!goal.isCompleted) 1.dp else 0.dp,
-            hoveredElevation = if (!goal.isCompleted) 1.dp else 0.dp,
-            draggedElevation = if (!goal.isCompleted) 1.dp else 0.dp,
-        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .background(finoraGoalBrush(goal.name.hashCode())),
-            )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -117,90 +74,23 @@ fun GoalListItem(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
+                Text(
+                    text = goal.name,
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(MoneySpacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = goal.name,
-                        modifier = Modifier.weight(1f, fill = false),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    GoalStatusBadge(
-                        label = when {
-                            goal.isCompleted -> stringResource(R.string.goal_status_completed)
-                            isDeadlinePassed -> stringResource(R.string.goal_deadline_passed_short)
-                            else -> stringResource(R.string.goal_status_active)
-                        },
-                        isCompleted = goal.isCompleted,
-                        isOverdue = isDeadlinePassed,
-                    )
-                }
-
-                Box {
-                    IconButton(
-                        onClick = { showMenu = true },
-                        modifier = Modifier.size(MoneySpacing.minTouchTarget),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = stringResource(R.string.action_more),
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_edit)) },
-                            onClick = {
-                                showMenu = false
-                                onEdit()
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Outlined.Edit, contentDescription = null)
-                            },
-                        )
-                        if (!goal.isCompleted && transferAction != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.goal_action_transfer)) },
-                                onClick = {
-                                    showMenu = false
-                                    transferAction()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Outlined.SwapHoriz, contentDescription = null)
-                                },
-                            )
-                        }
-                        if (expenseAction != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.goal_action_expense)) },
-                                onClick = {
-                                    showMenu = false
-                                    expenseAction()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Outlined.Payments, contentDescription = null)
-                                },
-                            )
-                        }
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_delete)) },
-                            onClick = {
-                                showMenu = false
-                                onDelete()
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Outlined.Delete, contentDescription = null)
-                            },
-                        )
-                    }
-                }
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                GoalStatusBadge(
+                    label = when {
+                        goal.isCompleted -> stringResource(R.string.goal_status_completed)
+                        isDeadlinePassed -> stringResource(R.string.goal_deadline_passed_short)
+                        else -> stringResource(R.string.goal_status_active)
+                    },
+                    isCompleted = goal.isCompleted,
+                    isOverdue = isDeadlinePassed,
+                )
             }
 
             Text(
@@ -217,60 +107,36 @@ fun GoalListItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val dailyCents = goal.dailyGoalCents
-            val dueLabel = goal.deadlineMillis?.let { deadline ->
-                stringResource(R.string.goal_meta_due, Formatters.shortDate(deadline))
-            }
-            val paceLabel = if (isMoney && !goal.isCompleted && dailyCents != null) {
-                stringResource(
-                    R.string.goal_meta_pace,
-                    Formatters.currencyFromCents(dailyCents, hide = hideAmounts),
-                )
-            } else {
-                null
-            }
-            val meta = listOfNotNull(dueLabel, paceLabel).joinToString(" · ")
-            if (meta.isNotBlank()) {
-                Text(
-                    text = meta,
-                    style = moneyCaptionStyle(),
-                    color = progressColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
 
             if (!hideAmounts) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(MoneySpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                LinearProgressIndicator(
-                    progress = drawFraction,
-                    modifier = Modifier.weight(1f),
-                    color = progressColor,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                )
-                Text(
-                    text = "$barPercent%",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = progressColor,
-                )
-            }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(MoneySpacing.md),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LinearProgressIndicator(
+                        progress = drawFraction,
+                        modifier = Modifier.weight(1f),
+                        color = progressColor,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    )
+                    Text(
+                        text = "$barPercent%",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = progressColor,
+                    )
+                }
             }
 
-            if (onLog != null) {
+            if (!goal.isCompleted && contribute != null) {
                 MoneyButton(
-                    text = stringResource(R.string.goal_log_button),
-                    onClick = onLog,
+                    text = stringResource(R.string.goal_contribute),
+                    onClick = contribute,
                     priority = MoneyButtonPriority.Secondary,
-                    icon = Icons.Outlined.EditNote,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-        }
         }
     }
 }

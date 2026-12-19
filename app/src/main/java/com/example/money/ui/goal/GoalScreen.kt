@@ -36,9 +36,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -120,6 +122,7 @@ fun GoalScreen(
 
     val psychotype = profile.psychotype ?: FinancialPsychotype.BALANCED
     val monthlyLuck by viewModel.monthlyLuckSumCents.collectAsStateWithLifecycle()
+    var selectedTab by remember { mutableStateOf(GoalHubTab.PLAN) }
 
     if (showPsychotypeTest) {
         PsychotypeTestDialog(
@@ -210,128 +213,149 @@ fun GoalScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .imePadding(),
         ) {
-            HubCard {
-                Text(stringResource(R.string.goal_hub_greeting, displayName, GoalPsychologyEngines.psychotypeLabel(psychotype)))
-                Text(GoalPsychologyEngines.psychotypeTagline(psychotype), color = MaterialTheme.colorScheme.primary)
+            PrimaryTabRow(selectedTabIndex = selectedTab.ordinal) {
+                GoalHubTab.entries.forEach { tab ->
+                    Tab(
+                        selected = selectedTab == tab,
+                        onClick = { selectedTab = tab },
+                        text = {
+                            Text(
+                                stringResource(
+                                    when (tab) {
+                                        GoalHubTab.PLAN -> R.string.goal_hub_tab_plan
+                                        GoalHubTab.MOTIVATION -> R.string.goal_hub_tab_motivation
+                                        GoalHubTab.PROGRESS -> R.string.goal_hub_tab_progress
+                                    },
+                                ),
+                            )
+                        },
+                    )
+                }
             }
-
-            if (profile.goalBadges.isNotEmpty()) {
-                BadgesCard(badgeIds = profile.goalBadges)
-            }
-
-            if (psychotype == FinancialPsychotype.PLAYER) {
-                PlayerPointsCard(challengeCount = activeChallenges.count { !it.completed })
-            }
-
-            VisionBoardCard(
-                photoPath = profile.visionPhotoPath,
-                motivation = profile.personalMotivation,
-                onPickPhoto = { photoPicker.launch("image/*") },
-                onClearPhoto = { viewModel.updateVisionPhotoPath(null) },
-            )
-
-            if (psychotype == FinancialPsychotype.SPENDER || psychotype == FinancialPsychotype.BALANCED) {
-                val days = GoalPsychologyEngines.daysUntilPayday(profile.paydayDayOfMonth)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 HubCard {
-                    Text(stringResource(R.string.goal_hub_payday, days), fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.goal_hub_greeting, displayName, GoalPsychologyEngines.psychotypeLabel(psychotype)))
+                    Text(GoalPsychologyEngines.psychotypeTagline(psychotype), color = MaterialTheme.colorScheme.primary)
                 }
-            }
-
-            PayoffPlanCard(
-                plan = payoffPlan,
-                strategy = AutopilotStrategy.fromStored(profile.payoffStrategy),
-                wordPower = profile.wordPowerEnabled,
-                onStrategyChange = viewModel::setPayoffStrategy,
-                hideAmounts = hideAmounts,
-            )
-
-            HubCard {
-                HubHeader(
-                    title = stringResource(R.string.goal_hub_fears_title),
-                    expanded = showFears,
-                    onToggle = { showFears = !showFears },
-                )
-                if (showFears) {
-                    FearSelector(
-                        selected = profile.selectedFearIds,
-                        onChange = viewModel::updateFears,
-                    )
-                    profile.selectedFearIds.forEach { fearId ->
-                        Text(
-                            text = "• ${GoalPsychologyEngines.affirmationForFear(fearId, 0, displayName, goalText)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                }
-            }
-
-            MotivationCard(
-                motivation = profile.personalMotivation,
-                onMotivationChange = viewModel::updatePersonalMotivation,
-            )
-
-            HubCard {
-                var showLuckList by remember { mutableStateOf(false) }
-                HubHeader(
-                    title = stringResource(R.string.goal_hub_luck_title_personal, displayName),
-                    expanded = showLuckList,
-                    onToggle = { showLuckList = !showLuckList },
-                    trailing = {
-                        TextButton(onClick = { showLuckForm = true }) {
-                            Text(stringResource(R.string.goal_hub_luck_add))
+                when (selectedTab) {
+                    GoalHubTab.PLAN -> {
+                        if (psychotype == FinancialPsychotype.SPENDER || psychotype == FinancialPsychotype.BALANCED) {
+                            val days = GoalPsychologyEngines.daysUntilPayday(profile.paydayDayOfMonth)
+                            HubCard {
+                                Text(stringResource(R.string.goal_hub_payday, days), fontWeight = FontWeight.SemiBold)
+                            }
                         }
-                    },
-                )
-                Text(
-                    stringResource(
-                        R.string.goal_hub_luck_monthly,
-                        Formatters.currencyFromCents(monthlyLuck, hide = hideAmounts),
-                        luckEntries.size,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                if (showLuckList) {
-                    luckEntries.take(5).forEach { entry ->
-                        LuckEntryRow(
-                            entry = entry,
+                        PayoffPlanCard(
+                            plan = payoffPlan,
+                            strategy = AutopilotStrategy.fromStored(profile.payoffStrategy),
+                            wordPower = profile.wordPowerEnabled,
+                            onStrategyChange = viewModel::setPayoffStrategy,
                             hideAmounts = hideAmounts,
-                            onEdit = { editingLuck = entry },
-                            onDelete = { viewModel.deleteLuckEntry(entry) },
+                        )
+                        WeeklyChecklistCard(viewModel = viewModel, profile = profile)
+                    }
+                    GoalHubTab.MOTIVATION -> {
+                        VisionBoardCard(
+                            photoPath = profile.visionPhotoPath,
+                            motivation = profile.personalMotivation,
+                            onPickPhoto = { photoPicker.launch("image/*") },
+                            onClearPhoto = { viewModel.updateVisionPhotoPath(null) },
+                        )
+                        HubCard {
+                            HubHeader(
+                                title = stringResource(R.string.goal_hub_fears_title),
+                                expanded = showFears,
+                                onToggle = { showFears = !showFears },
+                            )
+                            if (showFears) {
+                                FearSelector(
+                                    selected = profile.selectedFearIds,
+                                    onChange = viewModel::updateFears,
+                                )
+                                profile.selectedFearIds.forEach { fearId ->
+                                    Text(
+                                        text = "• ${GoalPsychologyEngines.affirmationForFear(fearId, 0, displayName, goalText)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+                        MotivationCard(
+                            motivation = profile.personalMotivation,
+                            onMotivationChange = viewModel::updatePersonalMotivation,
+                        )
+                        HubCard {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    stringResource(R.string.goal_hub_word_power),
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Switch(
+                                    checked = profile.wordPowerEnabled,
+                                    onCheckedChange = withLightHaptic(context, onCheckedChange = viewModel::setWordPowerEnabled),
+                                )
+                            }
+                        }
+                    }
+                    GoalHubTab.PROGRESS -> {
+                        if (profile.goalBadges.isNotEmpty()) {
+                            BadgesCard(badgeIds = profile.goalBadges)
+                        }
+                        if (psychotype == FinancialPsychotype.PLAYER) {
+                            PlayerPointsCard(challengeCount = activeChallenges.count { !it.completed })
+                        }
+                        HubCard {
+                            var showLuckList by remember { mutableStateOf(true) }
+                            HubHeader(
+                                title = stringResource(R.string.goal_hub_luck_title_personal, displayName),
+                                expanded = showLuckList,
+                                onToggle = { showLuckList = !showLuckList },
+                                trailing = {
+                                    TextButton(onClick = { showLuckForm = true }) {
+                                        Text(stringResource(R.string.goal_hub_luck_add))
+                                    }
+                                },
+                            )
+                            Text(
+                                stringResource(
+                                    R.string.goal_hub_luck_monthly,
+                                    Formatters.currencyFromCents(monthlyLuck, hide = hideAmounts),
+                                    luckEntries.size,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            if (showLuckList) {
+                                luckEntries.take(5).forEach { entry ->
+                                    LuckEntryRow(
+                                        entry = entry,
+                                        hideAmounts = hideAmounts,
+                                        onEdit = { editingLuck = entry },
+                                        onDelete = { viewModel.deleteLuckEntry(entry) },
+                                    )
+                                }
+                            }
+                        }
+                        ChallengesCard(
+                            challenges = activeChallenges,
+                            displayName = displayName,
+                            onAdd = { showChallengePicker = true },
+                            onIncrement = viewModel::incrementChallengeDay,
+                            onRemove = viewModel::removeChallenge,
                         )
                     }
-                }
-            }
-
-            ChallengesCard(
-                challenges = activeChallenges,
-                displayName = displayName,
-                onAdd = { showChallengePicker = true },
-                onIncrement = viewModel::incrementChallengeDay,
-                onRemove = viewModel::removeChallenge,
-            )
-
-            WeeklyChecklistCard(viewModel = viewModel, profile = profile)
-
-            HubCard {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.goal_hub_word_power),
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Switch(
-                        checked = profile.wordPowerEnabled,
-                        onCheckedChange = withLightHaptic(context, onCheckedChange = viewModel::setWordPowerEnabled),
-                    )
                 }
             }
         }
@@ -385,7 +409,7 @@ private fun PayoffPlanCard(
     onStrategyChange: (AutopilotStrategy) -> Unit,
     hideAmounts: Boolean = false,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(true) }
     HubCard {
         HubHeader(
             title = stringResource(R.string.goal_hub_plan_title),
@@ -493,7 +517,7 @@ private fun WeeklyChecklistCard(viewModel: GoalHubViewModel, profile: com.exampl
         GoalHubViewModel.decodeChecklistForUi(profile.weeklyChecklistJson)
     }
 
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(true) }
     HubCard {
         HubHeader(
             title = stringResource(R.string.goal_hub_checklist_title),
@@ -607,7 +631,7 @@ private fun ChallengesCard(
     onIncrement: (String) -> Unit,
     onRemove: (String) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(true) }
     HubCard {
         HubHeader(
             title = stringResource(R.string.goal_hub_challenges_title_personal, displayName),

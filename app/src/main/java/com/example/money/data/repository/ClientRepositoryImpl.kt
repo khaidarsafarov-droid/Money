@@ -110,6 +110,14 @@ class ClientRepositoryImpl(
         )
     }
 
+    override suspend fun delete(id: Long) {
+        clientDao.markDeleted(id, System.currentTimeMillis())
+    }
+
+    override suspend fun restore(id: Long) {
+        clientDao.restore(id, System.currentTimeMillis())
+    }
+
     private fun searchPattern(query: String): String {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return "%"

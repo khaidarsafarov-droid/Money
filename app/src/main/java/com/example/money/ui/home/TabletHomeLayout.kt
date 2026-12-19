@@ -1,5 +1,6 @@
 package com.example.money.ui.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -149,6 +151,7 @@ fun TabletHomeLayout(
     onSetMark: (FinanceNote, NoteMark) -> Unit = { _, _ -> },
     onSetClosed: (FinanceNote, Boolean) -> Unit = { _, _ -> },
     onDeleteNote: (Long) -> Unit = {},
+    onConvertNoteToDebt: (com.example.money.domain.model.FinanceNote, Long) -> Unit = { _, _ -> },
     onAddLine: (Long, String, Long, Long) -> Unit = { _, _, _, _ -> },
     onUpdateLine: (FinanceNoteLine) -> Unit = {},
     onDeleteLine: (Long, Long) -> Unit = { _, _ -> },
@@ -174,6 +177,7 @@ fun TabletHomeLayout(
     onDebtSortModeChange: (com.example.money.ui.debtors.DebtorSortMode) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    var goalFilter by remember { mutableStateOf(com.example.money.ui.goal.GoalListFilter.ACTIVE) }
     Scaffold(
         modifier = modifier.nestedScroll(nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -370,6 +374,7 @@ fun TabletHomeLayout(
                     onSetMark = onSetMark,
                     onSetClosed = onSetClosed,
                     onDeleteNote = onDeleteNote,
+                    onConvertToDebt = onConvertNoteToDebt,
                     onAddLine = onAddLine,
                     onUpdateLine = onUpdateLine,
                     onDeleteLine = onDeleteLine,
@@ -438,12 +443,32 @@ fun TabletHomeLayout(
                         )
                     }
                     HomeSection.Goals -> {
-                        val orderedGoals = GoalProgress.orderedForSection(goals)
+                        val orderedGoals = com.example.money.ui.goal.filterGoals(
+                            GoalProgress.orderedForSection(goals),
+                            goalFilter,
+                        )
                         item {
-                            IconButton(onClick = onOpenGoalHub) {
-                                Icon(
-                                    Icons.Outlined.Flag,
-                                    contentDescription = stringResource(R.string.goal_hub_open),
+                            com.example.money.ui.components.MoneyTonalCard(
+                                modifier = Modifier.clickable(onClick = onOpenGoalHub),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.goal_hub_banner),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                        item {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(
+                                    selected = goalFilter == com.example.money.ui.goal.GoalListFilter.ACTIVE,
+                                    onClick = { goalFilter = com.example.money.ui.goal.GoalListFilter.ACTIVE },
+                                    label = { Text(stringResource(R.string.goal_filter_active)) },
+                                )
+                                FilterChip(
+                                    selected = goalFilter == com.example.money.ui.goal.GoalListFilter.COMPLETED,
+                                    onClick = { goalFilter = com.example.money.ui.goal.GoalListFilter.COMPLETED },
+                                    label = { Text(stringResource(R.string.goal_filter_completed)) },
                                 )
                             }
                         }
@@ -456,10 +481,12 @@ fun TabletHomeLayout(
                                 )
                             }
                         }
-                        if (goals.isEmpty()) {
+                        if (orderedGoals.isEmpty()) {
                             item {
                                 EmptyStateMessage(
-                                    title = stringResource(R.string.empty_goals_title),
+                                    title = stringResource(
+                                        if (goals.isEmpty()) R.string.empty_goals_title else R.string.goal_filter_empty,
+                                    ),
                                     illustration = EmptyIllustration.Goals,
                                 )
                             }

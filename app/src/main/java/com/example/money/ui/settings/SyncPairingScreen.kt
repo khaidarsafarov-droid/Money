@@ -1,5 +1,11 @@
 package com.example.money.ui.settings
 
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,6 +51,7 @@ import com.example.money.ui.util.withLightHaptic
 import com.example.money.R
 import com.example.money.ui.components.bringIntoViewOnFocus
 import com.example.money.data.sync.PairingOffer
+import com.example.money.data.sync.QrPayloadDecoder
 import com.example.money.domain.sync.SyncStatus
 import com.example.money.ui.components.SyncStatusIndicator
 import com.google.zxing.BarcodeFormat
@@ -70,6 +77,29 @@ fun SyncPairingScreen(
     var message by remember { mutableStateOf<String?>(null) }
     val pairedMessage = stringResource(R.string.sync_pair_saved)
     val rejectedMessage = stringResource(R.string.sync_pair_rejected)
+    val scanFailedMessage = stringResource(R.string.sync_scan_failed)
+    val pasteFailedMessage = stringResource(R.string.sync_paste_failed)
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val decoded = withContext(Dispatchers.Default) {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream)?.let(QrPayloadDecoder::decode)
+                }
+            }
+            val payload = QrPayloadDecoder.pairingPayload(decoded)
+            if (payload == null) {
+                message = scanFailedMessage
+            } else {
+                peerInput = payload
+                val accepted = app.syncService.submitPairing(payload)
+                message = if (accepted) pairedMessage else rejectedMessage
+                if (accepted) app.preferencesStore.setPeerSyncEnabled(true)
+            }
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -156,6 +186,29 @@ fun SyncPairingScreen(
                     .fillMaxWidth()
                     .bringIntoViewOnFocus(),
             )
+            Button(
+                onClick = {
+                    photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.sync_scan_qr))
+            }
+            Button(
+                onClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    val pasted = clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
+                    val payload = QrPayloadDecoder.pairingPayload(pasted) ?: pasted?.trim().orEmpty()
+                    if (payload.isBlank()) {
+                        message = pasteFailedMessage
+                    } else {
+                        peerInput = payload
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.sync_paste_code))
+            }
             Button(
                 onClick = {
                     val raw = peerInput
