@@ -2,6 +2,7 @@ package com.example.money.ui.onboarding
 
 import android.Manifest
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -82,6 +83,12 @@ fun OnboardingScreen(
     fun goNext() {
         scope.launch {
             pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(ONBOARDING_STEP_COUNT - 1))
+        }
+    }
+
+    BackHandler(enabled = pagerState.currentPage > 0 && !showCurrencyPicker) {
+        scope.launch {
+            pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0))
         }
     }
 
