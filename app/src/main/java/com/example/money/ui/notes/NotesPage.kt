@@ -134,6 +134,7 @@ fun NotesPage(
     onAddLine: (Long, String, Long, Long) -> Unit,
     onUpdateLine: (FinanceNoteLine) -> Unit,
     onDeleteLine: (Long, Long) -> Unit,
+    onConvertToDebt: (FinanceNote, Long) -> Unit = { _, _ -> },
     hideAmounts: Boolean = false,
     onNoteTitleChange: (FinanceNote, String) -> Unit = { _, _ -> },
     onNoteBodyChange: (FinanceNote, String) -> Unit = { _, _ -> },
@@ -149,6 +150,9 @@ fun NotesPage(
             notes = notes,
             lines = lines,
             onOpenNote = onOpenNote,
+            onSetClosed = onSetClosed,
+            onDeleteNote = onDeleteNote,
+            onConvertToDebt = onConvertToDebt,
             hideAmounts = hideAmounts,
             modifier = modifier,
         )
@@ -168,6 +172,10 @@ fun NotesPage(
             onAddLine = { label, cents, occurredAt -> onAddLine(openNote.id, label, cents, occurredAt) },
             onUpdateLine = onUpdateLine,
             onDeleteLine = { lineId -> onDeleteLine(openNote.id, lineId) },
+            onConvertToDebt = {
+                val total = NoteCalculator.totalCents(lines.filter { it.noteId == openNote.id })
+                onConvertToDebt(openNote, total)
+            },
             onNoteTitleChange = { title -> onNoteTitleChange(openNote, title) },
             onNoteBodyChange = { body -> onNoteBodyChange(openNote, body) },
             onFlushNoteDraft = { title, body -> onFlushNoteDraft(openNote, title, body) },
@@ -182,9 +190,15 @@ private fun NotesList(
     notes: List<FinanceNote>,
     lines: List<FinanceNoteLine>,
     onOpenNote: (Long) -> Unit,
+    onSetClosed: (FinanceNote, Boolean) -> Unit,
+    onDeleteNote: (Long) -> Unit,
+    onConvertToDebt: (FinanceNote, Long) -> Unit,
     hideAmounts: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf(NoteListFilter.ALL) }
+    val visible = filterNotes(notes, query, filter)
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -197,20 +211,62 @@ private fun NotesList(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
         )
-        if (notes.isEmpty()) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text(stringResource(R.string.notes_search)) },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .bringIntoViewOnFocus(),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NoteListFilter.entries.forEach { option ->
+                FilterChip(
+                    selected = filter == option,
+                    onClick = { filter = option },
+                    label = {
+                        Text(
+                            stringResource(
+                                when (option) {
+                                    NoteListFilter.ALL -> R.string.notes_filter_all
+                                    NoteListFilter.FINANCIAL -> R.string.note_kind_financial
+                                    NoteListFilter.TEXT -> R.string.note_kind_text
+                                    NoteListFilter.CLOSED -> R.string.notes_filter_closed
+                                },
+                            ),
+                        )
+                    },
+                )
+            }
+        }
+        if (visible.isEmpty()) {
             EmptyStateMessage(
-                title = stringResource(R.string.notes_empty_title),
+                title = stringResource(
+                    if (notes.isEmpty()) R.string.notes_empty_title else R.string.notes_search_empty,
+                ),
                 illustration = EmptyIllustration.Notes,
             )
         } else {
-            notes.forEach { note ->
+            visible.forEach { note ->
                 val total = NoteCalculator.totalCents(lines.filter { it.noteId == note.id })
-                NoteListRow(
+                NoteSwipeRow(
                     note = note,
-                    totalCents = total,
-                    hideAmounts = hideAmounts,
-                    onClick = { onOpenNote(note.id) },
-                )
+                    onToggleClosed = { onSetClosed(note, !note.closed) },
+                    onDelete = { onDeleteNote(note.id) },
+                ) {
+                    NoteListRow(
+                        note = note,
+                        totalCents = total,
+                        hideAmounts = hideAmounts,
+                        onClick = { onOpenNote(note.id) },
+                        onConvertToDebt = if (noteCanConvertToDebt(note) && total > 0L) {
+                            { onConvertToDebt(note, total) }
+                        } else {
+                            null
+                        },
+                    )
+                }
             }
         }
     }
@@ -222,6 +278,7 @@ private fun NoteListRow(
     totalCents: Long,
     hideAmounts: Boolean = false,
     onClick: () -> Unit,
+    onConvertToDebt: (() -> Unit)? = null,
 ) {
     val markColor = markColor(note.mark)
     Column(
@@ -250,6 +307,11 @@ private fun NoteListRow(
                 markColor
             },
         )
+        if (onConvertToDebt != null) {
+            TextButton(onClick = onConvertToDebt) {
+                Text(stringResource(R.string.note_convert_to_debt))
+            }
+        }
     }
 }
 
@@ -265,6 +327,7 @@ private fun NoteEditor(
     onAddLine: (String, Long, Long) -> Unit,
     onUpdateLine: (FinanceNoteLine) -> Unit,
     onDeleteLine: (Long) -> Unit,
+    onConvertToDebt: () -> Unit = {},
     hideAmounts: Boolean = false,
     onNoteTitleChange: (String) -> Unit = {},
     onNoteBodyChange: (String) -> Unit = {},
@@ -354,6 +417,11 @@ private fun NoteEditor(
                         }
                     },
                 )
+            }
+        }
+        if (noteCanConvertToDebt(note) && NoteCalculator.totalCents(lines) > 0L) {
+            TextButton(onClick = onConvertToDebt) {
+                Text(stringResource(R.string.note_convert_to_debt))
             }
         }
         TextButton(onClick = { onSetClosed(!note.closed) }) {

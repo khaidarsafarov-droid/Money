@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +47,9 @@ fun TrashScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val items by app.trashStore.observe().collectAsStateWithLifecycle(emptyList())
     var pendingPurge by remember { mutableStateOf<TrashItem?>(null) }
+    var confirmEmpty by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf(TrashFilter.ALL) }
+    val visible = filterTrash(items, filter)
     Scaffold(
         topBar = {
             LargeTopAppBar(
@@ -55,6 +60,13 @@ fun TrashScreen(onBack: () -> Unit) {
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
                         )
+                    }
+                },
+                actions = {
+                    if (items.isNotEmpty()) {
+                        TextButton(onClick = { confirmEmpty = true }) {
+                            Text(stringResource(R.string.trash_empty_action))
+                        }
                     }
                 },
             )
@@ -72,7 +84,26 @@ fun TrashScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (items.isEmpty()) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(MoneySpacing.sm)) {
+                items(TrashFilter.entries, key = { it.name }) { option ->
+                    FilterChip(
+                        selected = filter == option,
+                        onClick = { filter = option },
+                        label = {
+                            Text(
+                                stringResource(
+                                    when (option) {
+                                        TrashFilter.ALL -> R.string.trash_filter_all
+                                        TrashFilter.DEBTS -> R.string.trash_filter_debts
+                                        TrashFilter.GOALS -> R.string.trash_filter_goals
+                                    },
+                                ),
+                            )
+                        },
+                    )
+                }
+            }
+            if (visible.isEmpty()) {
                 Text(
                     text = stringResource(R.string.trash_empty),
                     style = MaterialTheme.typography.bodyLarge,
@@ -80,7 +111,7 @@ fun TrashScreen(onBack: () -> Unit) {
                 )
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(MoneySpacing.md)) {
-                    items(items, key = { "${it.kind}:${it.id}" }) { item ->
+                    items(visible, key = { "${it.kind}:${it.id}" }) { item ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -131,6 +162,26 @@ fun TrashScreen(onBack: () -> Unit) {
             },
             dismissButton = {
                 TextButton(onClick = { pendingPurge = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+    if (confirmEmpty) {
+        AlertDialog(
+            onDismissRequest = { confirmEmpty = false },
+            title = { Text(stringResource(R.string.trash_empty_title)) },
+            text = { Text(stringResource(R.string.trash_empty_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmEmpty = false
+                    scope.launch { app.trashStore.purgeAll() }
+                }) {
+                    Text(stringResource(R.string.trash_empty_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmEmpty = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },

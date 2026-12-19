@@ -70,6 +70,10 @@ class TrashStore(
         }
     }
 
+    suspend fun purgeAll() {
+        items().forEach { purge(it) }
+    }
+
     suspend fun purge(item: TrashItem) {
         when (item.kind) {
             StagedDeleteKind.DEBT -> {

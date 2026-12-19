@@ -3,12 +3,9 @@ package com.example.money.ui.goal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -22,10 +19,9 @@ import com.example.money.R
 import com.example.money.domain.model.GoalKind
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.ui.components.DatePickerField
-import com.example.money.ui.components.DialogImeEffect
+import com.example.money.ui.components.MoneyFormSheet
 import com.example.money.ui.components.MoneyTextField
 import com.example.money.ui.components.bringIntoViewOnFocus
-import com.example.money.ui.components.scrollAboveIme
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.InputValidators
 
@@ -48,84 +44,69 @@ fun GoalProgressLogDialog(
     val badAmount = stringResource(R.string.error_amount_positive)
     val tracksMoney = goal.kind == GoalKind.MONEY
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.goal_log_title, goal.name)) },
-        text = {
-            DialogImeEffect()
-            Column(
-                modifier = Modifier.scrollAboveIme(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (tracksMoney) {
-                    Text(
-                        text = stringResource(
-                            R.string.goal_saved_progress,
-                            Formatters.currencyFromCents(goal.currentAmountCents, hide = hideAmounts),
-                            Formatters.currencyFromCents(goal.targetAmountCents, hide = hideAmounts),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    MoneyTextField(
-                        value = amountText,
-                        onValueChange = {
-                            amountText = it
-                            error = null
-                        },
-                        label = stringResource(R.string.goal_log_amount),
-                        isError = error != null,
-                        supportingText = error,
-                    )
+    MoneyFormSheet(
+        title = stringResource(R.string.goal_log_title, goal.name),
+        onDismiss = onDismiss,
+        confirmLabel = stringResource(R.string.goal_log_save),
+        onConfirm = {
+            val trimmedNote = note.trim()
+            val amount = if (tracksMoney) {
+                amountText.trim().takeIf { it.isNotEmpty() }?.let { raw ->
+                    InputValidators.parseAmount(raw)
                 }
-                OutlinedTextField(
-                    value = note,
+            } else {
+                null
+            }
+            if (tracksMoney && amountText.isNotBlank() && amount == null) {
+                error = badAmount
+                return@MoneyFormSheet
+            }
+            if (amount == null && trimmedNote.isEmpty()) {
+                error = needInput
+                return@MoneyFormSheet
+            }
+            onSave(amount, trimmedNote, date)
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (tracksMoney) {
+                Text(
+                    text = stringResource(
+                        R.string.goal_saved_progress,
+                        Formatters.currencyFromCents(goal.currentAmountCents, hide = hideAmounts),
+                        Formatters.currencyFromCents(goal.targetAmountCents, hide = hideAmounts),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                MoneyTextField(
+                    value = amountText,
                     onValueChange = {
-                        note = it
+                        amountText = it
                         error = null
                     },
-                    label = { Text(stringResource(R.string.goal_log_note)) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .bringIntoViewOnFocus(),
+                    label = stringResource(R.string.goal_log_amount),
+                    isError = error != null,
+                    supportingText = error,
                 )
-                if (tracksMoney) {
-                    DatePickerField(
-                        label = stringResource(R.string.field_date),
-                        selectedDateMillis = date,
-                        onDateSelected = { date = it },
-                    )
-                }
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val trimmedNote = note.trim()
-                    val amount = if (tracksMoney) {
-                        amountText.trim().takeIf { it.isNotEmpty() }?.let { raw ->
-                            InputValidators.parseAmount(raw)
-                        }
-                    } else {
-                        null
-                    }
-                    if (tracksMoney && amountText.isNotBlank() && amount == null) {
-                        error = badAmount
-                        return@TextButton
-                    }
-                    if (amount == null && trimmedNote.isEmpty()) {
-                        error = needInput
-                        return@TextButton
-                    }
-                    onSave(amount, trimmedNote, date)
+            OutlinedTextField(
+                value = note,
+                onValueChange = {
+                    note = it
+                    error = null
                 },
-            ) {
-                Text(stringResource(R.string.goal_log_save))
+                label = { Text(stringResource(R.string.goal_log_note)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewOnFocus(),
+            )
+            if (tracksMoney) {
+                DatePickerField(
+                    label = stringResource(R.string.field_date),
+                    selectedDateMillis = date,
+                    onDateSelected = { date = it },
+                )
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
-    )
+        }
+    }
 }

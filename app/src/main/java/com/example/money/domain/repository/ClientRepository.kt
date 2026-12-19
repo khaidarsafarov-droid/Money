@@ -14,4 +14,8 @@ interface ClientRepository {
     suspend fun save(client: Client): Long
 
     suspend fun markMeeting(id: Long, meetingAt: Long = System.currentTimeMillis())
+
+    suspend fun delete(id: Long)
+
+    suspend fun restore(id: Long)
 }

@@ -26,8 +26,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Sms
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,9 +85,13 @@ import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.MoneyTextField
 import com.example.money.ui.components.bringIntoViewOnFocus
 import com.example.money.ui.components.scrollAboveIme
+import com.example.money.ui.components.CircleActionButton
 import com.example.money.ui.components.QuickPaymentSheet
 import com.example.money.ui.home.FinoraAvatar
+import com.example.money.ui.debtors.DebtContactActions
+import com.example.money.ui.debtors.DebtHistorySheet
 import com.example.money.ui.debtors.defaultDueDateMillis
+import com.example.money.export.DebtHistoryShare
 import com.example.money.ui.util.HapticStrength
 import com.example.money.ui.util.vibrate
 import com.example.money.ui.util.vibrateShort
@@ -493,9 +502,16 @@ fun ClientDetailScreen(
     var amountError by remember { mutableStateOf<String?>(null) }
     var dateDue by remember { mutableLongStateOf(defaultDueDateMillis()) }
     var showAddDebt by remember { mutableStateOf(false) }
+    var historyDebtId by remember { mutableStateOf<Long?>(null) }
+    var paymentDebt by remember { mutableStateOf<com.example.money.domain.model.Debtor?>(null) }
+    var showDelete by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val invalidAmount = stringResource(R.string.clients_debt_amount_invalid)
+    val historyDebt = debts.firstOrNull { it.id == historyDebtId }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             LargeTopAppBar(
                 title = { Text(client?.name ?: stringResource(R.string.clients_title)) },
@@ -507,6 +523,9 @@ fun ClientDetailScreen(
                 actions = {
                     TextButton(onClick = { onEdit(clientId) }) {
                         Text(stringResource(R.string.clients_edit))
+                    }
+                    IconButton(onClick = { showDelete = true }) {
+                        Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.clients_delete))
                     }
                 },
             )
@@ -559,6 +578,41 @@ fun ClientDetailScreen(
                         }
                     }
                     item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                        ) {
+                            CircleActionButton(
+                                label = stringResource(R.string.debt_action_call),
+                                icon = Icons.Outlined.Call,
+                                enabled = clientCanCall(current),
+                                onClick = { DebtContactActions.dialPhone(context, current.phone) },
+                            )
+                            CircleActionButton(
+                                label = stringResource(R.string.clients_message),
+                                icon = Icons.Outlined.Sms,
+                                enabled = current.phone.isNotBlank(),
+                                onClick = { DebtContactActions.openWhatsApp(context, current.phone, current.name) },
+                            )
+                            CircleActionButton(
+                                label = stringResource(R.string.debt_history_pdf),
+                                icon = Icons.Outlined.PictureAsPdf,
+                                enabled = debts.isNotEmpty(),
+                                onClick = {
+                                    debts.firstOrNull()?.let { selected ->
+                                        runCatching { DebtHistoryShare.sharePersonHistory(context, debts, selected) }
+                                    }
+                                },
+                            )
+                            CircleActionButton(
+                                label = stringResource(R.string.add_sheet_payment),
+                                icon = Icons.Outlined.Payments,
+                                enabled = clientPrimaryPaymentDebt(debts) != null,
+                                onClick = { paymentDebt = clientPrimaryPaymentDebt(debts) },
+                            )
+                        }
+                    }
+                    item {
                         MoneyButton(
                             text = stringResource(R.string.clients_mark_meeting),
                             onClick = { viewModel.markMeeting(current.id) },
@@ -575,11 +629,25 @@ fun ClientDetailScreen(
                         }
                     }
                     items(debts, key = { it.id }) { debt ->
-                        Text(
-                            "${debt.name} · ${Formatters.currencyFromCents(debt.remainingAmountCents, currency)}",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { historyDebtId = debt.id }
+                                .padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                debt.name,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                Formatters.currencyFromCents(debt.remainingAmountCents, currency),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
                     }
                     item {
                         MoneyButton(
@@ -590,6 +658,64 @@ fun ClientDetailScreen(
                 }
             }
         }
+    }
+    val deletedMessage = stringResource(R.string.clients_deleted)
+    val undoLabel = stringResource(R.string.action_undo)
+    if (showDelete && client != null) {
+        AlertDialog(
+            onDismissRequest = { showDelete = false },
+            title = { Text(stringResource(R.string.clients_delete_title)) },
+            text = { Text(stringResource(R.string.clients_delete_message, client.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val id = client.id
+                    showDelete = false
+                    viewModel.deleteClient(id)
+                    scope.launch {
+                        val result = snackbarHostState.showSnackbar(deletedMessage, undoLabel)
+                        if (result == SnackbarResult.ActionPerformed) {
+                            viewModel.restoreClient(id)
+                        } else {
+                            onBack()
+                        }
+                    }
+                }) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDelete = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+    historyDebt?.let { debt ->
+        DebtHistorySheet(
+            debtor = debt,
+            hideAmounts = false,
+            allDebtors = debts,
+            onDismiss = { historyDebtId = null },
+            onAddAdvance = { amount, givenAt, note ->
+                scope.launch { app.debtorRepository.addDebtAdvance(debt.id, amount, givenAt, note) }
+            },
+            onAddPayment = { amount, paidAt ->
+                scope.launch { viewModel.recordPayment(debt.id, amount) }
+            },
+        )
+    }
+    paymentDebt?.let { debt ->
+        QuickPaymentSheet(
+            remainingCents = debt.remainingAmountCents,
+            currencyRegion = currency,
+            onDismiss = { paymentDebt = null },
+            onSave = { cents ->
+                scope.launch {
+                    viewModel.recordPayment(debt.id, cents)
+                    paymentDebt = null
+                }
+            },
+        )
     }
     val currentForDebt = client
     if (showAddDebt && currentForDebt != null) {

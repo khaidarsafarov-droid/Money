@@ -53,13 +53,13 @@ import com.example.money.domain.model.GoalProgressResult
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.domain.util.GoalProgress
 import com.example.money.settings.PrivacySettings
+import com.example.money.staged.StagedDeleteKind
 import com.example.money.ui.budget.AddExpenseDialog
 import com.example.money.ui.budget.AddTransferDialog
 import com.example.money.ui.budget.BudgetActionResult
 import com.example.money.ui.budget.BudgetViewModel
+import com.example.money.ui.components.CircleActionButton
 import com.example.money.ui.components.GoalStatusBadge
-import com.example.money.ui.components.MoneyButton
-import com.example.money.ui.components.MoneyButtonPriority
 import com.example.money.ui.theme.finoraGoalBrush
 import com.example.money.ui.util.Formatters
 import kotlinx.coroutines.launch
@@ -85,6 +85,8 @@ fun GoalDetailScreen(
         factory = BudgetViewModel.Factory(app.budgetRepository),
     )
     val actions by goalViewModel.actions.collectAsStateWithLifecycle()
+    val transfers by budgetViewModel.transfers.collectAsStateWithLifecycle()
+    val expenses by budgetViewModel.expenses.collectAsStateWithLifecycle()
     val privacySettings by app.preferencesStore.privacySettings.collectAsStateWithLifecycle(
         initialValue = PrivacySettings(),
     )
@@ -169,6 +171,12 @@ fun GoalDetailScreen(
                 val isDeadlinePassed = goal.deadlineMillis != null &&
                     GoalProgress.isDeadlinePassed(goal.deadlineMillis) &&
                     !goal.isCompleted
+                val history = goalHistoryItems(
+                    goalId = goal.id,
+                    transfers = transfers,
+                    expenses = expenses,
+                    actions = actions,
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -222,31 +230,30 @@ fun GoalDetailScreen(
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         }
-                        if (goal.kind == GoalKind.MONEY && !goal.isCompleted) {
-                            MoneyButton(
-                                text = stringResource(R.string.goal_action_transfer),
-                                onClick = { showTransfer = true },
-                                priority = MoneyButtonPriority.Primary,
-                                icon = Icons.Outlined.SwapHoriz,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        if (goal.kind == GoalKind.MONEY) {
-                            MoneyButton(
-                                text = stringResource(R.string.goal_action_expense),
-                                onClick = { showExpense = true },
-                                priority = MoneyButtonPriority.Secondary,
-                                icon = Icons.Outlined.Payments,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        MoneyButton(
-                            text = stringResource(R.string.goal_log_button),
-                            onClick = { showLog = true },
-                            priority = MoneyButtonPriority.Secondary,
-                            icon = Icons.Outlined.EditNote,
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
-                        )
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                        ) {
+                            if (goal.kind == GoalKind.MONEY && !goal.isCompleted) {
+                                CircleActionButton(
+                                    label = stringResource(R.string.goal_action_transfer),
+                                    icon = Icons.Outlined.SwapHoriz,
+                                    onClick = { showTransfer = true },
+                                )
+                            }
+                            if (goal.kind == GoalKind.MONEY) {
+                                CircleActionButton(
+                                    label = stringResource(R.string.goal_action_expense),
+                                    icon = Icons.Outlined.Payments,
+                                    onClick = { showExpense = true },
+                                )
+                            }
+                            CircleActionButton(
+                                label = stringResource(R.string.goal_log_button),
+                                icon = Icons.Outlined.EditNote,
+                                onClick = { showLog = true },
+                            )
+                        }
                         GoalActionsPanel(
                             goal = goal,
                             actions = actions.filter { it.goalId == goal.id },
@@ -259,6 +266,22 @@ fun GoalDetailScreen(
                             },
                             onDeleteAction = { action -> goalViewModel.deleteAction(action.id) },
                         )
+                        Text(
+                            text = stringResource(R.string.goal_history_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        if (history.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.goal_history_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            history.forEach { item ->
+                                GoalHistoryRow(item = item, hideAmounts = hideAmounts)
+                            }
+                        }
                     }
                 }
             }
@@ -346,7 +369,8 @@ fun GoalDetailScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        goalViewModel.deleteGoal(goal)
+                        goalViewModel.stageDelete(goal)
+                        app.stagedDeleteCoordinator.stage(StagedDeleteKind.GOAL, goal.id)
                         showDelete = false
                         onBack()
                     },
@@ -360,5 +384,45 @@ fun GoalDetailScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun GoalHistoryRow(
+    item: GoalHistoryItem,
+    hideAmounts: Boolean,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.title.ifBlank {
+                    stringResource(
+                        when (item.kind) {
+                            GoalHistoryKind.TRANSFER -> R.string.goal_action_transfer
+                            GoalHistoryKind.EXPENSE -> R.string.goal_action_expense
+                            GoalHistoryKind.ACTION -> R.string.goal_log_button
+                        },
+                    )
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = Formatters.shortDate(item.at),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        item.amountCents?.let { cents ->
+            Text(
+                text = Formatters.currencyFromCents(cents, hide = hideAmounts),
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }
