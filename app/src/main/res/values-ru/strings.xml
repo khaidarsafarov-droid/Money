@@ -14,6 +14,18 @@
     <string name="app_language_ru">Русский</string>
     <string name="app_language_en">English</string>
 
+    <!-- Appearance -->
+    <string name="appearance_settings_title">Внешний вид</string>
+    <string name="appearance_theme_label">Тема</string>
+    <string name="appearance_theme_system">Системная</string>
+    <string name="appearance_theme_light">Светлая</string>
+    <string name="appearance_theme_dark">Тёмная</string>
+    <string name="appearance_dynamic_color">Динамические цвета (обои)</string>
+    <string name="appearance_dynamic_color_hint">Цвета подстраиваются под обои на Android 12 и новее.</string>
+    <string name="appearance_dynamic_color_unavailable">Динамические цвета доступны на Android 12 и новее.</string>
+    <string name="appearance_brand_fallback_hint">Если динамические цвета выключены, используется фирменная зелёная палитра Money.</string>
+    <string name="appearance_write_error">Не удалось сохранить настройки внешнего вида.</string>
+
     <!-- Actions -->
     <string name="action_cancel">Отмена</string>
     <string name="action_edit">Изменить</string>
@@ -192,6 +204,7 @@
     <string name="msg_goal_insufficient">Недостаточно средств на цели.</string>
     <string name="msg_goal_expense_added">Расход сохранён</string>
     <string name="msg_goal_transfer_added">Перевод сохранён</string>
+    <string name="drawer_group_mode">Режим работы</string>
     <string name="drawer_group_data">Данные</string>
     <string name="drawer_group_autopilot">Автопилот</string>
     <string name="drawer_group_settings">Настройки</string>

@@ -10,22 +10,25 @@ data class MoneyExtraColors(
     val onNegativeContainer: Color,
     val positive: Color,
     val positiveContainer: Color,
+    val warning: Color,
+    val warningContainer: Color,
 )
 
-fun ColorScheme.toMoneyExtraColors(): MoneyExtraColors = MoneyExtraColors(
-    negative = error,
-    negativeContainer = errorContainer,
-    onNegativeContainer = onErrorContainer,
-    positive = primary,
-    positiveContainer = primaryContainer,
-)
+fun ColorScheme.toMoneyExtraColors(darkTheme: Boolean): MoneyExtraColors {
+    val income = if (darkTheme) BrandIncomeDark else BrandIncomeLight
+    val expense = if (darkTheme) BrandExpenseDark else BrandExpenseLight
+    val warningTone = if (darkTheme) BrandWarningDark else BrandWarningLight
+    return MoneyExtraColors(
+        negative = expense.harmonizeWith(primary),
+        negativeContainer = errorContainer,
+        onNegativeContainer = onErrorContainer,
+        positive = income.harmonizeWith(primary),
+        positiveContainer = primaryContainer,
+        warning = warningTone.harmonizeWith(primary),
+        warningContainer = if (darkTheme) Color(0xFF3D2E12) else Color(0xFFFFF1D6),
+    )
+}
 
 val LocalMoneyExtraColors = staticCompositionLocalOf {
-    MoneyExtraColors(
-        negative = Color(0xFFB3261E),
-        negativeContainer = Color(0xFFFBE7E4),
-        onNegativeContainer = Color(0xFF5C120E),
-        positive = Color(0xFF0B6E5B),
-        positiveContainer = Color(0xFFDDF3EC),
-    )
+    LightColorScheme.toMoneyExtraColors(darkTheme = false)
 }

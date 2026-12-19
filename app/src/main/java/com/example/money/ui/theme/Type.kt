@@ -41,8 +41,9 @@ private fun moneyText(
 
 val Typography = Typography(
     displaySmall = moneyText(36, 44, FontWeight.SemiBold, tracking = -0.8f),
+    headlineLarge = moneyText(32, 40, FontWeight.SemiBold, tracking = -0.4f),
     headlineMedium = moneyText(22, 28, FontWeight.SemiBold),
-    titleLarge = moneyText(22, 28, FontWeight.SemiBold),
+    titleLarge = moneyText(20, 26, FontWeight.SemiBold),
     titleMedium = moneyText(20, 26, FontWeight.SemiBold),
     titleSmall = moneyText(16, 24, FontWeight.Medium),
     bodyLarge = moneyText(16, 24, FontWeight.Medium),

@@ -25,11 +25,11 @@ import com.example.money.domain.model.GoalKind
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.domain.util.MoneyMath
 import com.example.money.ui.components.DatePickerField
-import com.example.money.ui.components.bringIntoViewOnFocus
-import com.example.money.ui.util.withLightHaptic
-import com.example.money.ui.components.MoneyDialog
+import com.example.money.ui.components.MoneyFormSheet
 import com.example.money.ui.components.MoneyTextField
+import com.example.money.ui.components.bringIntoViewOnFocus
 import com.example.money.ui.util.InputValidators
+import com.example.money.ui.util.withLightHaptic
 import java.util.Calendar
 
 private fun formatAmountForInput(amount: Double): String {
@@ -86,7 +86,7 @@ fun GoalFormDialog(
     var nameError by remember { mutableStateOf<String?>(null) }
     var targetError by remember { mutableStateOf<String?>(null) }
 
-    MoneyDialog(
+    MoneyFormSheet(
         title = if (goal != null) {
             stringResource(R.string.goal_edit_title, goal.name)
         } else {
@@ -106,9 +106,9 @@ fun GoalFormDialog(
             } else {
                 null
             }
-            if (nameError != null || targetError != null) return@MoneyDialog
+            if (nameError != null || targetError != null) return@MoneyFormSheet
             val target = if (isMoney) {
-                InputValidators.parseAmount(targetText) ?: return@MoneyDialog
+                InputValidators.parseAmount(targetText) ?: return@MoneyFormSheet
             } else {
                 goal?.targetAmountCents ?: 0L
             }

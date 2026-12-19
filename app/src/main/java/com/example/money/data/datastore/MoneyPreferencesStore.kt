@@ -24,8 +24,10 @@ import com.example.money.domain.backup.BackupUserPreferences
 import com.example.money.domain.backup.BackupVoicePreferences
 import com.example.money.domain.backup.BackupWeeklyCheckInPreferences
 import com.example.money.domain.sync.SnapshotVoiceSettings
+import com.example.money.settings.AppearanceSettings
 import com.example.money.settings.AppLanguage
 import com.example.money.settings.AppMode
+import com.example.money.settings.ThemeMode
 import com.example.money.settings.AutopilotSettings
 import com.example.money.settings.AutopilotStrategy
 import com.example.money.settings.CurrencyRegion
@@ -103,6 +105,8 @@ object MoneyPreferenceKeys {
 
     val PRIVACY_HIDE_AMOUNTS = booleanPreferencesKey("privacy_hide_amounts")
     val PRIVACY_HIDE_ON_WIDGET = booleanPreferencesKey("privacy_hide_on_widget")
+    val THEME_MODE = stringPreferencesKey("theme_mode")
+    val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
 
     val GAMIFICATION_STREAK = intPreferencesKey("gamification_streak")
     val GAMIFICATION_LAST_PAYMENT_ISO = stringPreferencesKey("gamification_last_payment_iso")
@@ -558,6 +562,17 @@ class MoneyPreferencesStore(
         }
     }
 
+    val appearanceSettings: Flow<AppearanceSettings> =
+        context.moneyPreferencesDataStore.data
+            .map { prefs -> prefs.toAppearanceSettings() }
+            .distinctUntilChanged()
+
+    suspend fun updateAppearanceSettings(transform: (AppearanceSettings) -> AppearanceSettings) {
+        context.moneyPreferencesDataStore.edit { prefs ->
+            prefs.writeAppearanceSettings(transform(prefs.toAppearanceSettings()))
+        }
+    }
+
     val autopilotSettings: Flow<AutopilotSettings> =
         context.moneyPreferencesDataStore.data.map { prefs -> prefs.toAutopilotSettings() }
 
@@ -755,6 +770,17 @@ private fun Preferences.toPrivacySettings(): PrivacySettings =
 private fun MutablePreferences.writePrivacySettings(settings: PrivacySettings) {
     this[MoneyPreferenceKeys.PRIVACY_HIDE_AMOUNTS] = settings.hideAmounts
     this[MoneyPreferenceKeys.PRIVACY_HIDE_ON_WIDGET] = settings.hideOnWidget
+}
+
+private fun Preferences.toAppearanceSettings(): AppearanceSettings =
+    AppearanceSettings(
+        themeMode = ThemeMode.fromStored(this[MoneyPreferenceKeys.THEME_MODE]),
+        dynamicColor = this[MoneyPreferenceKeys.DYNAMIC_COLOR] ?: true,
+    )
+
+private fun MutablePreferences.writeAppearanceSettings(settings: AppearanceSettings) {
+    this[MoneyPreferenceKeys.THEME_MODE] = settings.themeMode.name
+    this[MoneyPreferenceKeys.DYNAMIC_COLOR] = settings.dynamicColor
 }
 
 private fun Preferences.toAutopilotSettings(): AutopilotSettings =

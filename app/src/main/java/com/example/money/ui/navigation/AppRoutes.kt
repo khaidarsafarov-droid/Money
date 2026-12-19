@@ -6,6 +6,7 @@ object AppRoutes {
     const val GOAL_HUB = "goal_hub"
     const val VOICE_SETTINGS = "voice_settings"
     const val APP_LANGUAGE = "app_language"
+    const val APPEARANCE_SETTINGS = "appearance_settings"
     const val PRIVACY_SETTINGS = "privacy_settings"
     const val AUTOPILOT_SETTINGS = "autopilot_settings"
     const val CALENDAR_SETTINGS = "calendar_settings"

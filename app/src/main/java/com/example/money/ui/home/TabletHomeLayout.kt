@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -85,6 +86,7 @@ import com.example.money.ui.util.vibrate
 
 @Composable
 fun TabletHomeLayout(
+    nestedScrollConnection: androidx.compose.ui.input.nestedscroll.NestedScrollConnection,
     section: HomeSection,
     onSectionChange: (HomeSection) -> Unit,
     selection: HomeListSelection,
@@ -127,6 +129,7 @@ fun TabletHomeLayout(
     onOpenCheckIn: () -> Unit = {},
     onOpenGoalHub: () -> Unit = {},
     onOpenAppLanguage: () -> Unit = {},
+    onOpenAppearanceSettings: () -> Unit = {},
     onOpenPrivacySettings: () -> Unit = {},
     onOpenTrash: () -> Unit = {},
     onOpenAutopilotSettings: () -> Unit = {},
@@ -170,8 +173,8 @@ fun TabletHomeLayout(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = modifier.nestedScroll(nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = topBar,
         floatingActionButton = floatingActionButton,
@@ -307,6 +310,13 @@ fun TabletHomeLayout(
                         onClick = {
                             showSettingsMenu = false
                             onOpenAppLanguage()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.appearance_settings_title)) },
+                        onClick = {
+                            showSettingsMenu = false
+                            onOpenAppearanceSettings()
                         },
                     )
                     DropdownMenuItem(

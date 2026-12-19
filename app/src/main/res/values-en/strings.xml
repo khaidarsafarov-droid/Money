@@ -15,6 +15,18 @@
     <string name="app_language_ru">Русский</string>
     <string name="app_language_en">English</string>
 
+    <!-- Appearance -->
+    <string name="appearance_settings_title">Appearance</string>
+    <string name="appearance_theme_label">Theme</string>
+    <string name="appearance_theme_system">System</string>
+    <string name="appearance_theme_light">Light</string>
+    <string name="appearance_theme_dark">Dark</string>
+    <string name="appearance_dynamic_color">Dynamic colors (wallpaper)</string>
+    <string name="appearance_dynamic_color_hint">Colors follow the wallpaper on Android 12 and later.</string>
+    <string name="appearance_dynamic_color_unavailable">Dynamic colors are available on Android 12 and later.</string>
+    <string name="appearance_brand_fallback_hint">When dynamic colors are off, Money uses its green brand palette.</string>
+    <string name="appearance_write_error">Could not save appearance settings.</string>
+
     <!-- Actions -->
     <string name="action_cancel">Cancel</string>
     <string name="action_edit">Edit</string>
@@ -202,6 +214,7 @@
     <string name="msg_goal_insufficient">Not enough saved on this goal.</string>
     <string name="msg_goal_expense_added">Expense saved</string>
     <string name="msg_goal_transfer_added">Transfer saved</string>
+    <string name="drawer_group_mode">Work mode</string>
     <string name="drawer_group_data">Data</string>
     <string name="drawer_group_autopilot">Autopilot</string>
     <string name="drawer_group_settings">Settings</string>

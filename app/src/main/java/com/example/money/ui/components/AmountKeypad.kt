@@ -52,7 +52,7 @@ fun AmountKeypad(
                             .heightIn(min = 58.dp)
                             .pressScale()
                             .clip(RoundedCornerShape(18.dp))
-                            .background(MaterialTheme.colorScheme.surface)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                             .clickable {
                                 view.moneyHaptic(MoneyHaptic.ClockTick)
                                 onKey(key)

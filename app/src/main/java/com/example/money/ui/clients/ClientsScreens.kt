@@ -44,7 +44,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -131,7 +131,7 @@ fun ClientListScreen(
             }
         },
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
                 title = { Text(stringResource(R.string.clients_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -354,7 +354,7 @@ fun ClientEditorScreen(
     }
     Scaffold(
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
                 title = {
                     Text(
                         stringResource(
@@ -497,7 +497,7 @@ fun ClientDetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
                 title = { Text(client?.name ?: stringResource(R.string.clients_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

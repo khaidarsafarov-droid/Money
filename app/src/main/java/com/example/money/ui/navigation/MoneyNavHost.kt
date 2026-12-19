@@ -45,6 +45,7 @@ import com.example.money.ui.home.HomeScreen
 import com.example.money.ui.home.OnboardingPreferences
 import com.example.money.ui.onboarding.OnboardingScreen
 import com.example.money.ui.onboarding.OnboardingSessionViewModel
+import com.example.money.ui.settings.AppearanceSettingsScreen
 import com.example.money.ui.settings.AppLanguageScreen
 import com.example.money.ui.settings.AutopilotSettingsScreen
 import com.example.money.ui.settings.BackupSettingsScreen
@@ -185,6 +186,7 @@ fun MoneyNavHost(
                 onLaunchConfigConsumed = onLaunchConfigConsumed,
                 onOpenVoiceSettings = { navController.navigate(AppRoutes.VOICE_SETTINGS) },
                 onOpenAppLanguage = { navController.navigate(AppRoutes.APP_LANGUAGE) },
+                onOpenAppearanceSettings = { navController.navigate(AppRoutes.APPEARANCE_SETTINGS) },
                 onOpenPrivacySettings = { navController.navigate(AppRoutes.PRIVACY_SETTINGS) },
                 onOpenTrash = { navController.navigate(AppRoutes.TRASH) },
                 onOpenAutopilotSettings = { navController.navigate(AppRoutes.AUTOPILOT_SETTINGS) },
@@ -216,6 +218,9 @@ fun MoneyNavHost(
         }
         composable(AppRoutes.APP_LANGUAGE) {
             AppLanguageScreen(onBack = { navController.popBackStack() })
+        }
+        composable(AppRoutes.APPEARANCE_SETTINGS) {
+            AppearanceSettingsScreen(onBack = { navController.popBackStack() })
         }
         composable(AppRoutes.PRIVACY_SETTINGS) {
             PrivacySettingsScreen(onBack = { navController.popBackStack() })

@@ -25,7 +25,6 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +59,7 @@ import com.example.money.ui.debtors.dueStatus
 import com.example.money.ui.debtors.initials
 import com.example.money.ui.motion.PaidCheck
 import com.example.money.ui.motion.pressScale
+import com.example.money.ui.theme.MoneyRadius
 import com.example.money.ui.theme.MoneySpacing
 import com.example.money.ui.theme.moneyCaptionStyle
 import com.example.money.ui.util.Formatters
@@ -97,7 +97,7 @@ fun DebtorListItem(
         highlighted -> MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
         dueToday -> MaterialTheme.colorScheme.primaryContainer
         isOverdue -> MaterialTheme.colorScheme.error.copy(alpha = 0.06f)
-        else -> Color.Transparent
+        else -> MaterialTheme.colorScheme.surfaceContainer
     }
     val amountLabel = Formatters.currencyFromCents(
         if (debtor.isPaid) debtor.targetAmountCents else debtor.remainingAmountCents,
@@ -119,10 +119,15 @@ fun DebtorListItem(
     val openLabel = stringResource(R.string.a11y_open)
     val paidActionLabel = stringResource(R.string.a11y_mark_paid)
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = MoneySpacing.lg, vertical = MoneySpacing.xs),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(RoundedCornerShape(MoneyRadius.lg))
                 .background(rowBackground)
                 .pressScale()
                 .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
@@ -250,10 +255,6 @@ fun DebtorListItem(
                 }
             }
         }
-        HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant,
-            thickness = 1.dp,
-        )
     }
 }
 
