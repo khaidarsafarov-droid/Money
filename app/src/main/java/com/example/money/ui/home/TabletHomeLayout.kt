@@ -159,6 +159,7 @@ fun TabletHomeLayout(
     onDeleteDebtor: (Debtor) -> Unit,
     onAddDebt: () -> Unit = {},
     onViewContactHistory: (Debtor) -> Unit = {},
+    onShareHistory: (Debtor) -> Unit = {},
     onSyncCalendar: (Debtor) -> Unit = {},
     onRemoveCalendar: (Debtor) -> Unit = {},
     emptyDebtorsTitle: @Composable (DebtorFilter) -> String,
@@ -655,6 +656,7 @@ fun TabletHomeLayout(
                 onEditDebtor = onEditDebtor,
                 onDeleteDebtor = onDeleteDebtor,
                 onViewContactHistory = onViewContactHistory,
+                onShareHistory = onShareHistory,
                 onSyncCalendar = onSyncCalendar,
                 onRemoveCalendar = onRemoveCalendar,
                 modifier = Modifier

@@ -37,6 +37,7 @@ internal fun HomeMotionOverlay(
             val current = allDebtors.find { it.id == debtor.id } ?: debtor
             DebtHistorySheet(
                 debtor = current,
+                allDebtors = allDebtors,
                 hideAmounts = hideAmounts,
                 onDismiss = { historyDebtorState.value = null },
                 onAddAdvance = { amountCents, givenAt, note ->

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="debt_photos" path="debt_photos/" />
+    <cache-path name="debt_statements" path="debt_statements/" />
 </paths>

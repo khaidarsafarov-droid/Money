@@ -73,6 +73,7 @@ fun LazyListScope.homeDebtsSection(
     onEditDebtor: (Debtor) -> Unit,
     onDeleteDebtor: (Debtor) -> Unit,
     onViewContactHistory: (Debtor) -> Unit,
+    onShareHistory: (Debtor) -> Unit,
     onSyncCalendar: (Debtor) -> Unit,
     onRemoveCalendar: (Debtor) -> Unit,
     emptyDebtorsTitle: @Composable (DebtorFilter) -> String,
@@ -201,6 +202,7 @@ fun LazyListScope.homeDebtsSection(
                         onMarkPaid = { onMarkDebtPaid(group.open) },
                         onEdit = { onEditDebtor(group.open) },
                         onDelete = { onDeleteDebtor(group.open) },
+                        onShareHistory = { onShareHistory(group.open) },
                         hideAmounts = privacySettings.hideAmounts,
                     )
                 }
@@ -259,6 +261,7 @@ fun LazyListScope.homeDebtsSection(
                     onViewContactHistory = debtor.contactLookupKey?.let { _ ->
                         { onViewContactHistory(debtor) }
                     },
+                    onShareHistory = { onShareHistory(debtor) },
                     onCalendar = {
                         if (debtor.calendarEventId.isNullOrBlank()) {
                             onSyncCalendar(debtor)

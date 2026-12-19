@@ -35,6 +35,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -73,6 +74,7 @@ import com.example.money.data.sync.DebtAdvanceIds
 import com.example.money.domain.model.DebtAdvance
 import com.example.money.domain.model.Debtor
 import com.example.money.domain.util.MoneyMath
+import com.example.money.export.DebtHistoryShare
 import com.example.money.ui.components.AmountKeypad
 import com.example.money.ui.components.DatePickerField
 import com.example.money.ui.components.applyAmountKey
@@ -94,6 +96,7 @@ fun DebtHistorySheet(
     onAddAdvance: (amountCents: Long, givenAt: Long, note: String) -> Unit,
     onAddPayment: (amountCents: Long, paidAt: Long) -> Unit,
     inWindow: Boolean = false,
+    allDebtors: List<Debtor> = emptyList(),
 ) {
     var form by remember(debtor.id) { mutableStateOf(HistoryForm.None) }
     val entries = remember(debtor.id, debtor.advances, debtor.paymentHistory, debtor.targetAmountCents, debtor.dateGiven) {
@@ -136,7 +139,24 @@ fun DebtHistorySheet(
                     text = debtor.name,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
                 )
+                IconButton(
+                    onClick = {
+                        runCatching {
+                            DebtHistoryShare.sharePersonHistory(
+                                context,
+                                allDebtors.ifEmpty { listOf(debtor) },
+                                debtor,
+                            )
+                        }
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Share,
+                        contentDescription = stringResource(R.string.debt_share_history),
+                    )
+                }
                 if (debtor.phone.isNotBlank()) {
                     IconButton(onClick = { DebtContactActions.dialPhone(context, debtor.phone) }) {
                         Icon(

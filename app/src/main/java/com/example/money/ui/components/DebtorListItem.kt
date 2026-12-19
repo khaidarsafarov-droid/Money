@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -75,6 +76,7 @@ fun DebtorListItem(
     onAccelerate: (() -> Unit)? = null,
     onCalendar: (() -> Unit)? = null,
     onViewContactHistory: (() -> Unit)? = null,
+    onShareHistory: (() -> Unit)? = null,
     onCall: (() -> Unit)? = null,
     onWhatsApp: (() -> Unit)? = null,
     onMarkPaid: (() -> Unit)? = null,
@@ -198,6 +200,18 @@ fun DebtorListItem(
                             },
                             leadingIcon = {
                                 Icon(Icons.Outlined.Notifications, contentDescription = null)
+                            },
+                        )
+                    }
+                    if (onShareHistory != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.debt_share_history)) },
+                            onClick = {
+                                showMenu = false
+                                onShareHistory()
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.Share, contentDescription = null)
                             },
                         )
                     }
