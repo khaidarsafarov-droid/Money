@@ -139,7 +139,7 @@ class ScreensAuditPreviewRenderTest {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val composeView = ComposeView(activity)
         activity.setContentView(composeView)
-        composeView.setContent { MoneyTheme { content() } }
+        composeView.setContent { MoneyTheme(dynamicColor = false) { content() } }
         ShadowLooper.idleMainLooper()
         val heightSpec = if (height == null) {
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)

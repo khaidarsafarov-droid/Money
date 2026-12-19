@@ -145,23 +145,15 @@ fun LazyListScope.homeFinora(
                 modifier = Modifier
                     .padding(horizontal = MoneySpacing.lg)
                     .clip(RoundedCornerShape(MoneyRadius.lg))
-                    .background(MaterialTheme.colorScheme.surface)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
                     .padding(horizontal = MoneySpacing.md),
             ) {
-                nearest.forEachIndexed { index, debtor ->
+                nearest.forEach { debtor ->
                     FinoraDebtRow(
                         debtor = debtor,
                         hideAmounts = hideAmounts,
                         onClick = { onOpenDebtor(debtor) },
                     )
-                    if (index < nearest.lastIndex) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant),
-                        )
-                    }
                 }
             }
         }

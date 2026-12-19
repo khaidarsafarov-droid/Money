@@ -21,7 +21,6 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.expandVertically
 import androidx.compose.runtime.CompositionLocalProvider
 import com.example.money.ui.motion.LocalMoneySharedTransition
-import com.example.money.ui.motion.pressScale
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,7 +46,6 @@ import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Translate
@@ -60,7 +58,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,10 +76,11 @@ import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -107,6 +105,7 @@ import com.example.money.domain.model.SavingsGoal
 import com.example.money.ui.budget.BudgetViewModel
 import com.example.money.ui.components.MoneyButton
 import com.example.money.ui.components.MoneyButtonPriority
+import com.example.money.ui.components.MoneyExtendedFab
 import com.example.money.ui.components.EmptyStateMessage
 import com.example.money.ui.components.GoalListItem
 import com.example.money.ui.components.SyncStatusIndicator
@@ -148,6 +147,7 @@ fun HomeScreen(
     onRequestCalendarPermission: () -> Unit = {},
     onOpenVoiceSettings: () -> Unit = {},
     onOpenAppLanguage: () -> Unit = {},
+    onOpenAppearanceSettings: () -> Unit = {},
     onOpenPrivacySettings: () -> Unit = {},
     onOpenTrash: () -> Unit = {},
     onOpenAutopilotSettings: () -> Unit = {},
@@ -659,6 +659,7 @@ fun HomeScreen(
         val isTablet = isTabletWidth(maxWidth)
         val syncState by app.syncService.connectionState.collectAsStateWithLifecycle()
 
+        val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
         val topBar: @Composable () -> Unit = {
             val page = HomeTab.entries.getOrElse(selectedTab) { HomeTab.Home }
             val title = when {
@@ -668,16 +669,16 @@ fun HomeScreen(
                 page == HomeTab.More -> stringResource(R.string.nav_more)
                 else -> stringResource(R.string.home_brand)
             }
-            TopAppBar(
+            LargeTopAppBar(
                 title = {
                     Text(
                         text = title,
                         fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.headlineSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
+                scrollBehavior = scrollBehavior,
                 actions = {
                     if (isTablet) {
                         SingleChoiceSegmentedButtonRow {
@@ -725,9 +726,6 @@ fun HomeScreen(
                         }) {
                             Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.debt_search_hint))
                         }
-                        IconButton(onClick = onOpenDebtNotificationSettings) {
-                            Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.settings_open))
-                        }
                     }
                     syncState.webSocketUrl?.let { webSocketUrl ->
                     IconButton(onClick = { showTopMenu = true }) {
@@ -763,7 +761,10 @@ fun HomeScreen(
                     }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         }
 
@@ -778,9 +779,13 @@ fun HomeScreen(
             } else {
                 showsPageFab(HomeTab.entries.getOrElse(selectedTab) { HomeTab.Home }, tablet = false)
             }
-            if (showFab) FloatingActionButton(
-                modifier = Modifier.pressScale(),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+            val fabExpanded by remember {
+                derivedStateOf { listState.firstVisibleItemIndex == 0 }
+            }
+            if (showFab) MoneyExtendedFab(
+                text = stringResource(plusContentRes(pagePlus)),
+                icon = Icons.Default.Add,
+                expanded = fabExpanded,
                 onClick = {
                     when (pagePlus) {
                         PagePlusAction.AddDebt -> {
@@ -795,14 +800,7 @@ fun HomeScreen(
                         }
                     }
                 },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ) {
-                Icon(
-                    Icons.Default.Add,
-                    contentDescription = stringResource(plusContentRes(pagePlus)),
-                )
-            }
+            )
         }
 
         SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
@@ -811,6 +809,7 @@ fun HomeScreen(
             androidx.compose.animation.AnimatedVisibility(visible = true) {
             CompositionLocalProvider(com.example.money.ui.motion.LocalMoneyVisibility provides this) {
             TabletHomeLayout(
+                nestedScrollConnection = scrollBehavior.nestedScrollConnection,
                 section = tabletSection,
                 onSectionChange = { section ->
                     if (section != HomeSection.Notes) openNoteId = null
@@ -879,6 +878,7 @@ fun HomeScreen(
                 },
                 onOpenGoalHub = onOpenGoalHub,
                 onOpenAppLanguage = onOpenAppLanguage,
+                onOpenAppearanceSettings = onOpenAppearanceSettings,
                 onOpenPrivacySettings = onOpenPrivacySettings,
                 onOpenTrash = onOpenTrash,
                 onOpenAutopilotSettings = onOpenAutopilotSettings,
@@ -940,6 +940,7 @@ fun HomeScreen(
         } else {
             PhoneHomeLayout(
                 snackbarHostState = snackbarHostState,
+                nestedScrollConnection = scrollBehavior.nestedScrollConnection,
                 topBar = topBar,
                 floatingActionButton = fab,
                 listState = listState,
@@ -993,6 +994,7 @@ fun HomeScreen(
                 onRemoveCalendar = debtorsViewModel::removeDebtFromCalendarManually,
                 onOpenVoiceSettings = onOpenVoiceSettings,
                 onOpenAppLanguage = onOpenAppLanguage,
+                onOpenAppearanceSettings = onOpenAppearanceSettings,
                 onOpenPrivacySettings = onOpenPrivacySettings,
                 onOpenTrash = onOpenTrash,
                 onOpenAutopilotSettings = onOpenAutopilotSettings,

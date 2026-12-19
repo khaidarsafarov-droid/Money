@@ -43,6 +43,43 @@ class MoneyDialogLayoutTest {
     }
 
     @Test
+    fun debtPaymentDialogMeasuresAsBottomSheet() {
+        renderDialog(widthPx = 1080, heightPx = 1920) {
+            com.example.money.ui.debtors.DebtPaymentDialog(
+                debtor = sampleDebtor(),
+                availableBalance = 0L,
+                onDismiss = {},
+                onConfirm = { _, _ -> },
+            )
+        }
+    }
+
+    @Test
+    fun debtMessageChannelSheetMeasuresAsBottomSheet() {
+        renderDialog(widthPx = 1080, heightPx = 1920) {
+            com.example.money.ui.debtors.DebtMessageChannelSheet(
+                debtor = sampleDebtor(),
+                settings = com.example.money.settings.PersonalBranchSettings(),
+                onDismiss = {},
+            )
+        }
+    }
+
+    @Test
+    fun appearanceSettingsContentMeasures() {
+        renderDialog(widthPx = 1080, heightPx = 1920) {
+            com.example.money.ui.settings.AppearanceSettingsContent(
+                settings = com.example.money.settings.AppearanceSettings(),
+                writeError = false,
+                dynamicColorSupported = true,
+                onBack = {},
+                onThemeMode = {},
+                onDynamicColor = {},
+            )
+        }
+    }
+
+    @Test
     fun goalActionsDialogMeasuresWithoutNestedScrollCrash() {
         renderDialog(widthPx = 1080, heightPx = 1920) {
             GoalActionsDialog(
@@ -124,6 +161,18 @@ class MoneyDialogSmallScreenLayoutTest {
     }
 
     @Test
+    fun debtPaymentDialogMeasuresOnASmallScreen() {
+        renderDialog(widthPx = 640, heightPx = 960) {
+            com.example.money.ui.debtors.DebtPaymentDialog(
+                debtor = sampleDebtor(),
+                availableBalance = 0L,
+                onDismiss = {},
+                onConfirm = { _, _ -> },
+            )
+        }
+    }
+
+    @Test
     fun goalActionsDialogMeasuresOnASmallScreen() {
         renderDialog(widthPx = 640, heightPx = 960) {
             GoalActionsDialog(
@@ -167,6 +216,17 @@ private fun renderDialog(
     ShadowLooper.idleMainLooper()
     assertTrue(decor.width > 0 && decor.height > 0)
 }
+
+private fun sampleDebtor(): com.example.money.domain.model.Debtor =
+    com.example.money.domain.model.Debtor(
+        id = 3,
+        name = "Анна",
+        targetAmountCents = 50_000,
+        currentAmountCents = 10_000,
+        debtType = com.example.money.domain.model.DebtType.CREDITOR,
+        dateGiven = 1L,
+        dateDue = 2L,
+    )
 
 private fun moneyGoal(): SavingsGoal = SavingsGoal(
     id = 7,

@@ -32,7 +32,7 @@ class HomeStatusPreviewRenderTest {
     fun statusStripShowsOverdueAndToday() {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         activity.setContent {
-            MoneyTheme {
+            MoneyTheme(dynamicColor = false) {
                 HomeStatusStrip(
                     overdueCount = 2,
                     overdueCents = 15_000L,

@@ -70,8 +70,6 @@ import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -83,6 +81,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -120,14 +119,11 @@ import com.example.money.ui.debtors.ContactDebtHistorySheet
 import com.example.money.ui.debtors.DebtAdvisorBottomSheet
 import com.example.money.ui.debtors.DebtCelebrationDialog
 import com.example.money.ui.debtors.DebtListViewModel
-import com.example.money.ui.debtors.DebtMessageChannelSheet
-import com.example.money.ui.debtors.DebtPaymentDialog
 import com.example.money.ui.debtors.DebtTab
 import com.example.money.ui.debtors.DebtorSort
 import com.example.money.ui.debtors.DebtorFilter
 import com.example.money.ui.debtors.DebtorsViewModel
 import com.example.money.ui.debtors.IncomeIdeasDialog
-import com.example.money.ui.goal.GoalFormDialog
 import com.example.money.ui.notes.NotesPage
 import com.example.money.ui.goal.GoalViewModel
 import com.example.money.settings.AppMode
@@ -144,6 +140,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun PhoneHomeLayout(
     snackbarHostState: SnackbarHostState,
+    nestedScrollConnection: androidx.compose.ui.input.nestedscroll.NestedScrollConnection,
     topBar: @Composable () -> Unit,
     floatingActionButton: @Composable () -> Unit,
     listState: androidx.compose.foundation.lazy.LazyListState,
@@ -183,6 +180,7 @@ internal fun PhoneHomeLayout(
     onRemoveCalendar: (Debtor) -> Unit,
     onOpenVoiceSettings: () -> Unit,
     onOpenAppLanguage: () -> Unit,
+    onOpenAppearanceSettings: () -> Unit = {},
     onOpenPrivacySettings: () -> Unit,
     onOpenTrash: () -> Unit = {},
     onOpenAutopilotSettings: () -> Unit,
@@ -240,7 +238,8 @@ internal fun PhoneHomeLayout(
     val activeDebts = DebtorSort.sort(allDebtors.filter { !it.isPaid })
 
     Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
+            modifier = Modifier.nestedScroll(nestedScrollConnection),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = topBar,
             floatingActionButton = floatingActionButton,
@@ -306,6 +305,7 @@ internal fun PhoneHomeLayout(
                     onOpenAutopilotSettings = onOpenAutopilotSettings,
                     onOpenCurrency = onOpenCurrency,
                     onOpenAppLanguage = onOpenAppLanguage,
+                    onOpenAppearanceSettings = onOpenAppearanceSettings,
                     onOpenSyncSettings = onOpenSyncSettings,
                     onOpenPrivacySettings = onOpenPrivacySettings,
                     onOpenTrash = onOpenTrash,
@@ -549,10 +549,10 @@ internal fun DrawerGroupLabel(text: String) {
         text = text,
         style = moneySubheadingStyle(),
         modifier = Modifier.padding(
-            start = MoneySpacing.xl,
-            end = MoneySpacing.xl,
-            top = MoneySpacing.md,
-            bottom = MoneySpacing.sm,
+            start = MoneySpacing.sm,
+            end = MoneySpacing.sm,
+            top = MoneySpacing.sm,
+            bottom = MoneySpacing.xs,
         ),
     )
 }

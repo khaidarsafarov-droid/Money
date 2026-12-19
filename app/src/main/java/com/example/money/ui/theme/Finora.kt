@@ -1,6 +1,5 @@
 package com.example.money.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -66,6 +65,6 @@ val FinoraBalanceDarkStops = listOf(
 
 @Composable
 fun finoraBalanceBrush(): Brush {
-    val colors = if (isSystemInDarkTheme()) FinoraBalanceDarkStops else FinoraBalanceLightStops
+    val colors = if (LocalMoneyDarkTheme.current) FinoraBalanceDarkStops else FinoraBalanceLightStops
     return Brush.linearGradient(colors)
 }

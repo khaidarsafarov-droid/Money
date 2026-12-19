@@ -111,7 +111,7 @@ fun MoneyInWindowSheet(
                     onClick = {},
                 ),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             content()
         }
