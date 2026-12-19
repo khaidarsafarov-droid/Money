@@ -172,6 +172,8 @@ fun HomeScreen(
     val debtAdvanceFailedMessage = stringResource(R.string.error_debt_advance_failed)
     val paymentNeutralMessage = stringResource(R.string.msg_payment_neutral)
     val paymentFailedMessage = stringResource(R.string.error_payment_failed)
+    val paymentDeletedMessage = stringResource(R.string.debt_history_delete_payment)
+    val advanceDeletedMessage = stringResource(R.string.debt_history_delete_advance)
     val app = context.applicationContext as MoneyApplication
 
     val goalViewModel: GoalViewModel = viewModel(
@@ -222,6 +224,9 @@ fun HomeScreen(
     val debtTab by debtListViewModel.debtTab.collectAsStateWithLifecycle()
     val debtorFilter by debtListViewModel.filter.collectAsStateWithLifecycle()
     val debtSearchQuery by debtListViewModel.searchQuery.collectAsStateWithLifecycle()
+    val debtSortMode by debtListViewModel.sortMode.collectAsStateWithLifecycle()
+    val transfers by budgetViewModel.transfers.collectAsStateWithLifecycle()
+    val expenses by budgetViewModel.expenses.collectAsStateWithLifecycle()
     val debtMetrics by debtorsViewModel.debtMetrics.collectAsStateWithLifecycle()
     val privacySettings by debtorsViewModel.privacySettings.collectAsStateWithLifecycle()
     val autopilotSettings by debtorsViewModel.autopilotSettings.collectAsStateWithLifecycle()
@@ -623,6 +628,23 @@ fun HomeScreen(
         onDebtWithDueDateSaved = {
             requestNotificationPermissionIfNeeded(NotificationPermissionReason.FIRST_DUE_DEBT)
         },
+        onPaymentFromAddSheet = {
+            val unpaid = allDebtors.filter { !it.isPaid }
+            when (unpaid.size) {
+                0 -> showAddDebtorDialog = true
+                1 -> {
+                    debtPaymentPrefillCents = 0L
+                    showDebtPaymentDialog = unpaid.first()
+                }
+                else -> {
+                    debtPaymentPrefillCents = 0L
+                    showDebtPaymentDialog = unpaid.first()
+                }
+            }
+        },
+        onPhotoFromAddSheet = {
+            if (importFromPhoto) showDebtAddMenu = true else showAddDebtorDialog = true
+        },
     )
 
     photoLines?.let { lines ->
@@ -725,6 +747,18 @@ fun HomeScreen(
                             selectedTab = HomeTab.Debts.ordinal
                         }) {
                             Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.debt_search_hint))
+                        }
+                        if (page == HomeTab.Debts) {
+                            IconButton(onClick = {
+                                debtListViewModel.setDebtTab(
+                                    if (debtTab == DebtTab.Calendar) DebtTab.OwesMe else DebtTab.Calendar,
+                                )
+                            }) {
+                                Icon(
+                                    Icons.Outlined.CalendarMonth,
+                                    contentDescription = stringResource(R.string.debt_tab_calendar),
+                                )
+                            }
                         }
                     }
                     syncState.webSocketUrl?.let { webSocketUrl ->
@@ -934,6 +968,8 @@ fun HomeScreen(
                 onOpenClients = onOpenClients,
                 showClients = showWorkClients,
                 onToggleClients = { showWorkClients = !showWorkClients },
+                debtSortMode = debtSortMode,
+                onDebtSortModeChange = debtListViewModel::setSortMode,
             )
             }
             }
@@ -992,6 +1028,16 @@ fun HomeScreen(
                 onShareHistory = shareDebtHistory,
                 onSyncCalendar = debtorsViewModel::syncDebtToCalendarManually,
                 onRemoveCalendar = debtorsViewModel::removeDebtFromCalendarManually,
+                debtSortMode = debtSortMode,
+                onDebtSortModeChange = debtListViewModel::setSortMode,
+                transfers = transfers,
+                expenses = expenses,
+                onToggleHideAmounts = {
+                    scope.launch {
+                        app.preferencesStore.updatePrivacySettings { it.copy(hideAmounts = !it.hideAmounts) }
+                    }
+                },
+                onAddExpense = { showExpenseDialog = true },
                 onOpenVoiceSettings = onOpenVoiceSettings,
                 onOpenAppLanguage = onOpenAppLanguage,
                 onOpenAppearanceSettings = onOpenAppearanceSettings,
@@ -1095,6 +1141,81 @@ fun HomeScreen(
                 scope.launch {
                     val ok = debtorsViewModel.processPaymentSync(debtor.id, amountCents, false, paidAt)
                     showMessage(if (ok) paymentNeutralMessage else paymentFailedMessage)
+                }
+            },
+            onRemind = { debtor -> remindDebtor = debtor },
+            onEditDebtor = { debtor ->
+                historyDebtorState.value = null
+                editDebtor = debtor
+            },
+            onDeleteDebtor = { debtor ->
+                historyDebtorState.value = null
+                deleteDebtorWithUndo(debtor)
+            },
+            onCalendar = { debtor ->
+                if (debtor.calendarEventId.isNullOrBlank()) {
+                    debtorsViewModel.syncDebtToCalendarManually(debtor)
+                } else {
+                    debtorsViewModel.removeDebtFromCalendarManually(debtor)
+                }
+            },
+            onViewContactHistory = { debtor ->
+                debtor.contactLookupKey?.let { key -> openContactHistory(key, debtor.name) }
+            },
+            onUpdatePayment = { debtor, paymentId, amountCents, paidAt ->
+                scope.launch {
+                    val ok = debtorsViewModel.updatePaymentSync(debtor.id, paymentId, amountCents, paidAt)
+                    showMessage(if (ok) paymentNeutralMessage else paymentFailedMessage)
+                }
+            },
+            onDeletePayment = { debtor, paymentId ->
+                scope.launch {
+                    val snapshot = debtor.paymentHistory.find { it.id == paymentId }
+                    debtorsViewModel.undoPaymentSync(debtor.id, paymentId)
+                    if (snapshot != null) {
+                        offerUndo(
+                            message = paymentDeletedMessage,
+                            undo = {
+                                scope.launch {
+                                    debtorsViewModel.restorePaymentSync(
+                                        debtor.id,
+                                        snapshot.amountCents,
+                                        snapshot.paidAt,
+                                        snapshot.affectsBalance,
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
+            },
+            onUpdateAdvance = { debtor, advanceId, amountCents, givenAt, note ->
+                scope.launch {
+                    val ok = debtorsViewModel.updateAdvanceSync(debtor.id, advanceId, amountCents, givenAt, note)
+                    showMessage(if (ok) debtAdvanceSavedMessage else debtAdvanceFailedMessage)
+                }
+            },
+            onDeleteAdvance = { debtor, advanceId ->
+                scope.launch {
+                    val snapshot = debtor.advances.find { it.id == advanceId }
+                    val ok = debtorsViewModel.deleteAdvanceSync(debtor.id, advanceId)
+                    if (ok && snapshot != null) {
+                        offerUndo(
+                            message = advanceDeletedMessage,
+                            undo = {
+                                scope.launch {
+                                    debtorsViewModel.restoreAdvanceSync(
+                                        debtor.id,
+                                        snapshot.amountCents,
+                                        snapshot.givenAt,
+                                        snapshot.note,
+                                    )
+                                }
+                            },
+                        )
+                    } else if (!ok) {
+                        showMessage(debtAdvanceFailedMessage)
+                    }
                 }
             },
         )

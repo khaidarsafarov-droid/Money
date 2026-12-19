@@ -170,6 +170,8 @@ fun TabletHomeLayout(
     onOpenClients: () -> Unit = {},
     showClients: Boolean = false,
     onToggleClients: () -> Unit = {},
+    debtSortMode: com.example.money.ui.debtors.DebtorSortMode = com.example.money.ui.debtors.DebtorSortMode.DUE_DATE,
+    onDebtSortModeChange: (com.example.money.ui.debtors.DebtorSortMode) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -538,6 +540,8 @@ fun TabletHomeLayout(
                                     calendarPermissionGranted = calendarPermissionGranted,
                                     onOpenCalendarSettings = onOpenCalendarSettings,
                                     onRequestCalendarPermission = onRequestCalendarPermission,
+                                    onOpenDebtor = onOpenDebtor,
+                                    onAddPayment = onAddDebtPayment,
                                     modifier = Modifier.padding(vertical = 8.dp),
                                 )
                             }
@@ -562,6 +566,8 @@ fun TabletHomeLayout(
                                     onDebtSearchQueryChange = onDebtSearchQueryChange,
                                     showClients = showClients && appMode == AppMode.PROFESSIONAL,
                                     onToggleClients = if (appMode == AppMode.PROFESSIONAL) onToggleClients else null,
+                                    sortMode = debtSortMode,
+                                    onSortModeChange = onDebtSortModeChange,
                                     modifier = Modifier.padding(vertical = 8.dp),
                                 )
                             }

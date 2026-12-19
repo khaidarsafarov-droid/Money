@@ -45,6 +45,34 @@ class DebtorSortTest {
         assertEquals(listOf(3L, 4L, 2L, 7L, 1L, 5L, 6L), sorted.map { it.id })
     }
 
+    @Test
+    fun sortByAmountPutsLargestRemainingFirst() {
+        val now = 1_700_000_000_000L
+        val debtors = listOf(
+            debtor(id = 1, due = now).copy(targetAmountCents = 5_000),
+            debtor(id = 2, due = now).copy(targetAmountCents = 20_000),
+            debtor(id = 3, due = now).copy(targetAmountCents = 8_000),
+        )
+
+        val sorted = DebtorSort.sort(debtors, now = now, mode = DebtorSortMode.AMOUNT_DESC)
+
+        assertEquals(listOf(2L, 3L, 1L), sorted.map { it.id })
+    }
+
+    @Test
+    fun sortByNameOrdersAlphabetically() {
+        val now = 1_700_000_000_000L
+        val debtors = listOf(
+            debtor(id = 1, due = now).copy(name = "Мария"),
+            debtor(id = 2, due = now).copy(name = "Анна"),
+            debtor(id = 3, due = now).copy(name = "Борис"),
+        )
+
+        val sorted = DebtorSort.sort(debtors, now = now, mode = DebtorSortMode.NAME_ASC)
+
+        assertEquals(listOf(2L, 3L, 1L), sorted.map { it.id })
+    }
+
     private fun debtor(
         id: Long,
         due: Long,

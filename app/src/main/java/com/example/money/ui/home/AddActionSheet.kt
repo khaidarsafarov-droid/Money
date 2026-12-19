@@ -41,8 +41,11 @@ enum class AddAction {
     Expense,
     Deposit,
     Debt,
+    Payment,
     GoalContribution,
     NewGoal,
+    Note,
+    Photo,
 }
 
 /**
@@ -60,6 +63,9 @@ fun AddActionSheet(
     onDebt: () -> Unit,
     onGoalContribution: () -> Unit,
     onNewGoal: () -> Unit,
+    onPayment: () -> Unit = {},
+    onNote: () -> Unit = {},
+    onPhoto: () -> Unit = {},
 ) {
     val ordered = actions.sortedBy { action -> if (action == highlighted) 0 else 1 }
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -90,6 +96,9 @@ fun AddActionSheet(
                             AddAction.Debt -> onDebt()
                             AddAction.GoalContribution -> onGoalContribution()
                             AddAction.NewGoal -> onNewGoal()
+                            AddAction.Payment -> onPayment()
+                            AddAction.Note -> onNote()
+                            AddAction.Photo -> onPhoto()
                         }
                     },
                 )
@@ -166,6 +175,9 @@ private val AddAction.labelRes: Int
         AddAction.Debt -> R.string.add_sheet_debt
         AddAction.GoalContribution -> R.string.add_sheet_goal_contribution
         AddAction.NewGoal -> R.string.add_sheet_new_goal
+        AddAction.Payment -> R.string.add_sheet_payment
+        AddAction.Note -> R.string.add_sheet_note
+        AddAction.Photo -> R.string.add_sheet_photo
     }
 
 private val AddAction.icon: ImageVector
@@ -175,6 +187,9 @@ private val AddAction.icon: ImageVector
         AddAction.Debt -> Icons.Outlined.People
         AddAction.GoalContribution -> Icons.Outlined.Savings
         AddAction.NewGoal -> Icons.Outlined.Flag
+        AddAction.Payment -> Icons.Outlined.AccountBalanceWallet
+        AddAction.Note -> Icons.Outlined.Edit
+        AddAction.Photo -> Icons.Outlined.PhotoCamera
     }
 
 @Composable

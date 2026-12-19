@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +30,7 @@ import com.example.money.settings.AppMode
 import com.example.money.settings.AutopilotSettings
 import com.example.money.settings.PrivacySettings
 import com.example.money.ui.components.DebtorListItem
+import com.example.money.ui.components.DebtorSwipeRow
 import com.example.money.ui.components.EmptyIllustration
 import com.example.money.ui.components.EmptyStateMessage
 import com.example.money.ui.debtors.DebtCalendarTab
@@ -40,11 +42,14 @@ import com.example.money.ui.debtors.DebtTab
 import com.example.money.ui.debtors.DebtTabRow
 import com.example.money.ui.debtors.DebtorFilter
 import com.example.money.ui.debtors.DebtorSort
+import com.example.money.ui.debtors.DebtorSortMode
+import com.example.money.ui.debtors.groupDebtorsByDue
 import com.example.money.ui.theme.MoneyMotion
 import com.example.money.ui.theme.MoneySpacing
 import com.example.money.ui.util.systemMotionEnabled
 
 @Suppress("UNUSED_PARAMETER")
+@OptIn(ExperimentalFoundationApi::class)
 fun LazyListScope.homeDebtsSection(
     debtTab: DebtTab,
     onDebtTabChange: (DebtTab) -> Unit,
@@ -82,6 +87,9 @@ fun LazyListScope.homeDebtsSection(
     onToggleClients: () -> Unit = {},
     openSearch: Boolean = false,
     onSearchOpened: () -> Unit = {},
+    sortMode: DebtorSortMode = DebtorSortMode.DUE_DATE,
+    onSortModeChange: (DebtorSortMode) -> Unit = {},
+    onAddDebt: () -> Unit = {},
 ) {
     item {
         DebtTabRow(
@@ -123,6 +131,8 @@ fun LazyListScope.homeDebtsSection(
                 calendarPermissionGranted = calendarPermissionGranted,
                 onOpenCalendarSettings = onOpenCalendarSettings,
                 onRequestCalendarPermission = onRequestCalendarPermission,
+                onOpenDebtor = onOpenDebtor,
+                onAddPayment = onAddDebtPayment,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
@@ -139,6 +149,8 @@ fun LazyListScope.homeDebtsSection(
                 onToggleClients = if (appMode == AppMode.PROFESSIONAL) onToggleClients else null,
                 openSearch = openSearch,
                 onSearchOpened = onSearchOpened,
+                sortMode = sortMode,
+                onSortModeChange = onSortModeChange,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
@@ -216,6 +228,12 @@ fun LazyListScope.homeDebtsSection(
                     } else {
                         EmptyIllustration.Debts
                     },
+                    actionLabel = if (debtSearchQuery.isBlank()) {
+                        stringResource(R.string.empty_debtors_first_action)
+                    } else {
+                        null
+                    },
+                    onAction = if (debtSearchQuery.isBlank()) onAddDebt else null,
                     modifier = Modifier.padding(
                         horizontal = MoneySpacing.lg,
                         vertical = MoneySpacing.sm,
@@ -223,67 +241,95 @@ fun LazyListScope.homeDebtsSection(
                 )
             }
         } else {
-            items(
-                debtors,
-                key = { "debtor-${it.syncId.ifBlank { "id-${it.id}" }}" },
-                contentType = { "debtor" },
-            ) { debtor ->
-                val isHighlighted = debtor.id == highlightedDebtorId
-                val accelerateCents = remember(
-                    debtor.remainingAmountCents,
-                    debtor.targetAmountCents,
-                    debtor.currentAmountCents,
-                ) {
-                    DebtFreedomEngine.suggestAcceleratePaymentCents(
-                        remainingCents = debtor.remainingAmountCents,
-                        targetCents = debtor.targetAmountCents,
-                        currentCents = debtor.currentAmountCents,
-                    )
-                }
-                val motion = systemMotionEnabled(LocalContext.current)
-                DebtorListItem(
-                    debtor = debtor,
-                    modifier = Modifier
-                        .animateItem(
-                            fadeInSpec = MoneyMotion.spec(motion),
-                            placementSpec = MoneyMotion.springSpec(motion),
-                            fadeOutSpec = MoneyMotion.spec(motion),
+            val grouped = if (sortMode == DebtorSortMode.DUE_DATE) {
+                groupDebtorsByDue(debtors)
+            } else {
+                listOf(null to debtors)
+            }
+            grouped.forEach { (group, rows) ->
+                if (group != null) {
+                    stickyHeader(key = "group-${group.name}") {
+                        Text(
+                            text = stringResource(group.titleRes),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                         )
-                        .padding(horizontal = 8.dp),
-                    highlighted = isHighlighted,
-                    onRemind = { onRemindDebtor(debtor) },
-                    onAddPayment = { onAddDebtPayment(debtor) },
-                    onOpen = { onOpenDebtor(debtor) },
-                    onAccelerate = { onAccelerateDebtPayment(debtor, accelerateCents) },
-                    onMarkPaid = { onMarkDebtPaid(debtor) },
-                    onEdit = { onEditDebtor(debtor) },
-                    onDelete = { onDeleteDebtor(debtor) },
-                    onViewContactHistory = debtor.contactLookupKey?.let { _ ->
-                        { onViewContactHistory(debtor) }
-                    },
-                    onShareHistory = { onShareHistory(debtor) },
-                    onCalendar = {
-                        if (debtor.calendarEventId.isNullOrBlank()) {
-                            onSyncCalendar(debtor)
-                        } else {
-                            onRemoveCalendar(debtor)
-                        }
-                    },
-                    calendarSynced = !debtor.calendarEventId.isNullOrBlank(),
-                    hideAmounts = privacySettings.hideAmounts,
-                    onCall = debtor.phone.takeIf { it.isNotBlank() }?.let {
-                        { DebtContactActions.dialPhone(contactContext, debtor.phone) }
-                    },
-                    onWhatsApp = debtor.phone.takeIf { it.isNotBlank() }?.let {
-                        {
-                            DebtContactActions.openWhatsApp(
-                                contactContext,
-                                debtor.phone,
-                                debtor.name,
+                    }
+                }
+                items(
+                    rows,
+                    key = { "debtor-${it.syncId.ifBlank { "id-${it.id}" }}" },
+                    contentType = { "debtor" },
+                ) { debtor ->
+                    val isHighlighted = debtor.id == highlightedDebtorId
+                    val accelerateCents = remember(
+                        debtor.remainingAmountCents,
+                        debtor.targetAmountCents,
+                        debtor.currentAmountCents,
+                    ) {
+                        DebtFreedomEngine.suggestAcceleratePaymentCents(
+                            remainingCents = debtor.remainingAmountCents,
+                            targetCents = debtor.targetAmountCents,
+                            currentCents = debtor.currentAmountCents,
+                        )
+                    }
+                    val motion = systemMotionEnabled(LocalContext.current)
+                    DebtorSwipeRow(
+                        debtor = debtor,
+                        onPayment = { onAddDebtPayment(debtor) },
+                        onRemind = { onRemindDebtor(debtor) },
+                        onSettle = { onMarkDebtPaid(debtor) },
+                        modifier = Modifier
+                            .animateItem(
+                                fadeInSpec = MoneyMotion.spec(motion),
+                                placementSpec = MoneyMotion.springSpec(motion),
+                                fadeOutSpec = MoneyMotion.spec(motion),
                             )
-                        }
-                    },
-                )
+                            .padding(horizontal = 8.dp),
+                    ) {
+                        DebtorListItem(
+                            debtor = debtor,
+                            highlighted = isHighlighted,
+                            onRemind = { onRemindDebtor(debtor) },
+                            onAddPayment = { onAddDebtPayment(debtor) },
+                            onOpen = { onOpenDebtor(debtor) },
+                            onAccelerate = { onAccelerateDebtPayment(debtor, accelerateCents) },
+                            onMarkPaid = { onMarkDebtPaid(debtor) },
+                            onEdit = { onEditDebtor(debtor) },
+                            onDelete = { onDeleteDebtor(debtor) },
+                            onViewContactHistory = debtor.contactLookupKey?.let { _ ->
+                                { onViewContactHistory(debtor) }
+                            },
+                            onShareHistory = { onShareHistory(debtor) },
+                            onCalendar = {
+                                if (debtor.calendarEventId.isNullOrBlank()) {
+                                    onSyncCalendar(debtor)
+                                } else {
+                                    onRemoveCalendar(debtor)
+                                }
+                            },
+                            calendarSynced = !debtor.calendarEventId.isNullOrBlank(),
+                            hideAmounts = privacySettings.hideAmounts,
+                            onCall = debtor.phone.takeIf { it.isNotBlank() }?.let {
+                                { DebtContactActions.dialPhone(contactContext, debtor.phone) }
+                            },
+                            onWhatsApp = debtor.phone.takeIf { it.isNotBlank() }?.let {
+                                {
+                                    DebtContactActions.openWhatsApp(
+                                        contactContext,
+                                        debtor.phone,
+                                        debtor.name,
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
             }
         }
     }

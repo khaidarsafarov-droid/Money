@@ -295,8 +295,146 @@ class DebtorRepositoryImpl(
     override suspend fun undoDebtPayment(debtId: Long, paymentId: Long) {
         SyncWriteGuard.withWriteLock {
             reversePaymentInternal(debtId, paymentId)
+            removeLinkedPaymentOperations(debtId, paymentId)
         }
     }
+
+    override suspend fun updateDebtPayment(
+        debtId: Long,
+        paymentId: Long,
+        amountCents: Long,
+        paidAt: Long,
+    ): Boolean = SyncWriteGuard.withWriteLock {
+        if (amountCents <= 0L) return@withWriteLock false
+        var applied = false
+        val now = System.currentTimeMillis()
+        database.withTransaction {
+            val payment = debtPaymentDao.getById(paymentId) ?: return@withTransaction
+            if (payment.debtorId != debtId) return@withTransaction
+            val debtor = debtorDao.getDebtorById(debtId) ?: return@withTransaction
+            val remainingWithout = MoneyMath.remainingCents(
+                debtor.targetAmountCents,
+                (debtor.currentAmountCents - payment.amountCents).coerceAtLeast(0L),
+            )
+            if (amountCents > remainingWithout) return@withTransaction
+            val newCurrent = (debtor.currentAmountCents - payment.amountCents + amountCents).coerceAtLeast(0L)
+            val updatedPayment = payment.copy(amountCents = amountCents, paidAt = paidAt)
+            debtPaymentDao.update(updatedPayment)
+            val updatedDebtor = debtor.copy(
+                currentAmountCents = newCurrent,
+                status = com.example.money.domain.model.storedDebtStatus(
+                    debtor.targetAmountCents,
+                    newCurrent,
+                ).name,
+                logicalClock = debtor.logicalClock + 1,
+                updatedAtUtc = now,
+            )
+            debtorDao.update(updatedDebtor)
+            appendDebtLedger(
+                debtId = debtId,
+                op = "PAYMENT_EDIT",
+                delta = payment.amountCents - amountCents,
+                currency = updatedDebtor.currencyCode,
+                at = now,
+                clock = updatedDebtor.logicalClock,
+            )
+            updateLinkedPaymentOperations(debtId, paymentId, amountCents, paidAt)
+            applied = true
+        }
+        if (applied) {
+            debtPaymentDao.getById(paymentId)?.let { payment ->
+                syncQueueRecorder.recordDebtPayment(payment, syncUpdatedAt = now)
+            }
+            debtorDao.getDebtorById(debtId)?.let { debtor ->
+                syncQueueRecorder.recordDebt(debtor, now)
+            }
+        }
+        applied
+    }
+
+    override suspend fun updateDebtAdvance(
+        debtId: Long,
+        advanceId: Long,
+        amountCents: Long,
+        givenAt: Long,
+        note: String,
+    ): Boolean = SyncWriteGuard.withWriteLock {
+        if (amountCents <= 0L) return@withWriteLock false
+        var applied = false
+        val now = System.currentTimeMillis()
+        database.withTransaction {
+            val advance = database.debtAdvanceDao().getById(advanceId) ?: return@withTransaction
+            if (advance.debtorId != debtId) return@withTransaction
+            val debtor = debtorDao.getDebtorById(debtId) ?: return@withTransaction
+            val newTarget = (debtor.targetAmountCents - advance.amountCents + amountCents).coerceAtLeast(0L)
+            if (newTarget < debtor.currentAmountCents) return@withTransaction
+            database.debtAdvanceDao().update(
+                advance.copy(
+                    amountCents = amountCents,
+                    givenAt = givenAt,
+                    note = note.trim(),
+                    updatedAt = now,
+                ),
+            )
+            val updated = debtor.copy(
+                targetAmountCents = newTarget,
+                status = MoneyMath.resolveDebtStatus(newTarget, debtor.currentAmountCents).name,
+                logicalClock = debtor.logicalClock + 1,
+                updatedAtUtc = now,
+            )
+            debtorDao.update(updated)
+            appendDebtLedger(
+                debtId = debtId,
+                op = "ADJUSTMENT",
+                delta = amountCents - advance.amountCents,
+                currency = updated.currencyCode,
+                at = now,
+                clock = updated.logicalClock,
+            )
+            applied = true
+        }
+        if (applied) {
+            debtorDao.getDebtorById(debtId)?.let { syncQueueRecorder.recordDebt(it, now) }
+        }
+        applied
+    }
+
+    override suspend fun deleteDebtAdvance(debtId: Long, advanceId: Long): Boolean =
+        SyncWriteGuard.withWriteLock {
+            var applied = false
+            val now = System.currentTimeMillis()
+            database.withTransaction {
+                val advance = database.debtAdvanceDao().getById(advanceId) ?: return@withTransaction
+                if (advance.debtorId != debtId) return@withTransaction
+                val debtor = debtorDao.getDebtorById(debtId) ?: return@withTransaction
+                val remainingAdvances = database.debtAdvanceDao().getForDebtor(debtId)
+                if (remainingAdvances.size <= 1) return@withTransaction
+                val newTarget = (debtor.targetAmountCents - advance.amountCents).coerceAtLeast(0L)
+                if (newTarget < debtor.currentAmountCents) return@withTransaction
+                database.debtAdvanceDao().deleteById(advanceId)
+                tombstoneAdvance(advance, debtor.syncId, now)
+                val updated = debtor.copy(
+                    targetAmountCents = newTarget,
+                    status = MoneyMath.resolveDebtStatus(newTarget, debtor.currentAmountCents).name,
+                    logicalClock = debtor.logicalClock + 1,
+                    updatedAtUtc = now,
+                )
+                debtorDao.update(updated)
+                appendDebtLedger(
+                    debtId = debtId,
+                    op = "ADJUSTMENT",
+                    delta = -advance.amountCents,
+                    currency = updated.currencyCode,
+                    at = now,
+                    clock = updated.logicalClock,
+                )
+                applied = true
+            }
+            if (applied) {
+                debtorDao.getDebtorById(debtId)?.let { syncQueueRecorder.recordDebt(it, now) }
+            }
+            applied
+        }
 
     private suspend fun processDebtPaymentInternal(
         debtId: Long,
@@ -751,6 +889,35 @@ class DebtorRepositoryImpl(
                 expenseDao.delete(expense)
                 syncQueueRecorder.recordExpense(expense, deleted = true)
             }
+    }
+
+    private suspend fun removeLinkedPaymentOperations(debtId: Long, paymentId: Long) {
+        transferDao.getByDebtId(debtId).filter { it.debtPaymentId == paymentId }.forEach { transfer ->
+            transferDao.delete(transfer)
+            syncQueueRecorder.recordTransfer(transfer, deleted = true)
+        }
+        expenseDao.getByDebtId(debtId).filter { it.debtPaymentId == paymentId }.forEach { expense ->
+            expenseDao.delete(expense)
+            syncQueueRecorder.recordExpense(expense, deleted = true)
+        }
+    }
+
+    private suspend fun updateLinkedPaymentOperations(
+        debtId: Long,
+        paymentId: Long,
+        amountCents: Long,
+        paidAt: Long,
+    ) {
+        transferDao.getByDebtId(debtId).filter { it.debtPaymentId == paymentId }.forEach { transfer ->
+            val updated = transfer.copy(amountCents = amountCents, date = paidAt)
+            transferDao.upsert(updated)
+            syncQueueRecorder.recordTransfer(updated)
+        }
+        expenseDao.getByDebtId(debtId).filter { it.debtPaymentId == paymentId }.forEach { expense ->
+            val updated = expense.copy(amountCents = amountCents, date = paidAt)
+            expenseDao.upsert(updated)
+            syncQueueRecorder.recordExpense(updated)
+        }
     }
 
     private suspend fun removeAllLinkedOperations(debtId: Long) {

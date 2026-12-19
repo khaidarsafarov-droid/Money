@@ -16,9 +16,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.NorthEast
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -87,8 +91,16 @@ fun LazyListScope.homeFinora(
     onOpenDebtor: (Debtor) -> Unit,
     onReturned: () -> Unit,
     onAddDebt: () -> Unit,
+    onAddGoal: () -> Unit = {},
+    onExpense: () -> Unit = {},
     onPhotoCamera: (() -> Unit)?,
     onPhotoGallery: (() -> Unit)?,
+    personalMode: Boolean = true,
+    onToggleHideAmounts: () -> Unit = {},
+    transfers: List<com.example.money.domain.model.Transfer> = emptyList(),
+    expenses: List<com.example.money.domain.model.Expense> = emptyList(),
+    goalActions: List<com.example.money.domain.model.GoalAction> = emptyList(),
+    onOpenAllOperations: (() -> Unit)? = null,
     showNotificationPrompt: Boolean = false,
     onEnableNotifications: () -> Unit = {},
     onDismissNotificationPrompt: () -> Unit = {},
@@ -105,6 +117,7 @@ fun LazyListScope.homeFinora(
             hideAmounts = hideAmounts,
             onOwesMe = onOwesMe,
             onIOwe = onIOwe,
+            onToggleHideAmounts = onToggleHideAmounts,
             modifier = Modifier.padding(horizontal = MoneySpacing.lg, vertical = MoneySpacing.xs),
         )
     }
@@ -171,11 +184,23 @@ fun LazyListScope.homeFinora(
         FinoraQuickActions(
             onReturned = onReturned,
             onAddDebt = onAddDebt,
+            onAddGoal = onAddGoal,
+            onExpense = onExpense,
             onPhotoCamera = onPhotoCamera,
             onPhotoGallery = onPhotoGallery,
+            personalMode = personalMode,
             modifier = Modifier.padding(horizontal = MoneySpacing.sm, vertical = MoneySpacing.sm),
         )
     }
+    homeOperationsSection(
+        transfers = transfers,
+        expenses = expenses,
+        goals = goals,
+        debtors = debtors,
+        goalActions = goalActions,
+        limit = 5,
+        onOpenAll = onOpenAllOperations,
+    )
     val closest = HomeDebtStatusEngine.closestGoal(goals)
     if (closest != null) {
         item {
@@ -207,6 +232,7 @@ fun FinoraBalanceCard(
     hideAmounts: Boolean,
     onOwesMe: () -> Unit,
     onIOwe: () -> Unit,
+    onToggleHideAmounts: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     label: String = stringResource(R.string.home_balance_label),
     owedToMeCount: Int = 0,
@@ -228,7 +254,24 @@ fun FinoraBalanceCard(
             .background(finoraBalanceBrush())
             .padding(18.dp),
     ) {
-        Text(text = label, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(text = label, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
+            if (onToggleHideAmounts != null) {
+                IconButton(onClick = onToggleHideAmounts) {
+                    Icon(
+                        imageVector = if (hideAmounts) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                        contentDescription = stringResource(
+                            if (hideAmounts) R.string.privacy_toggle_show else R.string.privacy_toggle_hide,
+                        ),
+                        tint = Color.White,
+                    )
+                }
+            }
+        }
         AnimatedAmount(
             text = netText,
             color = Color.White,
@@ -389,8 +432,11 @@ private fun BalancePill(
 private fun FinoraQuickActions(
     onReturned: () -> Unit,
     onAddDebt: () -> Unit,
+    onAddGoal: () -> Unit,
+    onExpense: () -> Unit,
     onPhotoCamera: (() -> Unit)?,
     onPhotoGallery: (() -> Unit)?,
+    personalMode: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val extra = LocalMoneyExtraColors.current
@@ -407,15 +453,34 @@ private fun FinoraQuickActions(
             modifier = Modifier.weight(1f),
         )
         QuickAction(
-            stringResource(R.string.qa_returned),
-            Icons.Rounded.NorthEast,
+            stringResource(R.string.qa_payment),
+            Icons.Rounded.Payments,
             extra.positiveContainer,
             extra.positive,
             onReturned,
             MotionGlyph.Returned,
             modifier = Modifier.weight(1f),
         )
-        PhotoAction(onPhotoCamera, onPhotoGallery, modifier = Modifier.weight(1f))
+        QuickAction(
+            stringResource(R.string.qa_add_goal),
+            Icons.Rounded.Flag,
+            extra.positiveContainer,
+            extra.positive,
+            onAddGoal,
+            modifier = Modifier.weight(1f),
+        )
+        if (personalMode) {
+            QuickAction(
+                stringResource(R.string.qa_expense),
+                Icons.AutoMirrored.Rounded.TrendingDown,
+                extra.positiveContainer,
+                extra.positive,
+                onExpense,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            PhotoAction(onPhotoCamera, onPhotoGallery, modifier = Modifier.weight(1f))
+        }
     }
 }
 

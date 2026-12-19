@@ -557,6 +557,65 @@ class DebtorsViewModel(
         }
     }
 
+    suspend fun updatePaymentSync(
+        debtorId: Long,
+        paymentId: Long,
+        amountCents: Long,
+        paidAt: Long,
+    ): Boolean {
+        val ok = debtorRepository.updateDebtPayment(debtorId, paymentId, amountCents, paidAt)
+        if (ok) refreshDebtorAfterLedgerChange(debtorId)
+        return ok
+    }
+
+    suspend fun restorePaymentSync(
+        debtorId: Long,
+        amountCents: Long,
+        paidAt: Long,
+        affectsBalance: Boolean,
+    ): Long? = recordPaymentSync(debtorId, amountCents, affectsBalance, paidAt)
+
+    suspend fun updateAdvanceSync(
+        debtorId: Long,
+        advanceId: Long,
+        amountCents: Long,
+        givenAt: Long,
+        note: String,
+    ): Boolean {
+        val ok = debtorRepository.updateDebtAdvance(debtorId, advanceId, amountCents, givenAt, note)
+        if (ok) refreshDebtorAfterLedgerChange(debtorId)
+        return ok
+    }
+
+    suspend fun deleteAdvanceSync(debtorId: Long, advanceId: Long): Boolean {
+        val ok = debtorRepository.deleteDebtAdvance(debtorId, advanceId)
+        if (ok) refreshDebtorAfterLedgerChange(debtorId)
+        return ok
+    }
+
+    suspend fun restoreAdvanceSync(
+        debtorId: Long,
+        amountCents: Long,
+        givenAt: Long,
+        note: String,
+    ): Boolean = addDebtAdvanceSync(debtorId, amountCents, givenAt, note)
+
+    private suspend fun refreshDebtorAfterLedgerChange(debtorId: Long) {
+        val debtor = debtorRepository.getDebtorById(debtorId) ?: return
+        if (debtor.isPaid) {
+            debtReminderScheduler.cancel(debtorId)
+            if (!debtor.calendarEventId.isNullOrBlank()) {
+                _pendingCalendarClose.value = debtor
+            }
+        } else {
+            scheduleDebtReminders(debtor)
+            if (_celebrationDebtor.value?.id == debtorId) {
+                _celebrationDebtor.value = null
+            }
+            syncDebtToCalendar(debtor, force = true)
+        }
+    }
+
     suspend fun markAsPaidReturningId(id: Long): Long? {
         val debtor = debtorRepository.getDebtorById(id) ?: return null
         if (debtor.isPaid) return null

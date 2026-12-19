@@ -23,6 +23,15 @@ internal fun HomeMotionOverlay(
     hideAmounts: Boolean,
     onAddAdvance: (Debtor, Long, Long, String) -> Unit,
     onAddPayment: (Debtor, Long, Long) -> Unit,
+    onRemind: (Debtor) -> Unit = {},
+    onEditDebtor: (Debtor) -> Unit = {},
+    onDeleteDebtor: (Debtor) -> Unit = {},
+    onCalendar: (Debtor) -> Unit = {},
+    onViewContactHistory: (Debtor) -> Unit = {},
+    onUpdatePayment: (Debtor, Long, Long, Long) -> Unit = { _, _, _, _ -> },
+    onDeletePayment: (Debtor, Long) -> Unit = { _, _ -> },
+    onUpdateAdvance: (Debtor, Long, Long, Long, String) -> Unit = { _, _, _, _, _ -> },
+    onDeleteAdvance: (Debtor, Long) -> Unit = { _, _ -> },
 ) {
     val selected = historyDebtorState.value
     var lastDebt by remember { mutableStateOf(selected) }
@@ -46,6 +55,19 @@ internal fun HomeMotionOverlay(
                 onAddPayment = { amountCents, paidAt ->
                     onAddPayment(current, amountCents, paidAt)
                 },
+                onRemind = { onRemind(current) },
+                onEditDebtor = { onEditDebtor(current) },
+                onDeleteDebtor = { onDeleteDebtor(current) },
+                onCalendar = { onCalendar(current) },
+                onViewContactHistory = current.contactLookupKey?.let { { onViewContactHistory(current) } },
+                onUpdatePayment = { paymentId, amountCents, paidAt ->
+                    onUpdatePayment(current, paymentId, amountCents, paidAt)
+                },
+                onDeletePayment = { paymentId -> onDeletePayment(current, paymentId) },
+                onUpdateAdvance = { advanceId, amountCents, givenAt, note ->
+                    onUpdateAdvance(current, advanceId, amountCents, givenAt, note)
+                },
+                onDeleteAdvance = { advanceId -> onDeleteAdvance(current, advanceId) },
                 inWindow = true,
             )
         }

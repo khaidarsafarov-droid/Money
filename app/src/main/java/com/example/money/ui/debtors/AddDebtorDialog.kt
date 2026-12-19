@@ -58,6 +58,8 @@ import com.example.money.domain.util.ContactDebtHistoryEngine
 import com.example.money.domain.util.MoneyMath
 import com.example.money.ui.components.AmountKeypad
 import com.example.money.ui.components.DatePickerField
+import com.example.money.ui.components.DueDateChipRow
+import com.example.money.ui.components.MoneyFormSheet
 import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.applyAmountKey
 import com.example.money.ui.components.hideAmountKeypad
@@ -232,7 +234,6 @@ fun DebtorFormDialog(
         DebtType.CREDITOR -> R.string.debtor_name_label
         DebtType.DEBTOR -> R.string.debt_creditor_name_label
     }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val textFocus = rememberTextFocus()
     val keypadHidden = hideAmountKeypad(textFocus.focused)
     val editingDebtor = existingDebtor
@@ -241,22 +242,45 @@ fun DebtorFormDialog(
     } else {
         stringResource(titleRes)
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        contentWindowInsets = { BottomSheetDefaults.windowInsets },
+    MoneyFormSheet(
+        title = title,
+        onDismiss = onDismiss,
+        confirmLabel = stringResource(R.string.action_save),
+        onConfirm = {
+            nameError = InputValidators.validateName(name)?.let(context::getString)
+            amountError = InputValidators.validateAmount(amountText)?.let(context::getString)
+            dateError = InputValidators.validateDueDate(dateGiven, dateDue)?.let(context::getString)
+            if (isEdit && amountError == null) {
+                val amount = InputValidators.parseAmount(amountText)
+                if (amount != null && amount < existingDebtor.currentAmountCents) {
+                    amountError = amountBelowPaidError
+                }
+            }
+            if (nameError != null || amountError != null || dateError != null) {
+                if (dateError != null) showDue = true
+                return@MoneyFormSheet
+            }
+            val amount = InputValidators.parseAmount(amountText) ?: return@MoneyFormSheet
+            val interestRateBps = existingDebtor?.interestRateBps ?: 0
+            onDebtTypeChange(resolvedType)
+            onConfirm(
+                name.trim(),
+                amount,
+                dateGiven,
+                dateDue,
+                affectsBalance,
+                note.trim(),
+                loanCategory,
+                interestRateBps,
+                pickedContact?.lookupKey,
+                pickedContact?.contactUri,
+                pickedContact?.photoUri,
+                phone.trim(),
+                email.trim(),
+                currencyCode,
+            )
+        },
     ) {
-        DialogImeEffect()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .moneySheetMotion(onDismiss)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(text = title, style = MaterialTheme.typography.titleLarge)
             if (!isEdit) {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     listOf(DebtType.CREDITOR, DebtType.DEBTOR).forEachIndexed { index, type ->
@@ -362,16 +386,28 @@ fun DebtorFormDialog(
                 )
             }
             if (showDue) {
-                DatePickerField(
-                    label = stringResource(R.string.debtor_date_due_label),
-                    selectedDateMillis = dateDue,
-                    onDateSelected = {
+                var pickDueDate by remember { mutableStateOf(false) }
+                DueDateChipRow(
+                    selectedDueMillis = dateDue,
+                    onDueSelected = {
                         dateDue = it
                         dateError = null
                     },
-                    isError = dateError != null,
-                    supportingText = dateError,
+                    onPickDate = { pickDueDate = true },
                 )
+                if (pickDueDate || dateDue > 0L) {
+                    DatePickerField(
+                        label = stringResource(R.string.debtor_date_due_label),
+                        selectedDateMillis = dateDue,
+                        onDateSelected = {
+                            dateDue = it
+                            dateError = null
+                            pickDueDate = false
+                        },
+                        isError = dateError != null,
+                        supportingText = dateError,
+                    )
+                }
             }
             if (showNote) {
                 OutlinedTextField(
@@ -440,58 +476,6 @@ fun DebtorFormDialog(
                     },
                 )
             }
-            val saveView = androidx.compose.ui.platform.LocalView.current
-            var saved by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-            Button(
-                enabled = canSubmit && !saved,
-                onClick = {
-                    nameError = InputValidators.validateName(name)?.let(context::getString)
-                    amountError = InputValidators.validateAmount(amountText)?.let(context::getString)
-                    dateError = InputValidators.validateDueDate(dateGiven, dateDue)?.let(context::getString)
-                    if (isEdit && amountError == null) {
-                        val amount = InputValidators.parseAmount(amountText)
-                        if (amount != null && amount < existingDebtor.currentAmountCents) {
-                            amountError = amountBelowPaidError
-                        }
-                    }
-                    if (nameError != null || amountError != null || dateError != null) {
-                        if (dateError != null) showDue = true
-                        saveView.moneyHaptic(MoneyHaptic.Reject)
-                        return@Button
-                    }
-                    val amount = InputValidators.parseAmount(amountText) ?: return@Button
-                    val interestRateBps = existingDebtor?.interestRateBps ?: 0
-                    onDebtTypeChange(resolvedType)
-                    saved = true
-                    saveView.moneyHaptic(MoneyHaptic.Confirm)
-                    onConfirm(
-                        name.trim(),
-                        amount,
-                        dateGiven,
-                        dateDue,
-                        affectsBalance,
-                        note.trim(),
-                        loanCategory,
-                        interestRateBps,
-                        pickedContact?.lookupKey,
-                        pickedContact?.contactUri,
-                        pickedContact?.photoUri,
-                        phone.trim(),
-                        email.trim(),
-                        currencyCode,
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp),
-            ) {
-                if (saved) {
-                    MotionGlyphIcon(MotionGlyph.Check, tint = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary)
-                } else {
-                    Text(stringResource(R.string.action_save))
-                }
-            }
-        }
     }
 }
 

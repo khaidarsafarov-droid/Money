@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -32,6 +33,9 @@ class DebtListViewModel(
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
+    private val _sortMode = MutableStateFlow(DebtorSortMode.DUE_DATE)
+    val sortMode: StateFlow<DebtorSortMode> = _sortMode.asStateFlow()
+
     val extraMonthlyCents: StateFlow<Long> = preferencesStore.extraMonthlyCents.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -44,10 +48,12 @@ class DebtListViewModel(
         initialValue = emptyList(),
     )
 
-    val debtors: StateFlow<List<Debtor>> = combine(_debtTab, _filter, _searchQuery) { tab, filter, query ->
-        Triple(tab, filter, query)
-    }.flatMapLatest { (tab, filter, query) ->
-        debtorRepository.observeFilteredDebtors(tab, filter, query)
+    val debtors: StateFlow<List<Debtor>> = combine(_debtTab, _filter, _searchQuery, _sortMode) { tab, filter, query, sort ->
+        FilterQuery(tab, filter, query, sort)
+    }.flatMapLatest { request ->
+        debtorRepository.observeFilteredDebtors(request.tab, request.filter, request.query).map { rows ->
+            DebtorSort.sort(rows, mode = request.sort)
+        }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -65,6 +71,17 @@ class DebtListViewModel(
     fun setSearchQuery(query: String) {
         _searchQuery.value = query
     }
+
+    fun setSortMode(mode: DebtorSortMode) {
+        _sortMode.value = mode
+    }
+
+    private data class FilterQuery(
+        val tab: DebtTab,
+        val filter: DebtorFilter,
+        val query: String,
+        val sort: DebtorSortMode,
+    )
 
     fun setExtraMonthlyCents(cents: Long) {
         viewModelScope.launch {

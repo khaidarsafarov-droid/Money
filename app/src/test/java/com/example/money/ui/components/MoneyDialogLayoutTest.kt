@@ -43,6 +43,33 @@ class MoneyDialogLayoutTest {
     }
 
     @Test
+    fun debtorFormDialogMeasuresAsMoneyFormSheet() {
+        renderDialog(widthPx = 1080, heightPx = 1920) {
+            com.example.money.ui.debtors.DebtorFormDialog(
+                debtType = com.example.money.domain.model.DebtType.CREDITOR,
+                availableBalance = 0L,
+                onDismiss = {},
+                onConfirm = { _, _, _, _, _, _, _, _, _, _, _, _, _, _ -> },
+            )
+        }
+    }
+
+    @Test
+    fun debtHistorySheetShowsActionRow() {
+        renderDialog(widthPx = 1080, heightPx = 1920) {
+            com.example.money.ui.debtors.DebtHistorySheet(
+                debtor = sampleDebtor(),
+                hideAmounts = false,
+                onDismiss = {},
+                onAddAdvance = { _, _, _ -> },
+                onAddPayment = { _, _ -> },
+                onRemind = {},
+                onEditDebtor = {},
+            )
+        }
+    }
+
+    @Test
     fun debtPaymentDialogMeasuresAsBottomSheet() {
         renderDialog(widthPx = 1080, heightPx = 1920) {
             com.example.money.ui.debtors.DebtPaymentDialog(

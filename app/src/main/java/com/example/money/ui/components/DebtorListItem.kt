@@ -15,18 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.money.ui.theme.finoraAvatarColor
 import com.example.money.ui.theme.finoraInitials
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Call
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,8 +75,6 @@ fun DebtorListItem(
 ) {
     val dueStatus = debtor.dueStatus()
     val isOverdue = dueStatus == DebtDueStatus.OVERDUE
-    val showRemind = debtor.debtType == DebtType.CREDITOR && !debtor.isPaid
-    var showMenu by remember { mutableStateOf(false) }
 
     val dueToday = debtor.mode == AppMode.PROFESSIONAL &&
         !debtor.isPaid &&
@@ -118,6 +104,8 @@ fun DebtorListItem(
         .joinToString(", ")
     val openLabel = stringResource(R.string.a11y_open)
     val paidActionLabel = stringResource(R.string.a11y_mark_paid)
+    val paymentActionLabel = stringResource(R.string.debt_swipe_payment)
+    val remindActionLabel = stringResource(R.string.debt_swipe_remind)
 
     Column(
         modifier = modifier
@@ -135,13 +123,31 @@ fun DebtorListItem(
                 .padding(horizontal = MoneySpacing.lg, vertical = MoneySpacing.md)
                 .semantics(mergeDescendants = true) {
                     contentDescription = rowSpoken
-                    if (!debtor.isPaid && onMarkPaid != null) {
-                        customActions = listOf(
-                            CustomAccessibilityAction(paidActionLabel) {
-                                onMarkPaid()
-                                true
-                            },
-                        )
+                    customActions = buildList {
+                        if (!debtor.isPaid) {
+                            add(
+                                CustomAccessibilityAction(paymentActionLabel) {
+                                    onAddPayment()
+                                    true
+                                },
+                            )
+                        }
+                        if (debtor.debtType == DebtType.CREDITOR && !debtor.isPaid) {
+                            add(
+                                CustomAccessibilityAction(remindActionLabel) {
+                                    onRemind()
+                                    true
+                                },
+                            )
+                        }
+                        if (!debtor.isPaid && onMarkPaid != null) {
+                            add(
+                                CustomAccessibilityAction(paidActionLabel) {
+                                    onMarkPaid()
+                                    true
+                                },
+                            )
+                        }
                     }
                 },
             verticalAlignment = Alignment.CenterVertically,
@@ -169,91 +175,6 @@ fun DebtorListItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-
-            Box {
-                IconButton(
-                    onClick = { showMenu = true },
-                    modifier = Modifier.size(MoneySpacing.minTouchTarget),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = stringResource(R.string.action_more),
-                    )
-                }
-                DropdownMenu(
-                    expanded = showMenu,
-                    onDismissRequest = { showMenu = false },
-                ) {
-                    if (onCall != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.debt_action_call)) },
-                            onClick = {
-                                showMenu = false
-                                onCall()
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Outlined.Call, contentDescription = null)
-                            },
-                        )
-                    }
-                    if (showRemind) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_remind)) },
-                            onClick = {
-                                showMenu = false
-                                onRemind()
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Outlined.Notifications, contentDescription = null)
-                            },
-                        )
-                    }
-                    if (onShareHistory != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.debt_share_history)) },
-                            onClick = {
-                                showMenu = false
-                                onShareHistory()
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Outlined.Share, contentDescription = null)
-                            },
-                        )
-                    }
-                    if (!debtor.isPaid && onMarkPaid != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_mark_paid)) },
-                            onClick = {
-                                showMenu = false
-                                onMarkPaid()
-                            },
-                            leadingIcon = {
-                                Icon(Icons.Outlined.Check, contentDescription = null)
-                            },
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_edit)) },
-                        onClick = {
-                            showMenu = false
-                            onEdit()
-                        },
-                        leadingIcon = {
-                            Icon(Icons.Outlined.Edit, contentDescription = null)
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_delete)) },
-                        onClick = {
-                            showMenu = false
-                            onDelete()
-                        },
-                        leadingIcon = {
-                            Icon(Icons.Outlined.Delete, contentDescription = null)
-                        },
-                    )
-                }
-            }
         }
     }
 }

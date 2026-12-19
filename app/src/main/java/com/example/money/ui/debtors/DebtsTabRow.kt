@@ -17,10 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -52,12 +51,14 @@ import com.example.money.ui.util.Formatters
 private val directionTabs = listOf(DebtTab.OwesMe, DebtTab.IOwe)
 
 private val listFilters = listOf(
+    DebtorFilter.ALL,
     DebtorFilter.ACTIVE,
     DebtorFilter.DUE_SOON,
     DebtorFilter.OVERDUE,
     DebtorFilter.PAID,
 )
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun DebtTabRow(
     selectedTab: DebtTab,
@@ -67,7 +68,6 @@ fun DebtTabRow(
     onApplyAutopilot: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -91,37 +91,18 @@ fun DebtTabRow(
                 )
             }
         }
-        Box {
-            IconButton(onClick = { menuOpen = true }) {
+        IconButton(onClick = onOpenCheckIn) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.FactCheck,
+                contentDescription = stringResource(R.string.weekly_checkin_title),
+            )
+        }
+        if (onApplyAutopilot != null) {
+            IconButton(onClick = onApplyAutopilot) {
                 Icon(
-                    imageVector = Icons.Outlined.MoreVert,
-                    contentDescription = stringResource(R.string.action_more),
+                    imageVector = Icons.Outlined.Bolt,
+                    contentDescription = stringResource(R.string.autopilot_apply_now),
                 )
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.debt_tab_calendar)) },
-                    onClick = {
-                        menuOpen = false
-                        onOpenCalendar()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.weekly_checkin_title)) },
-                    onClick = {
-                        menuOpen = false
-                        onOpenCheckIn()
-                    },
-                )
-                if (onApplyAutopilot != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.autopilot_apply_now)) },
-                        onClick = {
-                            menuOpen = false
-                            onApplyAutopilot()
-                        },
-                    )
-                }
             }
         }
     }
@@ -263,6 +244,8 @@ internal fun DebtFilterAndSearch(
     onToggleClients: (() -> Unit)? = null,
     openSearch: Boolean = false,
     onSearchOpened: () -> Unit = {},
+    sortMode: DebtorSortMode = DebtorSortMode.DUE_DATE,
+    onSortModeChange: (DebtorSortMode) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var searchOpen by remember { mutableStateOf(debtSearchQuery.isNotBlank()) }
@@ -304,6 +287,7 @@ internal fun DebtFilterAndSearch(
                 },
                 modifier = Modifier.weight(1f),
             )
+            DebtSortChip(sortMode = sortMode, onSortModeChange = onSortModeChange)
             IconButton(
                 onClick = {
                     if (showSearch) {
