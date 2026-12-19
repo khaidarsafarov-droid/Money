@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.example.money.R
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.domain.util.GoalProgress
+import com.example.money.ui.motion.rememberDrawFraction
 import com.example.money.ui.theme.MoneySpacing
 import com.example.money.ui.util.Formatters
 
@@ -28,6 +29,9 @@ fun GoalsSectionSummary(
     modifier: Modifier = Modifier,
 ) {
     val summary = GoalProgress.summarize(goals)
+    val drawFraction = rememberDrawFraction(
+        GoalProgress.displayProgressFraction(summary.targetCents, summary.savedCents),
+    )
     if (summary.activeCount == 0) return
 
     Card(
@@ -64,7 +68,7 @@ fun GoalsSectionSummary(
                 )
             }
             LinearProgressIndicator(
-                progress = { GoalProgress.displayProgressFraction(summary.targetCents, summary.savedCents) },
+                progress = drawFraction,
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,

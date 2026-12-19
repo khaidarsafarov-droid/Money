@@ -4,13 +4,18 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.money.ui.motion.LocalMoneySharedTransition
+import com.example.money.ui.motion.LocalMoneyVisibility
+import com.example.money.ui.motion.moneyPredictiveBack
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -135,39 +140,42 @@ fun MoneyNavHost(
 
     val motionEnabled = systemMotionEnabled(context)
     val nestedEnter: EnterTransition = if (motionEnabled) {
-        slideInHorizontally(tween(MoneyMotion.medium, easing = MoneyMotion.emphasizedDecelerate)) { it } +
-            fadeIn(tween(MoneyMotion.fadeIn, easing = MoneyMotion.emphasizedDecelerate))
+        slideInHorizontally(MoneyMotion.spatialSpec(true)) { it } +
+            fadeIn(MoneyMotion.effectsSpec(true))
     } else {
         EnterTransition.None
     }
     val nestedExit: ExitTransition = if (motionEnabled) {
-        slideOutHorizontally(tween(MoneyMotion.medium, easing = MoneyMotion.emphasizedAccelerate)) { -it / 5 } +
-            fadeOut(tween(MoneyMotion.fadeOut, easing = MoneyMotion.emphasizedAccelerate))
+        slideOutHorizontally(MoneyMotion.spatialSpec(true)) { -it / 5 } +
+            fadeOut(MoneyMotion.effectsSpec(true))
     } else {
         ExitTransition.None
     }
     val nestedPopEnter: EnterTransition = if (motionEnabled) {
-        slideInHorizontally(tween(MoneyMotion.medium, easing = MoneyMotion.emphasizedDecelerate)) { -it / 5 } +
-            fadeIn(tween(MoneyMotion.fadeIn, easing = MoneyMotion.emphasizedDecelerate))
+        slideInHorizontally(MoneyMotion.spatialSpec(true)) { -it / 5 } +
+            fadeIn(MoneyMotion.effectsSpec(true))
     } else {
         EnterTransition.None
     }
     val nestedPopExit: ExitTransition = if (motionEnabled) {
-        slideOutHorizontally(tween(MoneyMotion.medium, easing = MoneyMotion.emphasizedAccelerate)) { it } +
-            fadeOut(tween(MoneyMotion.fadeOut, easing = MoneyMotion.emphasizedAccelerate))
+        slideOutHorizontally(MoneyMotion.spatialSpec(true)) { it } +
+            fadeOut(MoneyMotion.effectsSpec(true))
     } else {
         ExitTransition.None
     }
+    SharedTransitionLayout(modifier = modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalMoneySharedTransition provides this) {
     NavHost(
         navController = navController,
         startDestination = AppRoutes.HOME,
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
         enterTransition = { nestedEnter },
         exitTransition = { nestedExit },
         popEnterTransition = { nestedPopEnter },
         popExitTransition = { nestedPopExit },
     ) {
         composable(AppRoutes.HOME) {
+            MoneyDestination {
             HomeScreen(
                 launchConfig = launchConfig,
                 notificationsEnabled = notificationsEnabled,
@@ -198,9 +206,11 @@ fun MoneyNavHost(
                 onOpenClients = { navController.navigate(AppRoutes.CLIENTS) },
                 onOpenGoalDetail = { id -> navController.navigate(AppRoutes.goalDetail(id)) },
             )
+            }
         }
         composable(AppRoutes.GOAL_DETAIL) { entry ->
             val goalId = entry.arguments?.getString("goalId")?.toLongOrNull()
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             if (goalId == null) {
                 navController.popBackStack()
             } else {
@@ -209,32 +219,46 @@ fun MoneyNavHost(
                     onBack = { navController.popBackStack() },
                 )
             }
+            }
         }
         composable(AppRoutes.GOAL_HUB) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             GoalScreen(
                 onBack = { navController.popBackStack() },
                 onOpenDebts = { navController.popBackStack() },
             )
+            }
         }
         composable(AppRoutes.APP_LANGUAGE) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             AppLanguageScreen(onBack = { navController.popBackStack() })
+            }
         }
         composable(AppRoutes.APPEARANCE_SETTINGS) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             AppearanceSettingsScreen(onBack = { navController.popBackStack() })
+            }
         }
         composable(AppRoutes.PRIVACY_SETTINGS) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             PrivacySettingsScreen(onBack = { navController.popBackStack() })
+            }
         }
         composable(AppRoutes.TRASH) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             com.example.money.ui.trash.TrashScreen(onBack = { navController.popBackStack() })
+            }
         }
         composable(AppRoutes.AUTOPILOT_SETTINGS) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             AutopilotSettingsScreen(
                 onBack = { navController.popBackStack() },
                 onOpenGoalHub = { navController.navigate(AppRoutes.GOAL_HUB) },
             )
+            }
         }
         composable(AppRoutes.CALENDAR_SETTINGS) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             CalendarSettingsScreen(
                 onBack = { navController.popBackStack() },
                 onRequestPermission = {
@@ -243,39 +267,55 @@ fun MoneyNavHost(
                     )
                 },
             )
+            }
         }
         composable(AppRoutes.DEBT_NOTIFICATION_SETTINGS) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             DebtNotificationSettingsScreen(onBack = { navController.popBackStack() })
+            }
         }
         composable(AppRoutes.VOICE_SETTINGS) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             VoiceSettingsScreen(onBack = { navController.popBackStack() })
+            }
         }
         composable(AppRoutes.BACKUP_SETTINGS) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             BackupSettingsScreen(onBack = { navController.popBackStack() })
+            }
         }
         composable(AppRoutes.SYNC_SETTINGS) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             SyncPairingScreen(onBack = { navController.popBackStack() })
+            }
         }
         composable(AppRoutes.CLIENTS) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             ClientListScreen(
                 onBack = { navController.popBackStack() },
                 onOpenClient = { id -> navController.navigate(AppRoutes.clientDetail(id)) },
                 onCreateClient = { navController.navigate(AppRoutes.CLIENT_NEW) },
             )
+            }
         }
         composable(AppRoutes.CLIENT_NEW) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             ClientEditorScreen(clientId = null, onBack = { navController.popBackStack() })
+            }
         }
         composable(AppRoutes.CLIENT_EDIT) { entry ->
             val clientId = entry.arguments?.getString("clientId")?.toLongOrNull()
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             if (clientId == null) {
                 navController.popBackStack()
             } else {
                 ClientEditorScreen(clientId = clientId, onBack = { navController.popBackStack() })
             }
+            }
         }
         composable(AppRoutes.CLIENT_DETAIL) { entry ->
             val clientId = entry.arguments?.getString("clientId")?.toLongOrNull()
+            MoneyDestination(onBack = { navController.popBackStack() }) {
             if (clientId == null) {
                 navController.popBackStack()
             } else {
@@ -288,6 +328,25 @@ fun MoneyNavHost(
                     },
                 )
             }
+            }
+        }
+    }
+    }
+    }
+}
+
+@Composable
+private fun AnimatedContentScope.MoneyDestination(
+    onBack: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalMoneyVisibility provides this) {
+        if (onBack != null) {
+            Box(Modifier.fillMaxSize().moneyPredictiveBack(onBack = onBack)) {
+                content()
+            }
+        } else {
+            content()
         }
     }
 }

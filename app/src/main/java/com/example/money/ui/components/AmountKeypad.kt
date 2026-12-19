@@ -54,7 +54,7 @@ fun AmountKeypad(
                             .clip(RoundedCornerShape(18.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                             .clickable {
-                                view.moneyHaptic(MoneyHaptic.ClockTick)
+                                view.moneyHaptic(MoneyHaptic.Tick)
                                 onKey(key)
                             },
                         contentAlignment = Alignment.Center,

@@ -1,5 +1,6 @@
 package com.example.money.ui.budget
 
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -167,7 +168,7 @@ fun AddExpenseDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         recentCategories.distinct().take(6).forEach { chip ->
-                            androidx.compose.material3.FilterChip(
+                            MoneyFilterChip(
                                 selected = category == chip,
                                 onClick = {
                                     category = chip

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,7 +65,7 @@ fun PsychotypeTestDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(question.textRes), style = MaterialTheme.typography.bodyMedium)
                 question.options.forEach { (key, labelRes) ->
-                    FilterChip(
+                    MoneyFilterChip(
                         selected = currentAnswer == key,
                         onClick = {
                             val updated = answers.toMutableList()

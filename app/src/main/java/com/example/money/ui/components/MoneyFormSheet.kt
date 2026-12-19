@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.money.R
 import com.example.money.ui.motion.moneySheetMotion
+import com.example.money.ui.motion.moneyValidationShake
 import com.example.money.ui.theme.MoneyRadius
 import com.example.money.ui.theme.MoneySpacing
 
@@ -43,6 +44,7 @@ fun MoneyFormSheet(
     onConfirm: (() -> Unit)? = null,
     dismissLabel: String = stringResource(R.string.action_cancel),
     footer: @Composable (ColumnScope.() -> Unit)? = null,
+    shakeTrigger: Int = 0,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -60,6 +62,7 @@ fun MoneyFormSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .moneySheetMotion(onDismiss)
+                .moneyValidationShake(shakeTrigger)
                 .navigationBarsPadding()
                 .padding(horizontal = MoneySpacing.lg)
                 .padding(bottom = MoneySpacing.xl),

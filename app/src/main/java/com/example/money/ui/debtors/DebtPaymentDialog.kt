@@ -21,8 +21,11 @@ import com.example.money.ui.components.PaymentQuickAmountRow
 import com.example.money.ui.components.applyAmountKey
 import com.example.money.ui.components.hideAmountKeypad
 import com.example.money.ui.theme.MoneyTypeScale
+import com.example.money.ui.motion.rememberValidationShake
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.InputValidators
+import com.example.money.ui.util.MoneyHaptic
+import com.example.money.ui.util.rememberMoneyHaptic
 
 @Composable
 fun DebtPaymentDialog(
@@ -46,6 +49,8 @@ fun DebtPaymentDialog(
         )
     }
     var amountError by remember { mutableStateOf<String?>(null) }
+    val shake = rememberValidationShake()
+    val haptic = rememberMoneyHaptic()
     val paymentActionRes = when (debtor.debtType) {
         DebtType.CREDITOR -> R.string.action_add_payment
         DebtType.DEBTOR -> R.string.action_make_payment
@@ -60,12 +65,17 @@ fun DebtPaymentDialog(
 
     fun submit() {
         amountError = InputValidators.validateAmount(amountText)?.let(context::getString)
-        if (amountError != null) return
+        if (amountError != null) {
+            shake.shake()
+            return
+        }
         val amountCents = InputValidators.parseAmount(amountText) ?: return
         if (amountCents > debtor.remainingAmountCents) {
+            shake.shake()
             onOverpayment(amountCents)
             return
         }
+        haptic(MoneyHaptic.Confirm)
         onConfirm(amountCents, debtor.debtType == DebtType.CREDITOR)
     }
 
@@ -73,6 +83,7 @@ fun DebtPaymentDialog(
         title = stringResource(R.string.debt_payment_dialog_title),
         onDismiss = onDismiss,
         confirmLabel = stringResource(paymentActionRes),
+        shakeTrigger = shake.trigger,
         onConfirm = ::submit,
     ) {
         Text(

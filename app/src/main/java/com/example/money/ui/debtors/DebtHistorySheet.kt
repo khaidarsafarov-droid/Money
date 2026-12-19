@@ -70,7 +70,12 @@ import androidx.compose.ui.unit.dp
 import com.example.money.ui.motion.MoneyInWindowSheet
 import com.example.money.ui.motion.MotionGlyph
 import com.example.money.ui.motion.MotionGlyphIcon
+import com.example.money.ui.motion.debtCardSharedKey
+import com.example.money.ui.motion.debtorAvatarSharedKey
+import com.example.money.ui.motion.moneySharedBounds
 import com.example.money.ui.motion.moneySheetMotion
+import com.example.money.ui.motion.moneyValidationShake
+import com.example.money.ui.motion.rememberValidationShake
 import com.example.money.ui.theme.MoneyMotion
 import com.example.money.ui.util.MoneyHaptic
 import com.example.money.ui.util.moneyHaptic
@@ -163,6 +168,7 @@ fun DebtHistorySheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .moneySharedBounds(debtCardSharedKey(debtor.id))
                     .clip(RoundedCornerShape(24.dp))
                     .background(finoraBalanceBrush())
                     .padding(18.dp),
@@ -171,6 +177,7 @@ fun DebtHistorySheet(
                 Box(
                     modifier = Modifier
                         .size(52.dp)
+                        .moneySharedBounds(debtorAvatarSharedKey(debtor.id))
                         .clip(RoundedCornerShape(18.dp))
                         .background(Color.White.copy(alpha = 0.2f)),
                     contentAlignment = Alignment.Center,
@@ -511,8 +518,13 @@ private fun AdvanceForm(
     val noteFocus = rememberTextFocus()
     val positiveError = stringResource(R.string.error_amount_positive)
     val keypadHidden = hideAmountKeypad(noteFocus.focused)
+    val view = androidx.compose.ui.platform.LocalView.current
+    val shake = rememberValidationShake()
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = Modifier.moneyValidationShake(shake.trigger),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Text(
             text = if (amountText.isBlank()) "0" else amountText,
             style = MoneyTypeScale.amountInput,
@@ -551,8 +563,10 @@ private fun AdvanceForm(
                     val cents = InputValidators.parseAmount(amountText)
                     if (cents == null || cents <= 0L) {
                         amountError = positiveError
+                        shake.shake()
                     } else {
                         saved = true
+                        view.moneyHaptic(MoneyHaptic.Confirm)
                         onSave(cents, givenAt, note.trim())
                     }
                 },
@@ -583,8 +597,13 @@ private fun PaymentForm(
     var amountError by remember { mutableStateOf<String?>(null) }
     val positiveError = stringResource(R.string.error_amount_positive)
     val exceedsError = stringResource(R.string.error_payment_exceeds_remaining)
+    val view = androidx.compose.ui.platform.LocalView.current
+    val shake = rememberValidationShake()
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = Modifier.moneyValidationShake(shake.trigger),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Text(
             text = if (amountText.isBlank()) "0" else amountText,
             style = MoneyTypeScale.amountInput,
@@ -627,10 +646,17 @@ private fun PaymentForm(
                 onClick = {
                     val cents = InputValidators.parseAmount(amountText)
                     when {
-                        cents == null || cents <= 0L -> amountError = positiveError
-                        cents > remainingCents -> amountError = exceedsError
+                        cents == null || cents <= 0L -> {
+                            amountError = positiveError
+                            shake.shake()
+                        }
+                        cents > remainingCents -> {
+                            amountError = exceedsError
+                            shake.shake()
+                        }
                         else -> {
                             saved = true
+                            view.moneyHaptic(MoneyHaptic.Confirm)
                             onSave(cents, paidAt)
                         }
                     }

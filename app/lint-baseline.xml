@@ -101,28 +101,6 @@
     </issue>
 
     <issue
-        id="InlinedApi"
-        message="Field requires API level 30 (current min is 24): `android.view.HapticFeedbackConstants#CONFIRM`"
-        errorLine1="        if (sdk >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY"
-        errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/money/ui/util/ShortVibration.kt"
-            line="90"
-            column="43"/>
-    </issue>
-
-    <issue
-        id="InlinedApi"
-        message="Field requires API level 30 (current min is 24): `android.view.HapticFeedbackConstants#REJECT`"
-        errorLine1="        if (sdk >= Build.VERSION_CODES.R) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS"
-        errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/example/money/ui/util/ShortVibration.kt"
-            line="92"
-            column="43"/>
-    </issue>
-
-    <issue
         id="OldTargetApi"
         message="Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
         errorLine1="        targetSdk = 36"

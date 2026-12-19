@@ -19,6 +19,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -176,13 +177,13 @@ fun VoiceSettingsScreen(
                         title = stringResource(R.string.voice_settings_language_label),
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
+                            MoneyFilterChip(
                                 selected = settings.language == VoiceLanguage.RU,
                                 enabled = settings.enabled,
                                 onClick = { viewModel.setLanguage(VoiceLanguage.RU) },
                                 label = { Text(stringResource(R.string.voice_settings_language_ru)) },
                             )
-                            FilterChip(
+                            MoneyFilterChip(
                                 selected = settings.language == VoiceLanguage.EN,
                                 enabled = settings.enabled,
                                 onClick = { viewModel.setLanguage(VoiceLanguage.EN) },
@@ -195,13 +196,13 @@ fun VoiceSettingsScreen(
                         title = stringResource(R.string.voice_settings_gender_label),
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
+                            MoneyFilterChip(
                                 selected = settings.gender == VoiceGender.MALE,
                                 enabled = settings.enabled,
                                 onClick = { viewModel.setGender(VoiceGender.MALE) },
                                 label = { Text(stringResource(R.string.voice_settings_gender_male)) },
                             )
-                            FilterChip(
+                            MoneyFilterChip(
                                 selected = settings.gender == VoiceGender.FEMALE,
                                 enabled = settings.enabled,
                                 onClick = { viewModel.setGender(VoiceGender.FEMALE) },

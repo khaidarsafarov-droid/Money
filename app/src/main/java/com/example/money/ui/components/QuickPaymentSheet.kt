@@ -33,6 +33,7 @@ import com.example.money.R
 import com.example.money.settings.CurrencyRegion
 import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.scrollAboveIme
+import com.example.money.ui.motion.moneyValidationShake
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.InputValidators
 import com.example.money.ui.util.vibrateLight
@@ -55,17 +56,22 @@ fun QuickPaymentSheet(
     val exceedsRemaining = stringResource(R.string.error_payment_exceeds_remaining)
     val context = LocalContext.current
 
+    val shake = com.example.money.ui.motion.rememberValidationShake()
+    val haptic = com.example.money.ui.util.rememberMoneyHaptic()
     fun submit() {
         val validation = InputValidators.validateAmount(amountText)
         if (validation != null) {
             errorText = if (validation == R.string.error_amount_required) amountRequired else amountPositive
+            shake.shake()
             return
         }
         val cents = InputValidators.parseAmount(amountText) ?: return
         if (cents > remainingCents) {
             errorText = exceedsRemaining
+            shake.shake()
             return
         }
+        haptic(com.example.money.ui.util.MoneyHaptic.Confirm)
         onSave(cents)
     }
 
@@ -100,6 +106,7 @@ fun QuickPaymentSheet(
                     amountText = it
                     errorText = null
                 },
+                modifier = Modifier.moneyValidationShake(shake.trigger),
                 label = stringResource(R.string.debt_payment_amount_label),
                 isError = errorText != null,
                 supportingText = errorText,

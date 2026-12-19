@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -86,7 +87,7 @@ fun TrashScreen(onBack: () -> Unit) {
             )
             LazyRow(horizontalArrangement = Arrangement.spacedBy(MoneySpacing.sm)) {
                 items(TrashFilter.entries, key = { it.name }) { option ->
-                    FilterChip(
+                    MoneyFilterChip(
                         selected = filter == option,
                         onClick = { filter = option },
                         label = {

@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -157,12 +158,12 @@ fun OnboardingScreen(
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilterChip(
+                                    MoneyFilterChip(
                                         selected = draft.appMode == AppMode.PERSONAL,
                                         onClick = { viewModel.updateAppMode(AppMode.PERSONAL) },
                                         label = { Text(stringResource(R.string.mode_personal)) },
                                     )
-                                    FilterChip(
+                                    MoneyFilterChip(
                                         selected = draft.appMode == AppMode.PROFESSIONAL,
                                         onClick = { viewModel.updateAppMode(AppMode.PROFESSIONAL) },
                                         label = { Text(stringResource(R.string.onboarding_mode_work)) },

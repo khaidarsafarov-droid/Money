@@ -22,8 +22,11 @@ import com.example.money.ui.components.DatePickerField
 import com.example.money.ui.components.MoneyFormSheet
 import com.example.money.ui.components.MoneyTextField
 import com.example.money.ui.components.bringIntoViewOnFocus
+import com.example.money.ui.motion.rememberValidationShake
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.InputValidators
+import com.example.money.ui.util.MoneyHaptic
+import com.example.money.ui.util.rememberMoneyHaptic
 
 /**
  * Money goals record an amount on that goal and an optional completed task.
@@ -40,6 +43,8 @@ fun GoalProgressLogDialog(
     var note by remember { mutableStateOf("") }
     var date by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var error by remember { mutableStateOf<String?>(null) }
+    val shake = rememberValidationShake()
+    val haptic = rememberMoneyHaptic()
     val needInput = stringResource(R.string.goal_log_need_input)
     val badAmount = stringResource(R.string.error_amount_positive)
     val tracksMoney = goal.kind == GoalKind.MONEY
@@ -48,6 +53,7 @@ fun GoalProgressLogDialog(
         title = stringResource(R.string.goal_log_title, goal.name),
         onDismiss = onDismiss,
         confirmLabel = stringResource(R.string.goal_log_save),
+        shakeTrigger = shake.trigger,
         onConfirm = {
             val trimmedNote = note.trim()
             val amount = if (tracksMoney) {
@@ -59,12 +65,15 @@ fun GoalProgressLogDialog(
             }
             if (tracksMoney && amountText.isNotBlank() && amount == null) {
                 error = badAmount
+                shake.shake()
                 return@MoneyFormSheet
             }
             if (amount == null && trimmedNote.isEmpty()) {
                 error = needInput
+                shake.shake()
                 return@MoneyFormSheet
             }
+            haptic(MoneyHaptic.Confirm)
             onSave(amount, trimmedNote, date)
         },
     ) {

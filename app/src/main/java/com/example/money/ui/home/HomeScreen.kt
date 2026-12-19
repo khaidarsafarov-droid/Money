@@ -17,10 +17,8 @@ import com.example.money.ui.debtors.DebtPhotoReviewSheet
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.expandVertically
-import androidx.compose.runtime.CompositionLocalProvider
-import com.example.money.ui.motion.LocalMoneySharedTransition
+import com.example.money.ui.motion.MoneySharedHost
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -852,11 +850,8 @@ fun HomeScreen(
             )
         }
 
-        SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalMoneySharedTransition provides this) {
+        MoneySharedHost {
         if (isTablet) {
-            androidx.compose.animation.AnimatedVisibility(visible = true) {
-            CompositionLocalProvider(com.example.money.ui.motion.LocalMoneyVisibility provides this) {
             TabletHomeLayout(
                 nestedScrollConnection = scrollBehavior.nestedScrollConnection,
                 section = tabletSection,
@@ -990,8 +985,6 @@ fun HomeScreen(
                 debtSortMode = debtSortMode,
                 onDebtSortModeChange = debtListViewModel::setSortMode,
             )
-            }
-            }
         } else {
             PhoneHomeLayout(
                 snackbarHostState = snackbarHostState,
@@ -1243,13 +1236,17 @@ fun HomeScreen(
                 }
             },
         )
-        if (showDebtAddMenu) {
+        androidx.compose.animation.AnimatedVisibility(visible = showDebtAddMenu) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.example.money.ui.motion.LocalMoneyVisibility provides this,
+            ) {
             DebtAddMenuSheet(
                 onDismiss = { showDebtAddMenu = false },
                 onManual = { showAddDebtorDialog = true },
                 onCamera = startDebtCamera,
                 onGallery = startDebtGallery,
             )
+            }
         }
         if (photoBusy) {
             Box(
@@ -1258,7 +1255,6 @@ fun HomeScreen(
             ) {
                 CircularProgressIndicator()
             }
-        }
         }
         }
     }

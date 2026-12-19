@@ -21,6 +21,8 @@ import com.example.money.R
 import com.example.money.domain.model.GoalKind
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.domain.util.GoalProgress
+import com.example.money.ui.motion.goalSharedKey
+import com.example.money.ui.motion.moneySharedBounds
 import com.example.money.ui.motion.pressScale
 import com.example.money.ui.motion.rememberDrawFraction
 import com.example.money.ui.theme.MoneySpacing
@@ -57,6 +59,7 @@ fun GoalListItem(
     Card(
         onClick = onOpen,
         modifier = modifier
+            .moneySharedBounds(goalSharedKey(goal.id))
             .pressScale()
             .fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),

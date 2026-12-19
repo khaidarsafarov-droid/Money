@@ -476,7 +476,10 @@ internal fun HomeDialogs(
             },
         )
     }
-    if (showAddSheet) {
+    androidx.compose.animation.AnimatedVisibility(visible = showAddSheet) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.example.money.ui.motion.LocalMoneyVisibility provides this,
+        ) {
         AddActionSheet(
             highlighted = addHighlight,
             actions = addSheetActions,
@@ -497,6 +500,7 @@ internal fun HomeDialogs(
             onNote = { showNoteForm = true },
             onPhoto = onPhotoFromAddSheet,
         )
+        }
     }
 
     if (showAdvisorSheet) {

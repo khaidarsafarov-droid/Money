@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +24,7 @@ fun DebtSortChip(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        FilterChip(
+        MoneyFilterChip(
             selected = sortMode != DebtorSortMode.DUE_DATE,
             onClick = { open = true },
             label = { Text(stringResource(sortMode.labelRes)) },

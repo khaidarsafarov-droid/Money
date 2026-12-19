@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.FilterChip
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -28,7 +29,10 @@ import com.example.money.ui.components.DatePickerField
 import com.example.money.ui.components.MoneyFormSheet
 import com.example.money.ui.components.MoneyTextField
 import com.example.money.ui.components.bringIntoViewOnFocus
+import com.example.money.ui.motion.rememberValidationShake
 import com.example.money.ui.util.InputValidators
+import com.example.money.ui.util.MoneyHaptic
+import com.example.money.ui.util.rememberMoneyHaptic
 import com.example.money.ui.util.withLightHaptic
 import java.util.Calendar
 
@@ -85,6 +89,8 @@ fun GoalFormDialog(
 
     var nameError by remember { mutableStateOf<String?>(null) }
     var targetError by remember { mutableStateOf<String?>(null) }
+    val shake = rememberValidationShake()
+    val haptic = rememberMoneyHaptic()
 
     MoneyFormSheet(
         title = if (goal != null) {
@@ -98,6 +104,7 @@ fun GoalFormDialog(
         } else {
             stringResource(R.string.goal_add_confirm)
         },
+        shakeTrigger = shake.trigger,
         onConfirm = {
             val isMoney = kind == GoalKind.MONEY
             nameError = InputValidators.validateGoalPurpose(name)?.let(context::getString)
@@ -106,13 +113,17 @@ fun GoalFormDialog(
             } else {
                 null
             }
-            if (nameError != null || targetError != null) return@MoneyFormSheet
+            if (nameError != null || targetError != null) {
+                shake.shake()
+                return@MoneyFormSheet
+            }
             val target = if (isMoney) {
                 InputValidators.parseAmount(targetText) ?: return@MoneyFormSheet
             } else {
                 goal?.targetAmountCents ?: 0L
             }
 
+            haptic(MoneyHaptic.Confirm)
             onConfirm(
                 name.trim(),
                 kind,
@@ -130,12 +141,12 @@ fun GoalFormDialog(
                 style = MaterialTheme.typography.labelLarge,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
+                MoneyFilterChip(
                     selected = kind == GoalKind.ACTION,
                     onClick = { kind = GoalKind.ACTION },
                     label = { Text(stringResource(R.string.goal_kind_action)) },
                 )
-                FilterChip(
+                MoneyFilterChip(
                     selected = kind == GoalKind.MONEY,
                     onClick = { kind = GoalKind.MONEY },
                     label = { Text(stringResource(R.string.goal_kind_money)) },

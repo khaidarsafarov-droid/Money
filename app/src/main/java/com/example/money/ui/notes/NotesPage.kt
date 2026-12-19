@@ -1,6 +1,10 @@
 package com.example.money.ui.notes
 
-import androidx.activity.compose.BackHandler
+import com.example.money.ui.motion.moneyPredictiveBack
+import com.example.money.ui.motion.moneyValidationShake
+import com.example.money.ui.motion.rememberValidationShake
+import com.example.money.ui.util.MoneyHaptic
+import com.example.money.ui.util.rememberMoneyHaptic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +20,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.FilterChip
+import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,6 +73,8 @@ fun NoteFormDialog(
     var kind by remember { mutableStateOf(NoteKind.TEXT) }
     var titleError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val shake = rememberValidationShake()
+    val haptic = rememberMoneyHaptic()
 
     MoneyDialog(
         title = stringResource(R.string.note_add_title),
@@ -75,7 +82,11 @@ fun NoteFormDialog(
         confirmLabel = stringResource(R.string.goal_add_confirm),
         onConfirm = {
             titleError = InputValidators.validateName(title)?.let(context::getString)
-            if (titleError != null) return@MoneyDialog
+            if (titleError != null) {
+                shake.shake()
+                return@MoneyDialog
+            }
+            haptic(MoneyHaptic.Confirm)
             onConfirm(title.trim(), kind)
         },
     ) {
@@ -92,10 +103,11 @@ fun NoteFormDialog(
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .bringIntoViewOnFocus(),
+                    .bringIntoViewOnFocus()
+                    .moneyValidationShake(shake.trigger),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
+                MoneyFilterChip(
                     selected = kind == NoteKind.TEXT,
                     onClick = { kind = NoteKind.TEXT },
                     label = { Text(stringResource(R.string.note_kind_text)) },
@@ -105,7 +117,7 @@ fun NoteFormDialog(
                         borderColor = MaterialTheme.colorScheme.outline,
                     ),
                 )
-                FilterChip(
+                MoneyFilterChip(
                     selected = kind == NoteKind.FINANCIAL,
                     onClick = { kind = NoteKind.FINANCIAL },
                     label = { Text(stringResource(R.string.note_kind_financial)) },
@@ -222,7 +234,7 @@ private fun NotesList(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NoteListFilter.entries.forEach { option ->
-                FilterChip(
+                MoneyFilterChip(
                     selected = filter == option,
                     onClick = { filter = option },
                     label = {
@@ -351,13 +363,13 @@ private fun NoteEditor(
             body = note.body
         }
     }
-    BackHandler(enabled = true) {
-        onFlushNoteDraft(title, body)
-        onBack()
-    }
     Column(
         modifier = modifier
             .fillMaxSize()
+            .moneyPredictiveBack {
+                onFlushNoteDraft(title, body)
+                onBack()
+            }
             .scrollAboveIme(rememberScrollState())
             .padding(MoneySpacing.lg),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -532,7 +544,7 @@ private fun FinancialNoteBody(
             .padding(MoneySpacing.md),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(
+        MoneyFilterChip(
             selected = note.mark == NoteMark.PAID,
             onClick = {
                 onTitleCommit()
@@ -540,7 +552,7 @@ private fun FinancialNoteBody(
             },
             label = { Text(stringResource(R.string.note_mark_paid), color = MaterialTheme.colorScheme.primary) },
         )
-        FilterChip(
+        MoneyFilterChip(
             selected = note.mark == NoteMark.OWED,
             onClick = {
                 onTitleCommit()
