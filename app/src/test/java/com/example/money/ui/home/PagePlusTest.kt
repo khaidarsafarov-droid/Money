@@ -28,14 +28,14 @@ class PagePlusTest {
         assertNull(plusSheetActions(PagePlusAction.AddGoal))
         assertNull(plusSheetActions(PagePlusAction.AddNote))
         assertEquals(
-            listOf(AddAction.NewGoal, AddAction.Debt),
+            listOf(AddAction.Debt, AddAction.Payment, AddAction.NewGoal, AddAction.Note, AddAction.Photo),
             plusSheetActions(PagePlusAction.AddAnything),
         )
     }
 
     @Test
-    fun plusStaysOffHomeAndMore() {
-        assertFalse(showsPageFab(HomeTab.Home, tablet = false))
+    fun plusStaysOffMoreOnPhone() {
+        assertTrue(showsPageFab(HomeTab.Home, tablet = false))
         assertFalse(showsPageFab(HomeTab.More, tablet = false))
         assertTrue(showsPageFab(HomeTab.Debts, tablet = false))
         assertTrue(showsPageFab(HomeTab.Goals, tablet = false))

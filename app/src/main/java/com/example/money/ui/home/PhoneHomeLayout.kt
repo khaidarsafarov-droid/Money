@@ -230,6 +230,12 @@ internal fun PhoneHomeLayout(
     onImportGallery: (() -> Unit)? = null,
     openDebtSearch: Boolean = false,
     onDebtSearchOpened: () -> Unit = {},
+    debtSortMode: com.example.money.ui.debtors.DebtorSortMode = com.example.money.ui.debtors.DebtorSortMode.DUE_DATE,
+    onDebtSortModeChange: (com.example.money.ui.debtors.DebtorSortMode) -> Unit = {},
+    transfers: List<com.example.money.domain.model.Transfer> = emptyList(),
+    expenses: List<com.example.money.domain.model.Expense> = emptyList(),
+    onToggleHideAmounts: () -> Unit = {},
+    onAddExpense: () -> Unit = {},
 ) {
     val contactContext = LocalContext.current
     val homeListState = rememberLazyListState()
@@ -406,8 +412,16 @@ internal fun PhoneHomeLayout(
                             }
                         },
                         onAddDebt = onAddDebt,
+                        onAddGoal = onAddGoal,
+                        onExpense = onAddExpense,
                         onPhotoCamera = onImportCamera,
                         onPhotoGallery = onImportGallery,
+                        personalMode = appMode == AppMode.PERSONAL,
+                        onToggleHideAmounts = onToggleHideAmounts,
+                        transfers = transfers,
+                        expenses = expenses,
+                        goalActions = goalActions,
+                        onOpenAllOperations = null,
                         showNotificationPrompt = !notificationsEnabled,
                         onEnableNotifications = onRequestNotificationPermission,
                         onDismissNotificationPrompt = onDismissNotificationPrompt,
@@ -513,6 +527,9 @@ internal fun PhoneHomeLayout(
                         onToggleClients = onToggleClients,
                         openSearch = openDebtSearch,
                         onSearchOpened = onDebtSearchOpened,
+                        sortMode = debtSortMode,
+                        onSortModeChange = onDebtSortModeChange,
+                        onAddDebt = onAddDebt,
                     )
                 }
             }

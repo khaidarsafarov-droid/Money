@@ -1,11 +1,5 @@
 package com.example.money.ui.debtors
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,15 +17,13 @@ import com.example.money.domain.util.DebtExtraPaymentEngine
 import com.example.money.domain.util.MoneyMath
 import com.example.money.ui.components.AmountKeypad
 import com.example.money.ui.components.MoneyFormSheet
+import com.example.money.ui.components.PaymentQuickAmountRow
 import com.example.money.ui.components.applyAmountKey
 import com.example.money.ui.components.hideAmountKeypad
-import com.example.money.ui.theme.MoneySpacing
 import com.example.money.ui.theme.MoneyTypeScale
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.InputValidators
-import com.example.money.ui.util.vibrateLight
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DebtPaymentDialog(
     debtor: Debtor,
@@ -108,31 +100,15 @@ fun DebtPaymentDialog(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(MoneySpacing.sm),
-        ) {
-            AssistChip(
-                onClick = {
-                    vibrateLight(context)
-                    amountText = MoneyMath.fromCents(debtor.remainingAmountCents).let { amount ->
-                        if (amount % 1.0 == 0.0) amount.toLong().toString() else amount.toString()
-                    }
-                    amountError = null
-                },
-                label = {
-                    Text(
-                        stringResource(R.string.debt_payment_max) + " · " +
-                            Formatters.currencyFromCents(
-                                debtor.remainingAmountCents,
-                                debtor.currency,
-                                hide = hideAmounts,
-                            ),
-                    )
-                },
-                modifier = Modifier.heightIn(min = MoneySpacing.minTouchTarget),
-            )
-        }
+        PaymentQuickAmountRow(
+            remainingCents = debtor.remainingAmountCents,
+            currency = debtor.currency,
+            hideAmounts = hideAmounts,
+            onAmount = { amount ->
+                amountText = amount
+                amountError = null
+            },
+        )
         if (!keypadHidden) {
             AmountKeypad(
                 onKey = { key ->

@@ -93,6 +93,8 @@ internal fun HomeDialogs(
     showAddSheetState: MutableState<Boolean>,
     showAdvisorSheetState: MutableState<Boolean>,
     onDebtWithDueDateSaved: () -> Unit = {},
+    onPaymentFromAddSheet: () -> Unit = {},
+    onPhotoFromAddSheet: () -> Unit = {},
 ) {
     var showAddDebtorDialog by showAddDebtorDialogState
     var chosenDebtType by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<DebtType?>(null) }
@@ -482,6 +484,9 @@ internal fun HomeDialogs(
                 }
             },
             onNewGoal = { showAddGoalDialog = true },
+            onPayment = onPaymentFromAddSheet,
+            onNote = { showNoteForm = true },
+            onPhoto = onPhotoFromAddSheet,
         )
     }
 

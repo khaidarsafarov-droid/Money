@@ -175,6 +175,9 @@ interface DebtPaymentDao {
     @Insert
     suspend fun insert(payment: DebtPaymentEntity): Long
 
+    @Update
+    suspend fun update(payment: DebtPaymentEntity)
+
     @Query("DELETE FROM debt_payment WHERE id = :id")
     suspend fun deleteById(id: Long)
 

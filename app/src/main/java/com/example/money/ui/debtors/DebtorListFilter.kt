@@ -51,4 +51,17 @@ object DebtorListFilter {
 
         return DebtorSort.sort(searched, now)
     }
+
+    fun apply(
+        debtors: List<Debtor>,
+        tab: DebtTab,
+        filter: DebtorFilter,
+        searchQuery: String,
+        sortMode: DebtorSortMode,
+        now: Long = System.currentTimeMillis(),
+    ): List<Debtor> = DebtorSort.sort(
+        apply(debtors, tab, filter, searchQuery, now),
+        now,
+        sortMode,
+    )
 }

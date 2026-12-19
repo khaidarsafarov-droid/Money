@@ -54,6 +54,24 @@ interface DebtorRepository {
 
     suspend fun undoDebtPayment(debtId: Long, paymentId: Long)
 
+    /** Changes amount/date of an existing payment and recalculates the remaining balance. */
+    suspend fun updateDebtPayment(
+        debtId: Long,
+        paymentId: Long,
+        amountCents: Long,
+        paidAt: Long,
+    ): Boolean
+
+    suspend fun updateDebtAdvance(
+        debtId: Long,
+        advanceId: Long,
+        amountCents: Long,
+        givenAt: Long,
+        note: String,
+    ): Boolean
+
+    suspend fun deleteDebtAdvance(debtId: Long, advanceId: Long): Boolean
+
     /** Pays the exact remainder and opens an opposite debt for [extraCents]. */
     suspend fun openCounterDebt(debtId: Long, extraCents: Long): Long?
 

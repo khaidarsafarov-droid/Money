@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +36,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -77,6 +84,8 @@ import com.example.money.domain.util.MoneyMath
 import com.example.money.export.DebtHistoryShare
 import com.example.money.ui.components.AmountKeypad
 import com.example.money.ui.components.DatePickerField
+import com.example.money.ui.components.PaymentQuickAmountRow
+import com.example.money.ui.components.formatAmountInput
 import com.example.money.ui.components.applyAmountKey
 import com.example.money.ui.theme.LocalMoneyExtraColors
 import com.example.money.ui.theme.MoneyTypeScale
@@ -97,8 +106,17 @@ fun DebtHistorySheet(
     onAddPayment: (amountCents: Long, paidAt: Long) -> Unit,
     inWindow: Boolean = false,
     allDebtors: List<Debtor> = emptyList(),
+    onRemind: (() -> Unit)? = null,
+    onEditDebtor: (() -> Unit)? = null,
+    onDeleteDebtor: (() -> Unit)? = null,
+    onCalendar: (() -> Unit)? = null,
+    onViewContactHistory: (() -> Unit)? = null,
+    onUpdatePayment: (paymentId: Long, amountCents: Long, paidAt: Long) -> Unit = { _, _, _ -> },
+    onDeletePayment: (paymentId: Long) -> Unit = {},
+    onUpdateAdvance: (advanceId: Long, amountCents: Long, givenAt: Long, note: String) -> Unit = { _, _, _, _ -> },
+    onDeleteAdvance: (advanceId: Long) -> Unit = {},
 ) {
-    var form by remember(debtor.id) { mutableStateOf(HistoryForm.None) }
+    var form by remember(debtor.id) { mutableStateOf<HistoryForm>(HistoryForm.None) }
     val entries = remember(debtor.id, debtor.advances, debtor.paymentHistory, debtor.targetAmountCents, debtor.dateGiven) {
         historyEntries(debtor)
     }
@@ -130,41 +148,17 @@ fun DebtHistorySheet(
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+            Text(
+                text = debtor.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (debtor.note.isNotBlank() || debtor.phone.isNotBlank() || debtor.email.isNotBlank()) {
                 Text(
-                    text = debtor.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
+                    text = listOf(debtor.note, debtor.phone, debtor.email).filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                IconButton(
-                    onClick = {
-                        runCatching {
-                            DebtHistoryShare.sharePersonHistory(
-                                context,
-                                allDebtors.ifEmpty { listOf(debtor) },
-                                debtor,
-                            )
-                        }
-                    },
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Share,
-                        contentDescription = stringResource(R.string.debt_share_history),
-                    )
-                }
-                if (debtor.phone.isNotBlank()) {
-                    IconButton(onClick = { DebtContactActions.dialPhone(context, debtor.phone) }) {
-                        Icon(
-                            imageVector = Icons.Outlined.Call,
-                            contentDescription = stringResource(R.string.debt_action_call),
-                        )
-                    }
-                }
             }
             Column(
                 modifier = Modifier
@@ -203,6 +197,23 @@ fun DebtHistorySheet(
                     )
                 }
             }
+            DebtHistoryActionRow(
+                debtor = debtor,
+                onRemind = onRemind,
+                onSharePdf = {
+                    runCatching {
+                        DebtHistoryShare.sharePersonHistory(
+                            context,
+                            allDebtors.ifEmpty { listOf(debtor) },
+                            debtor,
+                        )
+                    }
+                },
+                onEdit = onEditDebtor,
+                onCalendar = onCalendar,
+                onViewContactHistory = onViewContactHistory,
+                onDelete = onDeleteDebtor,
+            )
             if (entries.isEmpty()) {
                 Text(
                     text = stringResource(R.string.debt_history_empty),
@@ -234,7 +245,21 @@ fun DebtHistorySheet(
                         )
                         previousDay = day
                     }
-                    HistoryRow(entry = entry, currency = debtor.currency, hideAmounts = hideAmounts)
+                    HistoryRow(
+                        entry = entry,
+                        currency = debtor.currency,
+                        hideAmounts = hideAmounts,
+                        onClick = {
+                            form = when (entry.kind) {
+                                DebtHistoryKind.Payment -> HistoryForm.EditPayment(entry)
+                                DebtHistoryKind.Advance -> if (entry.id > 0L) {
+                                    HistoryForm.EditAdvance(entry)
+                                } else {
+                                    HistoryForm.None
+                                }
+                            }
+                        },
+                    )
                     val nextDay = ordered.getOrNull(index + 1)?.let { Formatters.dueDateCompact(it.at) }
                     if (nextDay == day) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -271,6 +296,8 @@ fun DebtHistorySheet(
                     )
                     HistoryForm.Payment -> PaymentForm(
                         remainingCents = debtor.remainingAmountCents,
+                        currency = debtor.currency,
+                        hideAmounts = hideAmounts,
                         onCancel = { form = HistoryForm.None },
                         onSave = { amountCents, paidAt ->
                             view.moneyHaptic(MoneyHaptic.Confirm)
@@ -278,6 +305,54 @@ fun DebtHistorySheet(
                             form = HistoryForm.None
                         },
                     )
+                    is HistoryForm.EditPayment -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = stringResource(R.string.debt_history_edit_payment),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            PaymentForm(
+                                remainingCents = debtor.remainingAmountCents + current.entry.amountCents,
+                                currency = debtor.currency,
+                                hideAmounts = hideAmounts,
+                                initialAmountCents = current.entry.amountCents,
+                                initialPaidAt = current.entry.at,
+                                onCancel = { form = HistoryForm.None },
+                                onDelete = {
+                                    onDeletePayment(current.entry.id)
+                                    form = HistoryForm.None
+                                },
+                                onSave = { amountCents, paidAt ->
+                                    view.moneyHaptic(MoneyHaptic.Confirm)
+                                    onUpdatePayment(current.entry.id, amountCents, paidAt)
+                                    form = HistoryForm.None
+                                },
+                            )
+                        }
+                    }
+                    is HistoryForm.EditAdvance -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = stringResource(R.string.debt_history_edit_advance),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            AdvanceForm(
+                                initialAmountCents = current.entry.amountCents,
+                                initialGivenAt = current.entry.at,
+                                initialNote = current.entry.note,
+                                onCancel = { form = HistoryForm.None },
+                                onDelete = {
+                                    onDeleteAdvance(current.entry.id)
+                                    form = HistoryForm.None
+                                },
+                                onSave = { amountCents, givenAt, note ->
+                                    view.moneyHaptic(MoneyHaptic.Confirm)
+                                    onUpdateAdvance(current.entry.id, amountCents, givenAt, note)
+                                    form = HistoryForm.None
+                                },
+                            )
+                        }
+                    }
                     HistoryForm.None -> HistoryActions(
                         onTook = { form = HistoryForm.Advance },
                         onReturned = { form = HistoryForm.Payment },
@@ -303,6 +378,7 @@ private fun HistoryRow(
     entry: DebtHistoryEntry,
     currency: String,
     hideAmounts: Boolean,
+    onClick: () -> Unit = {},
 ) {
     val took = entry.kind == DebtHistoryKind.Advance
     val scheme = MaterialTheme.colorScheme
@@ -320,6 +396,7 @@ private fun HistoryRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .clickable(onClick = onClick)
                 .semantics(mergeDescendants = true) { contentDescription = spoken },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -368,7 +445,13 @@ internal fun signedHistoryAmount(formatted: String, took: Boolean, hidden: Boole
     return if (took) "− $formatted" else "+ $formatted"
 }
 
-private enum class HistoryForm { None, Advance, Payment }
+private sealed class HistoryForm {
+    data object None : HistoryForm()
+    data object Advance : HistoryForm()
+    data object Payment : HistoryForm()
+    data class EditPayment(val entry: DebtHistoryEntry) : HistoryForm()
+    data class EditAdvance(val entry: DebtHistoryEntry) : HistoryForm()
+}
 
 @Composable
 private fun HistoryActions(
@@ -416,10 +499,14 @@ private fun HistoryActions(
 private fun AdvanceForm(
     onCancel: () -> Unit,
     onSave: (amountCents: Long, givenAt: Long, note: String) -> Unit,
+    initialAmountCents: Long = 0L,
+    initialGivenAt: Long = System.currentTimeMillis(),
+    initialNote: String = "",
+    onDelete: (() -> Unit)? = null,
 ) {
-    var amountText by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
-    var givenAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var amountText by remember { mutableStateOf(if (initialAmountCents > 0L) formatAmountInput(initialAmountCents) else "") }
+    var note by remember { mutableStateOf(initialNote) }
+    var givenAt by remember { mutableLongStateOf(initialGivenAt) }
     var amountError by remember { mutableStateOf<String?>(null) }
     val noteFocus = rememberTextFocus()
     val positiveError = stringResource(R.string.error_amount_positive)
@@ -453,6 +540,11 @@ private fun AdvanceForm(
             TextButton(onClick = onCancel) {
                 Text(stringResource(R.string.action_cancel))
             }
+            if (onDelete != null) {
+                TextButton(onClick = onDelete) {
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
+                }
+            }
             var saved by remember { mutableStateOf(false) }
             Button(
                 onClick = {
@@ -478,11 +570,16 @@ private fun AdvanceForm(
 @Composable
 private fun PaymentForm(
     remainingCents: Long,
+    currency: String,
+    hideAmounts: Boolean,
     onCancel: () -> Unit,
     onSave: (amountCents: Long, paidAt: Long) -> Unit,
+    initialAmountCents: Long = 0L,
+    initialPaidAt: Long = System.currentTimeMillis(),
+    onDelete: (() -> Unit)? = null,
 ) {
-    var amountText by remember { mutableStateOf("") }
-    var paidAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var amountText by remember { mutableStateOf(if (initialAmountCents > 0L) formatAmountInput(initialAmountCents) else "") }
+    var paidAt by remember { mutableLongStateOf(initialPaidAt) }
     var amountError by remember { mutableStateOf<String?>(null) }
     val positiveError = stringResource(R.string.error_amount_positive)
     val exceedsError = stringResource(R.string.error_payment_exceeds_remaining)
@@ -498,13 +595,14 @@ private fun PaymentForm(
             },
         )
         amountError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        FilterChip(
-            selected = false,
-            onClick = {
-                amountText = formatAmountInput(remainingCents)
+        PaymentQuickAmountRow(
+            remainingCents = remainingCents,
+            currency = currency,
+            hideAmounts = hideAmounts,
+            onAmount = { amount ->
+                amountText = amount
                 amountError = null
             },
-            label = { Text(stringResource(R.string.debt_history_pay_all)) },
         )
         AmountKeypad(onKey = { key ->
             amountText = applyAmountKey(amountText, key)
@@ -518,6 +616,11 @@ private fun PaymentForm(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 56.dp)) {
                 Text(stringResource(R.string.action_cancel))
+            }
+            if (onDelete != null) {
+                TextButton(onClick = onDelete, modifier = Modifier.heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
+                }
             }
             var saved by remember { mutableStateOf(false) }
             Button(
@@ -544,14 +647,10 @@ private fun PaymentForm(
     }
 }
 
-private fun formatAmountInput(cents: Long): String {
-    val amount = MoneyMath.fromCents(cents)
-    return if (amount % 1.0 == 0.0) amount.toLong().toString() else amount.toString()
-}
-
 private enum class DebtHistoryKind { Advance, Payment }
 
 private data class DebtHistoryEntry(
+    val id: Long,
     val at: Long,
     val amountCents: Long,
     val note: String,
@@ -573,6 +672,7 @@ private fun historyEntries(debtor: Debtor): List<DebtHistoryEntry> {
     }
     val advanceRows = advances.map { advance ->
         DebtHistoryEntry(
+            id = advance.id,
             at = advance.givenAt,
             amountCents = advance.amountCents,
             note = advance.note,
@@ -581,6 +681,7 @@ private fun historyEntries(debtor: Debtor): List<DebtHistoryEntry> {
     }
     val paymentRows = debtor.paymentHistory.map { payment ->
         DebtHistoryEntry(
+            id = payment.id,
             at = payment.paidAt,
             amountCents = payment.amountCents,
             note = "",
@@ -588,4 +689,108 @@ private fun historyEntries(debtor: Debtor): List<DebtHistoryEntry> {
         )
     }
     return (advanceRows + paymentRows).sortedBy { it.at }
+}
+
+@Composable
+internal fun DebtHistoryActionRow(
+    debtor: Debtor,
+    onRemind: (() -> Unit)?,
+    onSharePdf: () -> Unit,
+    onEdit: (() -> Unit)?,
+    onCalendar: (() -> Unit)?,
+    onViewContactHistory: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
+) {
+    val context = LocalContext.current
+    var moreOpen by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HistoryCircleAction(
+            label = stringResource(R.string.action_remind),
+            icon = Icons.Outlined.Notifications,
+            enabled = onRemind != null && !debtor.isPaid,
+            onClick = { onRemind?.invoke() },
+        )
+        HistoryCircleAction(
+            label = stringResource(R.string.debt_action_call),
+            icon = Icons.Outlined.Call,
+            enabled = debtor.phone.isNotBlank(),
+            onClick = { DebtContactActions.dialPhone(context, debtor.phone) },
+        )
+        HistoryCircleAction(
+            label = stringResource(R.string.debt_history_pdf),
+            icon = Icons.Outlined.PictureAsPdf,
+            enabled = true,
+            onClick = onSharePdf,
+        )
+        HistoryCircleAction(
+            label = stringResource(R.string.action_edit),
+            icon = Icons.Outlined.Edit,
+            enabled = onEdit != null,
+            onClick = { onEdit?.invoke() },
+        )
+        Box {
+            HistoryCircleAction(
+                label = stringResource(R.string.action_more),
+                icon = Icons.Outlined.MoreHoriz,
+                enabled = true,
+                onClick = { moreOpen = true },
+            )
+            DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
+                if (onCalendar != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.debt_tab_calendar)) },
+                        onClick = {
+                            moreOpen = false
+                            onCalendar()
+                        },
+                    )
+                }
+                if (onViewContactHistory != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.contact_history_action)) },
+                        onClick = {
+                            moreOpen = false
+                            onViewContactHistory()
+                        },
+                    )
+                }
+                if (onDelete != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.action_delete)) },
+                        onClick = {
+                            moreOpen = false
+                            onDelete()
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryCircleAction(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        IconButton(onClick = onClick, enabled = enabled) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = label)
+            }
+        }
+        Text(text = label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
 }

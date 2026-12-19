@@ -18,9 +18,9 @@ internal fun plusActionFor(tab: HomeTab): PagePlusAction = when (tab) {
     HomeTab.More -> PagePlusAction.AddAnything
 }
 
-/** The plus button stays off Home and More so it does not cover the last rows. */
+/** Home, Debts, Goals, and Notes keep a plus button; More stays clear of the last rows. */
 internal fun showsPageFab(tab: HomeTab, tablet: Boolean): Boolean =
-    tablet || tab == HomeTab.Debts || tab == HomeTab.Goals || tab == HomeTab.Notes
+    tablet || tab == HomeTab.Home || tab == HomeTab.Debts || tab == HomeTab.Goals || tab == HomeTab.Notes
 
 internal fun plusActionFor(section: HomeSection): PagePlusAction = when (section) {
     HomeSection.Home -> PagePlusAction.AddAnything
@@ -31,7 +31,13 @@ internal fun plusActionFor(section: HomeSection): PagePlusAction = when (section
 
 /** Sheet contents for pages that offer more than one record. Null opens a form directly. */
 internal fun plusSheetActions(action: PagePlusAction): List<AddAction>? = when (action) {
-    PagePlusAction.AddAnything -> listOf(AddAction.NewGoal, AddAction.Debt)
+    PagePlusAction.AddAnything -> listOf(
+        AddAction.Debt,
+        AddAction.Payment,
+        AddAction.NewGoal,
+        AddAction.Note,
+        AddAction.Photo,
+    )
     PagePlusAction.AddDebt, PagePlusAction.AddGoal, PagePlusAction.AddNote -> null
 }
 

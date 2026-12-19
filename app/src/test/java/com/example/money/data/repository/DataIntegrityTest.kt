@@ -86,6 +86,20 @@ class DataIntegrityTest {
     }
 
     @Test
+    fun updatePaymentRecalculatesRemainingBalance() = runBlocking {
+        val id = debts.addDebtor(
+            Debtor(name = "Аня", targetAmountCents = 12_000, currency = "USD", dateGiven = 1, dateDue = 2),
+        )
+        val paymentId = debts.recordDebtPayment(id, 4_000, false, 10)!!
+        assertTrue(debts.updateDebtPayment(id, paymentId, 3_000, 20))
+        val updated = debts.getDebtorById(id)!!
+        assertEquals(3_000L, updated.currentAmountCents)
+        assertEquals(9_000L, updated.remainingAmountCents)
+        assertEquals(3_000L, updated.paymentHistory.single().amountCents)
+        assertEquals(20L, updated.paymentHistory.single().paidAt)
+    }
+
+    @Test
     fun resolveOverpayment_recomputesTheExtraFromTheCurrentRemainder() = runBlocking {
         val id = debts.addDebtor(
             Debtor(name = "Аня", targetAmountCents = 10_000, currency = "USD", dateGiven = 1, dateDue = 2),
