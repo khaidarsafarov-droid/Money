@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.core.content.FileProvider
 import com.example.money.domain.model.DebtType
 import com.example.money.domain.util.ParsedDebtLine
+import com.example.money.export.DebtHistoryShare
 import com.example.money.ocr.DebtPhotoFiles
 import com.example.money.ocr.DebtPhotoOcr
 import com.example.money.ui.debtors.DebtPhotoReviewSheet
@@ -357,6 +358,9 @@ fun HomeScreen(
 
     val openContactHistory: (String, String) -> Unit = { lookupKey, displayName ->
         contactHistoryTarget = lookupKey to displayName
+    }
+    val shareDebtHistory: (Debtor) -> Unit = { debtor ->
+        runCatching { DebtHistoryShare.sharePersonHistory(context, allDebtors, debtor) }
     }
 
     suspend fun showMessage(message: String) {
@@ -921,6 +925,7 @@ fun HomeScreen(
                         openContactHistory(key, debtor.name)
                     }
                 },
+                onShareHistory = shareDebtHistory,
                 onSyncCalendar = debtorsViewModel::syncDebtToCalendarManually,
                 onRemoveCalendar = debtorsViewModel::removeDebtFromCalendarManually,
                 onAddDebt = { showAddDebtorDialog = true },
@@ -983,6 +988,7 @@ fun HomeScreen(
                         openContactHistory(key, debtor.name)
                     }
                 },
+                onShareHistory = shareDebtHistory,
                 onSyncCalendar = debtorsViewModel::syncDebtToCalendarManually,
                 onRemoveCalendar = debtorsViewModel::removeDebtFromCalendarManually,
                 onOpenVoiceSettings = onOpenVoiceSettings,

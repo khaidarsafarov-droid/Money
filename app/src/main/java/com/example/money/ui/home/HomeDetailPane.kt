@@ -49,6 +49,7 @@ fun HomeDetailPane(
     onEditDebtor: (Debtor) -> Unit,
     onDeleteDebtor: (Debtor) -> Unit,
     onViewContactHistory: (Debtor) -> Unit = {},
+    onShareHistory: (Debtor) -> Unit = {},
     onSyncCalendar: (Debtor) -> Unit = {},
     onRemoveCalendar: (Debtor) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -119,6 +120,7 @@ fun HomeDetailPane(
                     onViewContactHistory = selection.debtor.contactLookupKey?.let { _ ->
                         { onViewContactHistory(selection.debtor) }
                     },
+                    onShareHistory = { onShareHistory(selection.debtor) },
                     onCalendar = {
                         if (selection.debtor.calendarEventId.isNullOrBlank()) {
                             onSyncCalendar(selection.debtor)
