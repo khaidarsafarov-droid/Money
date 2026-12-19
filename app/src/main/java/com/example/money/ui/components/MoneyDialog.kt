@@ -28,6 +28,11 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.money.R
 import com.example.money.ui.theme.MoneySpacing
 
+/**
+ * Full-width dialog whose body already scrolls above the IME.
+ * [content] must not add another vertically scrollable container
+ * (`verticalScroll`, unbounded `LazyColumn`).
+ */
 @Composable
 fun MoneyDialog(
     title: String,
