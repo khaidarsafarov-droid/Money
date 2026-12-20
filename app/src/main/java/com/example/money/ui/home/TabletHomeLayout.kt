@@ -79,7 +79,6 @@ import com.example.money.settings.PrivacySettings
 import com.example.money.ui.debtors.DebtCalendarTab
 import com.example.money.ui.debtors.DebtCheckInSheet
 import com.example.money.ui.debtors.DebtFilterAndSearch
-import com.example.money.ui.debtors.DebtSectionTotal
 import com.example.money.ui.debtors.DebtTabRow
 import com.example.money.ui.debtors.DebtorFilter
 import com.example.money.ui.theme.MoneySpacing
@@ -449,17 +448,6 @@ fun TabletHomeLayout(
                             goalFilter,
                         )
                         item {
-                            com.example.money.ui.components.MoneyTonalCard(
-                                modifier = Modifier.clickable(onClick = onOpenGoalHub),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.goal_hub_banner),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        }
-                        item {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 MoneyFilterChip(
                                     selected = goalFilter == com.example.money.ui.goal.GoalListFilter.ACTIVE,
@@ -549,16 +537,6 @@ fun TabletHomeLayout(
                                 onApplyAutopilot = if (autopilotSettings.enabled) onApplyAutopilot else null,
                                 modifier = Modifier.padding(vertical = 8.dp),
                             )
-                        }
-                        if (debtTab != DebtTab.Calendar) {
-                            item {
-                                DebtSectionTotal(
-                                    debtors = allDebtors,
-                                    tab = debtTab,
-                                    hideAmounts = privacySettings.hideAmounts,
-                                    modifier = Modifier.padding(vertical = 4.dp),
-                                )
-                            }
                         }
                         if (debtTab == DebtTab.Calendar) {
                             item {

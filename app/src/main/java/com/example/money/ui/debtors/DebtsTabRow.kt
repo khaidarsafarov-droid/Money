@@ -52,9 +52,7 @@ import com.example.money.ui.util.Formatters
 private val directionTabs = listOf(DebtTab.OwesMe, DebtTab.IOwe)
 
 private val listFilters = listOf(
-    DebtorFilter.ALL,
     DebtorFilter.ACTIVE,
-    DebtorFilter.DUE_SOON,
     DebtorFilter.OVERDUE,
     DebtorFilter.PAID,
 )
@@ -92,20 +90,7 @@ fun DebtTabRow(
                 )
             }
         }
-        IconButton(onClick = onOpenCheckIn) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.FactCheck,
-                contentDescription = stringResource(R.string.weekly_checkin_title),
-            )
-        }
-        if (onApplyAutopilot != null) {
-            IconButton(onClick = onApplyAutopilot) {
-                Icon(
-                    imageVector = Icons.Outlined.Bolt,
-                    contentDescription = stringResource(R.string.autopilot_apply_now),
-                )
-            }
-        }
+        // Check-in and autopilot stay reachable from More / additional tools.
     }
 }
 
@@ -197,11 +182,7 @@ fun DebtorFilterRow(
         if (hideFilters) return@LazyRow
         items(listFilters, key = { it.name }, contentType = { "filter" }) { option ->
             val selected = selectedFilter == option
-            val label = if (option == DebtorFilter.OVERDUE) {
-                stringResource(R.string.debt_filter_overdue_count, overdueCount)
-            } else {
-                stringResource(option.labelRes)
-            }
+            val label = stringResource(option.labelRes)
             MoneyFilterChip(
                 selected = selected,
                 onClick = { onFilterSelected(option) },
@@ -288,21 +269,18 @@ internal fun DebtFilterAndSearch(
                 },
                 modifier = Modifier.weight(1f),
             )
-            DebtSortChip(sortMode = sortMode, onSortModeChange = onSortModeChange)
-            IconButton(
-                onClick = {
-                    if (showSearch) {
+            if (showSearch) {
+                IconButton(
+                    onClick = {
                         searchOpen = false
                         if (debtSearchQuery.isNotBlank()) onDebtSearchQueryChange("")
-                    } else {
-                        searchOpen = true
-                    }
-                },
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Search,
-                    contentDescription = stringResource(R.string.debt_search_hint),
-                )
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = stringResource(R.string.debt_search_hint),
+                    )
+                }
             }
         }
         if (showSearch) {

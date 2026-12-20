@@ -32,10 +32,9 @@ class OnboardingNameTest {
     }
 
     @Test
-    fun onboardingHasThreePixelSteps() {
-        assertEquals(3, ONBOARDING_STEP_COUNT)
-        assertEquals(OnboardingStep.NAME, onboardingStepAt(0))
-        assertEquals(OnboardingStep.SETUP, onboardingStepAt(1))
-        assertEquals(OnboardingStep.NOTIFICATIONS, onboardingStepAt(2))
+    fun onboardingHasTwoPlayStoreSteps() {
+        assertEquals(2, ONBOARDING_STEP_COUNT)
+        assertEquals(OnboardingStep.WELCOME, onboardingStepAt(0))
+        assertEquals(OnboardingStep.CURRENCY, onboardingStepAt(1))
     }
 }

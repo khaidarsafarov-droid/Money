@@ -33,14 +33,14 @@ class HomeStatusPreviewRenderTest {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         activity.setContent {
             MoneyTheme(dynamicColor = false) {
-                HomeStatusStrip(
-                    overdueCount = 2,
-                    overdueCents = 15_000L,
-                    todayCount = 1,
-                    weekCount = 3,
+                HomeDebtPairCards(
+                    owedToMeCents = 15_000L,
+                    iOweCents = 4_000L,
                     hideAmounts = false,
-                    onOverdue = {},
-                    onDueSoon = {},
+                    owedToMeOverdue = true,
+                    iOweOverdue = false,
+                    onOwesMe = {},
+                    onIOwe = {},
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -48,7 +48,7 @@ class HomeStatusPreviewRenderTest {
         ShadowLooper.idleMainLooper()
         val view = activity.window.decorView
         val width = 900
-        val height = 160
+        val height = 280
         view.measure(
             View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),

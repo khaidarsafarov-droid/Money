@@ -43,15 +43,17 @@ class OnboardingViewModel(
     private val preferencesStore: MoneyPreferencesStore,
 ) : ViewModel() {
 
-    private val _draft = MutableStateFlow(OnboardingDraft())
+    private val _draft = MutableStateFlow(
+        OnboardingDraft(currency = CurrencyRegion.fromLocale()),
+    )
     val draft: StateFlow<OnboardingDraft> = _draft.asStateFlow()
 
     val canContinue: StateFlow<Boolean> = _draft
-        .map(::onboardingCanContinue)
+        .map { true }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = false,
+            initialValue = true,
         )
 
     fun updateFirstName(name: String) {
@@ -89,7 +91,7 @@ class OnboardingViewModel(
                     }
                 }
                 preferencesStore.setCurrencyRegion(draft.currency)
-                preferencesStore.setAppMode(draft.appMode)
+                preferencesStore.setAppMode(AppMode.PERSONAL)
             }
             onFinished()
         }
@@ -102,6 +104,8 @@ class OnboardingViewModel(
                 preferencesStore.updateUserProfile { current ->
                     current.copy(onboardingCompleted = true)
                 }
+                preferencesStore.setCurrencyRegion(_draft.value.currency)
+                preferencesStore.setAppMode(AppMode.PERSONAL)
             }
             onFinished()
         }

@@ -46,6 +46,9 @@ import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import com.example.money.ui.components.MoneyTooltipIconButton
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -207,16 +210,6 @@ fun HomeScreen(
     val appMode by app.preferencesStore.appMode.collectAsStateWithLifecycle(
         initialValue = AppMode.PERSONAL,
     )
-    val modeAccent = if (appMode == AppMode.PROFESSIONAL) {
-        MaterialTheme.colorScheme.tertiary
-    } else {
-        MaterialTheme.colorScheme.primary
-    }
-    val modeOnAccent = if (appMode == AppMode.PROFESSIONAL) {
-        MaterialTheme.colorScheme.onTertiary
-    } else {
-        MaterialTheme.colorScheme.onPrimary
-    }
     SideEffect { Formatters.activeRegion = currencyRegion }
     val goalActions by goalViewModel.actions.collectAsStateWithLifecycle()
     val allDebtors by debtorsViewModel.allDebtorsList.collectAsStateWithLifecycle()
@@ -601,6 +594,14 @@ fun HomeScreen(
         app = app,
         scope = scope,
         showMessage = ::showMessage,
+        onPaymentRecorded = { debtor, paymentId ->
+            offerUndo(
+                message = paymentNeutralMessage,
+                undo = {
+                    scope.launch { debtorsViewModel.undoPaymentSync(debtor.id, paymentId) }
+                },
+            )
+        },
         openContactHistory = openContactHistory,
         debtorsViewModel = debtorsViewModel,
         budgetViewModel = budgetViewModel,
@@ -752,63 +753,47 @@ fun HomeScreen(
                 },
                 scrollBehavior = scrollBehavior,
                 actions = {
-                    if (isTablet) {
-                        SingleChoiceSegmentedButtonRow {
-                            AppMode.entries.forEachIndexed { index, mode ->
-                                SegmentedButton(
-                                    selected = appMode == mode,
-                                    onClick = {
-                                        scope.launch {
-                                            app.preferencesStore.setAppMode(mode)
-                                            app.rescheduleDebtReminders()
-                                        }
-                                    },
-                                    shape = SegmentedButtonDefaults.itemShape(index, AppMode.entries.size),
-                                    colors = SegmentedButtonDefaults.colors(
-                                        activeContainerColor = modeAccent,
-                                        activeContentColor = modeOnAccent,
-                                    ),
-                                    label = {
-                                        Text(
-                                            stringResource(
-                                                if (mode == AppMode.PROFESSIONAL) {
-                                                    R.string.mode_professional_short
-                                                } else {
-                                                    R.string.mode_personal_short
-                                                },
-                                            ),
-                                        )
-                                    },
-                                )
+                    MoneyTooltipIconButton(
+                        tooltip = stringResource(
+                            if (privacySettings.hideAmounts) {
+                                R.string.privacy_toggle_show
+                            } else {
+                                R.string.privacy_toggle_hide
+                            },
+                        ),
+                        icon = if (privacySettings.hideAmounts) {
+                            Icons.Outlined.VisibilityOff
+                        } else {
+                            Icons.Outlined.Visibility
+                        },
+                        onClick = {
+                            scope.launch {
+                                app.preferencesStore.updatePrivacySettings {
+                                    it.copy(hideAmounts = !it.hideAmounts)
+                                }
                             }
-                        }
-                    } else {
-                        if (page == HomeTab.Goals) {
-                            IconButton(onClick = onOpenGoalHub) {
-                                Icon(
-                                    Icons.Outlined.Flag,
-                                    contentDescription = stringResource(R.string.goal_hub_open),
-                                )
-                            }
-                        }
-                        IconButton(onClick = {
-                            if (selectedTab != HomeTab.Debts.ordinal) vibrate(context, HapticStrength.MEDIUM)
-                            openDebtSearch = true
-                            selectedTab = HomeTab.Debts.ordinal
-                        }) {
-                            Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.debt_search_hint))
-                        }
+                        },
+                    )
+                    if (!isTablet) {
+                        MoneyTooltipIconButton(
+                            tooltip = stringResource(R.string.tooltip_search),
+                            icon = Icons.Outlined.Search,
+                            onClick = {
+                                if (selectedTab != HomeTab.Debts.ordinal) vibrate(context, HapticStrength.MEDIUM)
+                                openDebtSearch = true
+                                selectedTab = HomeTab.Debts.ordinal
+                            },
+                        )
                         if (page == HomeTab.Debts) {
-                            IconButton(onClick = {
-                                debtListViewModel.setDebtTab(
-                                    if (debtTab == DebtTab.Calendar) DebtTab.OwesMe else DebtTab.Calendar,
-                                )
-                            }) {
-                                Icon(
-                                    Icons.Outlined.CalendarMonth,
-                                    contentDescription = stringResource(R.string.debt_tab_calendar),
-                                )
-                            }
+                            MoneyTooltipIconButton(
+                                tooltip = stringResource(R.string.tooltip_calendar),
+                                icon = Icons.Outlined.CalendarMonth,
+                                onClick = {
+                                    debtListViewModel.setDebtTab(
+                                        if (debtTab == DebtTab.Calendar) DebtTab.OwesMe else DebtTab.Calendar,
+                                    )
+                                },
+                            )
                         }
                     }
                     syncState.webSocketUrl?.let { webSocketUrl ->
@@ -1193,8 +1178,17 @@ fun HomeScreen(
             },
             onAddPayment = { debtor, amountCents, paidAt ->
                 scope.launch {
-                    val ok = debtorsViewModel.processPaymentSync(debtor.id, amountCents, false, paidAt)
-                    showMessage(if (ok) paymentNeutralMessage else paymentFailedMessage)
+                    val paymentId = debtorsViewModel.recordPaymentSync(debtor.id, amountCents, false, paidAt)
+                    if (paymentId != null) {
+                        offerUndo(
+                            message = paymentNeutralMessage,
+                            undo = {
+                                scope.launch { debtorsViewModel.undoPaymentSync(debtor.id, paymentId) }
+                            },
+                        )
+                    } else {
+                        showMessage(paymentFailedMessage)
+                    }
                 }
             },
             onRemind = { debtor -> remindDebtor = debtor },

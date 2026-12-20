@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -33,27 +35,31 @@ fun PaymentQuickAmountRow(
         horizontalArrangement = Arrangement.spacedBy(MoneySpacing.sm),
     ) {
         QuickAmountChip(
-            label = stringResource(R.string.debt_payment_chip_25),
-            onClick = {
-                vibrateLight(context)
-                onAmount(formatAmountInput(PaymentQuickAmounts.percentOfRemaining(remainingCents, 25)))
-            },
-        )
-        QuickAmountChip(
-            label = stringResource(R.string.debt_payment_chip_50),
-            onClick = {
-                vibrateLight(context)
-                onAmount(formatAmountInput(PaymentQuickAmounts.percentOfRemaining(remainingCents, 50)))
-            },
-        )
-        QuickAmountChip(
-            label = stringResource(R.string.debt_history_pay_all) + " · " +
-                Formatters.currencyFromCents(remainingCents, currency, hide = hideAmounts),
+            label = stringResource(R.string.debt_history_pay_all),
+            highlighted = true,
             onClick = {
                 vibrateLight(context)
                 onAmount(formatAmountInput(remainingCents))
             },
         )
+        QuickAmountChip(
+            label = stringResource(R.string.quick_payment_half),
+            onClick = {
+                vibrateLight(context)
+                onAmount(formatAmountInput(PaymentQuickAmounts.percentOfRemaining(remainingCents, 50)))
+            },
+        )
+        listOf(5_000L, 10_000L, 50_000L).forEach { cents ->
+            if (cents < remainingCents) {
+                QuickAmountChip(
+                    label = Formatters.currencyFromCents(cents, currency, hide = hideAmounts),
+                    onClick = {
+                        vibrateLight(context)
+                        onAmount(formatAmountInput(cents))
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -61,11 +67,20 @@ fun PaymentQuickAmountRow(
 private fun QuickAmountChip(
     label: String,
     onClick: () -> Unit,
+    highlighted: Boolean = false,
 ) {
     AssistChip(
         onClick = onClick,
         label = { Text(label) },
         modifier = Modifier.heightIn(min = MoneySpacing.minTouchTarget),
+        colors = if (highlighted) {
+            AssistChipDefaults.assistChipColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        } else {
+            AssistChipDefaults.assistChipColors()
+        },
     )
 }
 

@@ -6,6 +6,8 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
@@ -79,15 +81,17 @@ class ScreensAuditPreviewRenderTest {
     @Test
     fun clientRowShowsNameAndCurrency() {
         val bitmap = render(width = 900, height = 160) {
-            ClientRow(
-                client = Client(name = "Анна", company = "Студия", debtCents = 12_000),
-                currency = CurrencyRegion.US,
-                onClick = {},
-                onQuickPayment = {},
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            )
+            Surface(color = MaterialTheme.colorScheme.surface) {
+                ClientRow(
+                    client = Client(name = "Анна", company = "Студия", debtCents = 12_000),
+                    currency = CurrencyRegion.US,
+                    onClick = {},
+                    onQuickPayment = {},
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                )
+            }
         }
         save(bitmap, "client_row.png")
         assertTrue(bitmap.width == 900)
@@ -122,6 +126,7 @@ class ScreensAuditPreviewRenderTest {
                 ),
                 onEdit = {},
                 onDelete = {},
+                onTransfer = {},
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),

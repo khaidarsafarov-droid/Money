@@ -55,6 +55,12 @@ class CurrencyRegion private constructor(
             return if (isIsoCurrency(normalized)) CurrencyRegion(normalized) else US
         }
 
+        /** Device locale currency, falling back to USD when the locale has none. */
+        fun fromLocale(locale: Locale = Locale.getDefault()): CurrencyRegion {
+            val code = runCatching { Currency.getInstance(locale).currencyCode }.getOrNull()
+            return if (code.isNullOrBlank()) US else fromCode(code)
+        }
+
         fun catalog(): List<CurrencyRegion> {
             val available = Currency.getAvailableCurrencies()
                 .map { it.currencyCode }

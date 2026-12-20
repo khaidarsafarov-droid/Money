@@ -287,15 +287,6 @@ internal fun ClientRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (client.company.isNotBlank()) {
-                Text(
-                    text = client.company,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         }
         Text(
             text = Formatters.currencyFromCents(client.debtCents, currency),
@@ -303,11 +294,8 @@ internal fun ClientRow(
             maxLines = 1,
         )
         if (onQuickPayment != null) {
-            IconButton(onClick = onQuickPayment, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    Icons.Outlined.Payments,
-                    contentDescription = stringResource(R.string.quick_payment_add),
-                )
+            TextButton(onClick = onQuickPayment) {
+                Text(stringResource(R.string.clients_payment_plus))
             }
         }
     }

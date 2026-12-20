@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.money.R
+import com.example.money.domain.util.PaymentQuickAmounts
 import com.example.money.settings.CurrencyRegion
 import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.scrollAboveIme
@@ -125,17 +127,27 @@ fun QuickPaymentSheet(
                             amountText = centsToInput(remainingCents)
                             errorText = null
                         },
-                        label = {
-                            Text(
-                                stringResource(R.string.quick_payment_remainder) + " · " +
-                                    Formatters.currencyFromCents(remainingCents, currencyRegion),
+                        label = { Text(stringResource(R.string.quick_payment_remainder)) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = AssistChipDefaults.assistChipColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                    )
+                    AssistChip(
+                        onClick = {
+                            vibrateLight(context)
+                            amountText = centsToInput(
+                                PaymentQuickAmounts.percentOfRemaining(remainingCents, 50),
                             )
+                            errorText = null
                         },
+                        label = { Text(stringResource(R.string.quick_payment_half)) },
                         modifier = Modifier.heightIn(min = 48.dp),
                     )
                 }
                 QUICK_AMOUNT_CENTS.forEach { cents ->
-                    if (cents <= remainingCents) {
+                    if (cents < remainingCents) {
                         AssistChip(
                             onClick = {
                                 vibrateLight(context)
