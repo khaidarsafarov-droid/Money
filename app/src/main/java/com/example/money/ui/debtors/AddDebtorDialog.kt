@@ -2,6 +2,7 @@ package com.example.money.ui.debtors
 
 import android.Manifest
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,6 +64,7 @@ import com.example.money.ui.components.AmountKeypad
 import com.example.money.ui.components.DatePickerField
 import com.example.money.ui.components.DueDateChipRow
 import com.example.money.ui.components.MoneyFormSheet
+import com.example.money.ui.components.MoneyTooltipIconButton
 import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.applyAmountKey
 import com.example.money.ui.components.hideAmountKeypad
@@ -113,10 +115,6 @@ fun DebtorFormDialog(
     }
     val resolvedType = selectedType
     var showDetails by remember(existingDebtor?.id) { mutableStateOf(isEdit) }
-    var showDue by remember(existingDebtor?.id) { mutableStateOf(true) }
-    var showNote by remember(existingDebtor?.id) {
-        mutableStateOf(isEdit && !existingDebtor?.note.isNullOrBlank())
-    }
 
     var name by remember(existingDebtor?.id, debtType) {
         mutableStateOf(existingDebtor?.name ?: initialName)
@@ -267,7 +265,7 @@ fun DebtorFormDialog(
                 }
             }
             if (nameError != null || amountError != null || dateError != null) {
-                if (dateError != null) showDue = true
+                if (dateError != null) showDetails = true
                 shake.shake()
                 return@MoneyFormSheet
             }
@@ -351,12 +349,11 @@ fun DebtorFormDialog(
                         .weight(1f)
                         .imeTextField(textFocus),
                 )
-                IconButton(onClick = { contactPickerLauncher.launch(null) }) {
-                    Icon(
-                        imageVector = Icons.Outlined.Contacts,
-                        contentDescription = stringResource(R.string.contact_pick_action),
-                    )
-                }
+                MoneyTooltipIconButton(
+                    tooltip = stringResource(R.string.contact_pick_action),
+                    icon = Icons.Outlined.Contacts,
+                    onClick = { contactPickerLauncher.launch(null) },
+                )
             }
             pickedContact?.let { contact ->
                 Text(
@@ -375,29 +372,13 @@ fun DebtorFormDialog(
                     Text(stringResource(R.string.contact_history_short, existingContactDebtCount))
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MoneyFilterChip(
-                    selected = false,
-                    onClick = { dateGiven = System.currentTimeMillis() },
-                    label = { Text(stringResource(R.string.debt_chip_today)) },
-                )
-                MoneyFilterChip(
-                    selected = showDue,
-                    onClick = { showDue = !showDue },
-                    label = { Text(stringResource(R.string.debt_chip_due)) },
-                )
-                MoneyFilterChip(
-                    selected = showNote,
-                    onClick = { showNote = !showNote },
-                    label = { Text(stringResource(R.string.debt_note_label)) },
-                )
-                MoneyFilterChip(
-                    selected = showDetails,
-                    onClick = { showDetails = !showDetails },
-                    label = { Text(stringResource(R.string.action_more)) },
-                )
-            }
-            if (showDue) {
+            MoneyFilterChip(
+                selected = showDetails,
+                onClick = { showDetails = !showDetails },
+                label = { Text(stringResource(R.string.debt_add_details)) },
+            )
+            AnimatedVisibility(visible = showDetails) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 var pickDueDate by remember { mutableStateOf(false) }
                 DueDateChipRow(
                     selectedDueMillis = dateDue,
@@ -420,8 +401,6 @@ fun DebtorFormDialog(
                         supportingText = dateError,
                     )
                 }
-            }
-            if (showNote) {
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
@@ -430,8 +409,6 @@ fun DebtorFormDialog(
                         .fillMaxWidth()
                         .imeTextField(textFocus),
                 )
-            }
-            if (showDetails) {
                 OutlinedTextField(
                     value = phone,
                     onValueChange = { phone = it },
@@ -478,6 +455,7 @@ fun DebtorFormDialog(
                             )
                         }
                     }
+                }
                 }
             }
             if (!keypadHidden) {

@@ -320,6 +320,7 @@ internal fun PhoneHomeLayout(
                     onOpenTrash = onOpenTrash,
                     onOpenDebtNotificationSettings = onOpenDebtNotificationSettings,
                     onOpenCalendarSettings = onOpenCalendarSettings,
+                    onOpenGoalHub = onOpenGoalHub,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
@@ -437,19 +438,6 @@ internal fun PhoneHomeLayout(
                     goalFilter,
                 )
                 if (page == HomeTab.Goals) {
-                item {
-                    com.example.money.ui.components.MoneyTonalCard(
-                        modifier = Modifier
-                            .padding(horizontal = MoneySpacing.lg, vertical = MoneySpacing.sm)
-                            .clickable(onClick = onOpenGoalHub),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.goal_hub_banner),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                        )
-                    }
-                }
                 item {
                     Row(
                         modifier = Modifier.padding(horizontal = MoneySpacing.lg),

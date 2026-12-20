@@ -15,6 +15,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.money.ui.theme.finoraAvatarColor
 import com.example.money.ui.theme.finoraInitials
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.NorthEast
+import androidx.compose.material.icons.rounded.SouthWest
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,11 +44,10 @@ import androidx.compose.ui.unit.dp
 import com.example.money.R
 import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
-import com.example.money.domain.util.DebtDueDateUtils
-import com.example.money.settings.AppMode
 import com.example.money.ui.debtors.DebtDueStatus
+import com.example.money.ui.debtors.debtShortStatus
+import com.example.money.ui.debtors.debtShortStatusText
 import com.example.money.ui.debtors.dueStatus
-import com.example.money.ui.debtors.initials
 import com.example.money.ui.motion.PaidCheck
 import com.example.money.ui.motion.debtCardSharedKey
 import com.example.money.ui.motion.debtorAvatarSharedKey
@@ -52,7 +55,6 @@ import com.example.money.ui.motion.moneySharedBounds
 import com.example.money.ui.motion.pressScale
 import com.example.money.ui.theme.MoneyRadius
 import com.example.money.ui.theme.MoneySpacing
-import com.example.money.ui.theme.moneyCaptionStyle
 import com.example.money.ui.util.Formatters
 
 @Suppress("UNUSED_PARAMETER")
@@ -78,14 +80,8 @@ fun DebtorListItem(
 ) {
     val dueStatus = debtor.dueStatus()
     val isOverdue = dueStatus == DebtDueStatus.OVERDUE
-
-    val dueToday = debtor.mode == AppMode.PROFESSIONAL &&
-        !debtor.isPaid &&
-        DebtDueDateUtils.isDueToday(debtor.dateDue)
     val rowBackground = when {
         highlighted -> MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-        dueToday -> MaterialTheme.colorScheme.primaryContainer
-        isOverdue -> MaterialTheme.colorScheme.error.copy(alpha = 0.06f)
         else -> MaterialTheme.colorScheme.surfaceContainer
     }
     val amountLabel = Formatters.currencyFromCents(
@@ -93,16 +89,8 @@ fun DebtorListItem(
         debtor.currency,
         hide = hideAmounts,
     )
-    val dueSpoken = when (dueStatus) {
-        DebtDueStatus.PAID -> stringResource(R.string.debtor_paid)
-        DebtDueStatus.OVERDUE, DebtDueStatus.URGENT, DebtDueStatus.NORMAL ->
-            if (debtor.dateDue > 0L) {
-                stringResource(R.string.debtor_due_date, Formatters.dueDateCompact(debtor.dateDue))
-            } else {
-                ""
-            }
-    }
-    val rowSpoken = listOf(debtor.name, amountLabel, dueSpoken)
+    val statusText = debtShortStatusText(debtShortStatus(debtor))
+    val rowSpoken = listOf(debtor.name, amountLabel, statusText)
         .filter { it.isNotBlank() }
         .joinToString(", ")
     val openLabel = stringResource(R.string.a11y_open)
@@ -160,6 +148,7 @@ fun DebtorListItem(
             DebtorAvatar(
                 name = debtor.name,
                 overdue = isOverdue,
+                owedToMe = debtor.debtType == DebtType.CREDITOR,
                 sharedKey = debtorAvatarSharedKey(debtor.id),
                 paid = debtor.isPaid,
             )
@@ -167,18 +156,24 @@ fun DebtorListItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = debtor.name,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                DebtDueStatusLabel(status = dueStatus, dateDue = debtor.dateDue)
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
             Text(
                 text = amountLabel,
                 modifier = Modifier.widthIn(max = 140.dp),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.SemiBold,
                 color = if (isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -189,7 +184,13 @@ fun DebtorListItem(
 }
 
 @Composable
-private fun DebtorAvatar(name: String, overdue: Boolean, sharedKey: Any, paid: Boolean) {
+private fun DebtorAvatar(
+    name: String,
+    overdue: Boolean,
+    owedToMe: Boolean,
+    sharedKey: Any,
+    paid: Boolean,
+) {
     val scheme = MaterialTheme.colorScheme
     var playCheck by remember(sharedKey) { mutableStateOf(false) }
     var ready by remember(sharedKey) { mutableStateOf(false) }
@@ -232,50 +233,22 @@ private fun DebtorAvatar(name: String, overdue: Boolean, sharedKey: Any, paid: B
                     .clip(CircleShape)
                     .background(scheme.error),
             )
+        } else if (!paid) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(if (owedToMe) scheme.primaryContainer else scheme.errorContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (owedToMe) Icons.Rounded.SouthWest else Icons.Rounded.NorthEast,
+                    contentDescription = null,
+                    tint = if (owedToMe) scheme.onPrimaryContainer else scheme.onErrorContainer,
+                    modifier = Modifier.size(10.dp),
+                )
+            }
         }
     }
 }
-
-@Composable
-private fun DebtDueStatusLabel(status: DebtDueStatus, dateDue: Long) {
-    when (status) {
-        DebtDueStatus.OVERDUE -> {
-            Text(
-                text = stringResource(R.string.debtor_due_date, Formatters.dueDateCompact(dateDue)),
-                color = MaterialTheme.colorScheme.error,
-                style = moneyCaptionStyle(),
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        DebtDueStatus.URGENT -> {
-            Text(
-                text = stringResource(R.string.debtor_due_short, Formatters.dueDateCompact(dateDue)),
-                color = MaterialTheme.colorScheme.error,
-                style = moneyCaptionStyle(),
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        DebtDueStatus.PAID -> {
-            Text(
-                text = stringResource(R.string.debtor_paid),
-                style = moneyCaptionStyle(),
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-            )
-        }
-        DebtDueStatus.NORMAL -> {
-            if (dateDue <= 0L) return
-            Text(
-                text = stringResource(R.string.debtor_due_date, Formatters.dueDateCompact(dateDue)),
-                style = moneyCaptionStyle(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-

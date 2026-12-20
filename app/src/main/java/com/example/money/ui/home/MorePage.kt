@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Mic
@@ -55,6 +56,7 @@ internal fun MorePage(
     onOpenTrash: () -> Unit = {},
     onOpenDebtNotificationSettings: () -> Unit,
     onOpenCalendarSettings: () -> Unit,
+    onOpenGoalHub: () -> Unit = {},
     onAfterClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -71,30 +73,6 @@ internal fun MorePage(
                 fontWeight = FontWeight.SemiBold,
             )
         }
-        DrawerGroupLabel(stringResource(R.string.drawer_group_mode))
-        MoneyTonalCard {
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                AppMode.entries.forEachIndexed { index, mode ->
-                    SegmentedButton(
-                        selected = appMode == mode,
-                        onClick = { onAppModeChange(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(index, AppMode.entries.size),
-                        icon = {},
-                        label = {
-                            Text(
-                                stringResource(
-                                    if (mode == AppMode.PROFESSIONAL) {
-                                        R.string.mode_professional_short
-                                    } else {
-                                        R.string.mode_personal_short
-                                    },
-                                ),
-                            )
-                        },
-                    )
-                }
-            }
-        }
         DrawerGroupLabel(stringResource(R.string.drawer_group_tools))
         MoneyTonalCard {
             SettingsDrawerItem(
@@ -105,16 +83,6 @@ internal fun MorePage(
                     onAfterClick()
                 },
             )
-            if (appMode == AppMode.PROFESSIONAL) {
-                SettingsDrawerItem(
-                    label = stringResource(R.string.clients_title),
-                    icon = Icons.Outlined.Work,
-                    onClick = {
-                        onOpenClients()
-                        onAfterClick()
-                    },
-                )
-            }
             SettingsDrawerItem(
                 label = stringResource(R.string.advisor_open),
                 icon = Icons.Outlined.Psychology,
@@ -136,6 +104,65 @@ internal fun MorePage(
                 icon = Icons.Outlined.Mic,
                 onClick = {
                     onOpenVoiceSettings()
+                    onAfterClick()
+                },
+            )
+        }
+        DrawerGroupLabel(stringResource(R.string.drawer_group_advanced))
+        MoneyTonalCard {
+            Text(
+                text = stringResource(R.string.mode_work_enable),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = MoneySpacing.md, vertical = MoneySpacing.sm),
+            )
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MoneySpacing.md, vertical = MoneySpacing.sm),
+            ) {
+                AppMode.entries.forEachIndexed { index, mode ->
+                    SegmentedButton(
+                        selected = appMode == mode,
+                        onClick = { onAppModeChange(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(index, AppMode.entries.size),
+                        icon = {},
+                        label = {
+                            Text(
+                                stringResource(
+                                    if (mode == AppMode.PROFESSIONAL) {
+                                        R.string.mode_professional_short
+                                    } else {
+                                        R.string.mode_personal_short
+                                    },
+                                ),
+                            )
+                        },
+                    )
+                }
+            }
+            if (appMode == AppMode.PROFESSIONAL) {
+                SettingsDrawerItem(
+                    label = stringResource(R.string.clients_title),
+                    icon = Icons.Outlined.Work,
+                    onClick = {
+                        onOpenClients()
+                        onAfterClick()
+                    },
+                )
+            }
+            SettingsDrawerItem(
+                label = stringResource(R.string.autopilot_settings_title),
+                icon = Icons.Outlined.AutoMode,
+                onClick = {
+                    onOpenAutopilotSettings()
+                    onAfterClick()
+                },
+            )
+            SettingsDrawerItem(
+                label = stringResource(R.string.goal_hub_title),
+                icon = Icons.Outlined.Flag,
+                onClick = {
+                    onOpenGoalHub()
                     onAfterClick()
                 },
             )
@@ -179,14 +206,6 @@ internal fun MorePage(
                 icon = Icons.Outlined.CalendarMonth,
                 onClick = {
                     onOpenCalendarSettings()
-                    onAfterClick()
-                },
-            )
-            SettingsDrawerItem(
-                label = stringResource(R.string.autopilot_settings_title),
-                icon = Icons.Outlined.AutoMode,
-                onClick = {
-                    onOpenAutopilotSettings()
                     onAfterClick()
                 },
             )

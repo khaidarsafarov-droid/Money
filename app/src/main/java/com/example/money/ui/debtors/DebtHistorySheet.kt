@@ -35,12 +35,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.FilledTonalIconButton
+import com.example.money.ui.components.MoneyTooltipBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -158,54 +158,34 @@ fun DebtHistorySheet(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
-            if (debtor.note.isNotBlank() || debtor.phone.isNotBlank() || debtor.email.isNotBlank()) {
-                Text(
-                    text = listOf(debtor.note, debtor.phone, debtor.email).filter { it.isNotBlank() }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .moneySharedBounds(debtCardSharedKey(debtor.id))
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(finoraBalanceBrush())
-                    .padding(18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .moneySharedBounds(debtorAvatarSharedKey(debtor.id))
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Color.White.copy(alpha = 0.2f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(text = finoraInitials(debtor.name), color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                }
-                Text(
-                    text = stringResource(if (debtor.debtType == com.example.money.domain.model.DebtType.CREDITOR) R.string.debt_dashboard_owes_me else R.string.debt_dashboard_i_owe),
-                    color = Color.White.copy(alpha = 0.8f),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                Text(
-                    text = Formatters.currencyFromCents(debtor.remainingAmountCents, debtor.currency, hide = hideAmounts),
-                    color = Color.White,
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                if (debtor.dateDue > 0L) {
+            Text(
+                text = stringResource(R.string.debt_history_remaining),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = Formatters.currencyFromCents(debtor.remainingAmountCents, debtor.currency, hide = hideAmounts),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.moneySharedBounds(debtCardSharedKey(debtor.id)),
+            )
+            var totalsOpen by remember(debtor.id) { mutableStateOf(false) }
+            FilterChip(
+                selected = totalsOpen,
+                onClick = { totalsOpen = !totalsOpen },
+                label = {
                     Text(
-                        text = stringResource(R.string.debt_until, Formatters.dueDateCompact(debtor.dateDue)),
-                        color = Color.White.copy(alpha = 0.8f),
-                        style = MaterialTheme.typography.bodySmall,
+                        stringResource(
+                            R.string.debt_history_totals_chip,
+                            Formatters.currencyFromCents(debtor.targetAmountCents, debtor.currency, hide = hideAmounts),
+                            Formatters.currencyFromCents(returned, debtor.currency, hide = hideAmounts),
+                        ) + if (totalsOpen) " ▴" else " ▾",
                     )
-                }
-            }
+                },
+            )
             DebtHistoryActionRow(
                 debtor = debtor,
+                onPayment = { form = HistoryForm.Payment },
                 onRemind = onRemind,
                 onSharePdf = {
                     runCatching {
@@ -360,10 +340,9 @@ fun DebtHistorySheet(
                             )
                         }
                     }
-                    HistoryForm.None -> HistoryActions(
-                        onTook = { form = HistoryForm.Advance },
-                        onReturned = { form = HistoryForm.Payment },
-                    )
+                    HistoryForm.None -> TextButton(onClick = { form = HistoryForm.Advance }) {
+                        Text(stringResource(R.string.debt_history_took))
+                    }
                 }
             }
             }
@@ -424,7 +403,7 @@ private fun HistoryRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = title, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    text = Formatters.date(entry.at),
+                    text = Formatters.dueDateCompact(entry.at),
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                 )
@@ -720,6 +699,7 @@ private fun historyEntries(debtor: Debtor): List<DebtHistoryEntry> {
 @Composable
 internal fun DebtHistoryActionRow(
     debtor: Debtor,
+    onPayment: (() -> Unit)? = null,
     onRemind: (() -> Unit)?,
     onSharePdf: () -> Unit,
     onEdit: (() -> Unit)?,
@@ -727,94 +707,58 @@ internal fun DebtHistoryActionRow(
     onViewContactHistory: (() -> Unit)?,
     onDelete: (() -> Unit)?,
 ) {
-    val context = LocalContext.current
-    var moreOpen by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HistoryCircleAction(
+            label = stringResource(R.string.qa_payment),
+            tooltip = stringResource(R.string.debt_history_payment_tooltip),
+            icon = Icons.Outlined.Payments,
+            enabled = !debtor.isPaid,
+            onClick = { onPayment?.invoke() },
+        )
+        HistoryCircleAction(
             label = stringResource(R.string.action_remind),
+            tooltip = stringResource(R.string.debt_history_remind_tooltip),
             icon = Icons.Outlined.Notifications,
             enabled = onRemind != null && !debtor.isPaid,
             onClick = { onRemind?.invoke() },
         )
         HistoryCircleAction(
-            label = stringResource(R.string.debt_action_call),
-            icon = Icons.Outlined.Call,
-            enabled = debtor.phone.isNotBlank(),
-            onClick = { DebtContactActions.dialPhone(context, debtor.phone) },
-        )
-        HistoryCircleAction(
             label = stringResource(R.string.debt_history_pdf),
+            tooltip = stringResource(R.string.debt_history_pdf_tooltip),
             icon = Icons.Outlined.PictureAsPdf,
             enabled = true,
             onClick = onSharePdf,
         )
         HistoryCircleAction(
             label = stringResource(R.string.action_edit),
+            tooltip = stringResource(R.string.debt_history_edit_tooltip),
             icon = Icons.Outlined.Edit,
             enabled = onEdit != null,
             onClick = { onEdit?.invoke() },
         )
-        Box {
-            HistoryCircleAction(
-                label = stringResource(R.string.action_more),
-                icon = Icons.Outlined.MoreHoriz,
-                enabled = true,
-                onClick = { moreOpen = true },
-            )
-            DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
-                if (onCalendar != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.debt_tab_calendar)) },
-                        onClick = {
-                            moreOpen = false
-                            onCalendar()
-                        },
-                    )
-                }
-                if (onViewContactHistory != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.contact_history_action)) },
-                        onClick = {
-                            moreOpen = false
-                            onViewContactHistory()
-                        },
-                    )
-                }
-                if (onDelete != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_delete)) },
-                        onClick = {
-                            moreOpen = false
-                            onDelete()
-                        },
-                    )
-                }
-            }
-        }
     }
 }
 
 @Composable
 private fun HistoryCircleAction(
     label: String,
+    tooltip: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        IconButton(onClick = onClick, enabled = enabled) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                contentAlignment = Alignment.Center,
+        MoneyTooltipBox(tooltip = tooltip) {
+            FilledTonalIconButton(
+                onClick = onClick,
+                enabled = enabled,
+                modifier = Modifier.size(48.dp),
             ) {
-                Icon(icon, contentDescription = label)
+                Icon(icon, contentDescription = tooltip)
             }
         }
         Text(text = label, style = MaterialTheme.typography.labelSmall, maxLines = 1)

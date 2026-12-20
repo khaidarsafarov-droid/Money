@@ -1,10 +1,6 @@
 package com.example.money.ui.onboarding
 
-import android.Manifest
-import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,10 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,8 +41,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.money.MoneyApplication
 import com.example.money.R
-import com.example.money.settings.AppMode
-import com.example.money.ui.components.bringIntoViewOnFocus
 import com.example.money.ui.home.OnboardingPreferences
 import com.example.money.ui.home.WelcomePreferences
 import com.example.money.ui.settings.CurrencyPickerDialog
@@ -66,13 +57,9 @@ fun OnboardingScreen(
         factory = OnboardingViewModel.Factory(app.preferencesStore),
     )
     val draft by viewModel.draft.collectAsStateWithLifecycle()
-    val canContinue by viewModel.canContinue.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(pageCount = { ONBOARDING_STEP_COUNT })
     val scope = rememberCoroutineScope()
     var showCurrencyPicker by remember { mutableStateOf(false) }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { }
 
     fun finish() {
         OnboardingPreferences.markCompleted(context)
@@ -118,27 +105,17 @@ fun OnboardingScreen(
                         Modifier
                             .padding(20.dp)
                             .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         when (onboardingStepAt(page)) {
-                            OnboardingStep.NAME -> {
+                            OnboardingStep.WELCOME -> {
                                 Text(
-                                    stringResource(R.string.onboarding_name_title),
-                                    style = MaterialTheme.typography.titleLarge,
+                                    stringResource(R.string.onboarding_welcome_title),
+                                    style = MaterialTheme.typography.headlineSmall,
                                     fontWeight = FontWeight.Bold,
-                                )
-                                OutlinedTextField(
-                                    value = draft.firstName,
-                                    onValueChange = viewModel::updateFirstName,
-                                    label = { Text(stringResource(R.string.onboarding_first_name_label)) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .bringIntoViewOnFocus(),
-                                    singleLine = true,
                                 )
                                 Button(
                                     onClick = { goNext() },
-                                    enabled = canContinue,
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(stringResource(R.string.onboarding_continue))
@@ -150,9 +127,9 @@ fun OnboardingScreen(
                                     Text(stringResource(R.string.onboarding_skip))
                                 }
                             }
-                            OnboardingStep.SETUP -> {
+                            OnboardingStep.CURRENCY -> {
                                 Text(
-                                    stringResource(R.string.onboarding_setup_title),
+                                    stringResource(R.string.onboarding_welcome_title),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                 )
@@ -164,52 +141,17 @@ fun OnboardingScreen(
                                         ),
                                     )
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    MoneyFilterChip(
-                                        selected = draft.appMode == AppMode.PERSONAL,
-                                        onClick = { viewModel.updateAppMode(AppMode.PERSONAL) },
-                                        label = { Text(stringResource(R.string.mode_personal)) },
-                                    )
-                                    MoneyFilterChip(
-                                        selected = draft.appMode == AppMode.PROFESSIONAL,
-                                        onClick = { viewModel.updateAppMode(AppMode.PROFESSIONAL) },
-                                        label = { Text(stringResource(R.string.onboarding_mode_work)) },
-                                    )
-                                }
                                 Button(
-                                    onClick = { goNext() },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(stringResource(R.string.onboarding_continue))
-                                }
-                            }
-                            OnboardingStep.NOTIFICATIONS -> {
-                                Text(
-                                    stringResource(R.string.onboarding_notifications_title),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                                Text(
-                                    text = stringResource(R.string.onboarding_notifications_body),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Button(
-                                    onClick = {
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                        }
-                                        viewModel.complete(::finish)
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(stringResource(R.string.onboarding_enable_notifications))
-                                }
-                                TextButton(
                                     onClick = { viewModel.complete(::finish) },
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Text(stringResource(R.string.onboarding_continue))
+                                    Text(stringResource(R.string.onboarding_start))
+                                }
+                                TextButton(
+                                    onClick = { viewModel.skip(::finish) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(stringResource(R.string.onboarding_skip))
                                 }
                             }
                         }

@@ -26,6 +26,7 @@ import com.example.money.settings.PersonalBranchSettings
 import com.example.money.settings.PrivacySettings
 import com.example.money.ui.budget.AddExpenseDialog
 import com.example.money.ui.budget.AddTransferDialog
+import com.example.money.ui.goal.GoalTopUpSheet
 import com.example.money.ui.budget.BudgetActionResult
 import com.example.money.ui.budget.BudgetViewModel
 import com.example.money.ui.debtors.ContactDebtHistorySheet
@@ -54,6 +55,7 @@ internal fun HomeDialogs(
     app: MoneyApplication,
     scope: CoroutineScope,
     showMessage: suspend (String) -> Unit,
+    onPaymentRecorded: (Debtor, Long) -> Unit = { _, _ -> },
     openContactHistory: (String, String) -> Unit,
     debtorsViewModel: DebtorsViewModel,
     budgetViewModel: BudgetViewModel,
@@ -311,11 +313,11 @@ internal fun HomeDialogs(
             },
             onConfirm = { amount, affectsBalance ->
                 scope.launch {
-                    val ok = debtorsViewModel.processPaymentSync(debtor.id, amount, affectsBalance)
+                    val paymentId = debtorsViewModel.recordPaymentSync(debtor.id, amount, affectsBalance)
                     showDebtPaymentDialog = null
                     debtPaymentPrefillCents = 0L
-                    if (ok) {
-                        showMessage(context.getString(R.string.msg_payment_neutral))
+                    if (paymentId != null) {
+                        onPaymentRecorded(debtor, paymentId)
                     } else {
                         showMessage(context.getString(R.string.error_payment_failed))
                     }
@@ -350,11 +352,12 @@ internal fun HomeDialogs(
         )
     }
     showGoalTransferDialog?.let { goal ->
-        AddTransferDialog(
-            goalRemainingCents = goal.remainingAmountCents,
+        GoalTopUpSheet(
+            goal = goal,
+            hideAmounts = privacySettings.hideAmounts,
             onDismiss = { showGoalTransferDialog = null },
-            onConfirm = { amount, date ->
-                budgetViewModel.addGoalTransfer(goal.id, amount, date) { result ->
+            onConfirm = { amount ->
+                budgetViewModel.addGoalTransfer(goal.id, amount, System.currentTimeMillis()) { result ->
                     showGoalTransferDialog = null
                     scope.launch {
                         showMessage(

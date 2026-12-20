@@ -37,7 +37,6 @@ import com.example.money.ui.debtors.DebtCalendarTab
 import com.example.money.ui.debtors.DebtCheckInSheet
 import com.example.money.ui.debtors.DebtContactActions
 import com.example.money.ui.debtors.DebtFilterAndSearch
-import com.example.money.ui.debtors.DebtSectionTotal
 import com.example.money.ui.debtors.DebtTab
 import com.example.money.ui.debtors.DebtTabRow
 import com.example.money.ui.debtors.DebtorFilter
@@ -100,16 +99,6 @@ fun LazyListScope.homeDebtsSection(
             onApplyAutopilot = if (autopilotSettings.enabled) onApplyAutopilot else null,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
-    }
-    if (debtTab != DebtTab.Calendar) {
-        item {
-            DebtSectionTotal(
-                debtors = allDebtors,
-                tab = debtTab,
-                hideAmounts = privacySettings.hideAmounts,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-        }
     }
     if (debtTab != DebtTab.Calendar) {
         if (showCheckIn) {
