@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -60,6 +61,7 @@ import com.example.money.ui.budget.BudgetActionResult
 import com.example.money.ui.budget.BudgetViewModel
 import com.example.money.ui.components.CircleActionButton
 import com.example.money.ui.components.GoalStatusBadge
+import com.example.money.ui.motion.PeakEndCelebration
 import com.example.money.ui.motion.goalSharedKey
 import com.example.money.ui.motion.moneySharedBounds
 import com.example.money.ui.theme.finoraGoalBrush
@@ -109,13 +111,23 @@ fun GoalDetailScreen(
     var showExpense by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
+    var previousCompleted by remember { mutableStateOf<Boolean?>(null) }
+    var showGoalCelebration by remember { mutableStateOf(false) }
+    LaunchedEffect(goal?.isCompleted) {
+        val completed = goal?.isCompleted == true
+        if (previousCompleted == false && completed) {
+            showGoalCelebration = true
+        }
+        if (goal != null) previousCompleted = completed
+    }
 
     fun showMessage(message: String) {
         scope.launch { snackbarHostState.showSnackbar(message) }
     }
 
+    Box(modifier = modifier.fillMaxSize()) {
     Scaffold(
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             LargeTopAppBar(
@@ -387,6 +399,13 @@ fun GoalDetailScreen(
                 }
             },
         )
+    }
+    if (showGoalCelebration) {
+        PeakEndCelebration(
+            title = stringResource(R.string.celebration_goal_title),
+            onFinished = { showGoalCelebration = false },
+        )
+    }
     }
 }
 

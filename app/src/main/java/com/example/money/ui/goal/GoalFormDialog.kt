@@ -8,7 +8,7 @@ import androidx.compose.material3.FilterChip
 import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import com.example.money.ui.components.MoneySwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -198,7 +198,7 @@ fun GoalFormDialog(
                     text = stringResource(R.string.goal_deadline_toggle),
                     modifier = Modifier.weight(1f),
                 )
-                Switch(
+                MoneySwitch(
                     checked = hasDeadline,
                     onCheckedChange = withLightHaptic(LocalContext.current) { hasDeadline = it },
                 )

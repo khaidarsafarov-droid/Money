@@ -43,6 +43,8 @@ import com.example.money.ui.debtors.DebtorFilter
 import com.example.money.ui.debtors.DebtorSort
 import com.example.money.ui.debtors.DebtorSortMode
 import com.example.money.ui.debtors.groupDebtorsByDue
+import com.example.money.ui.motion.ListEntranceState
+import com.example.money.ui.motion.listEntrance
 import com.example.money.ui.theme.MoneyMotion
 import com.example.money.ui.theme.MoneySpacing
 import com.example.money.ui.util.systemMotionEnabled
@@ -89,7 +91,9 @@ fun LazyListScope.homeDebtsSection(
     sortMode: DebtorSortMode = DebtorSortMode.DUE_DATE,
     onSortModeChange: (DebtorSortMode) -> Unit = {},
     onAddDebt: () -> Unit = {},
+    entrance: ListEntranceState,
 ) {
+    val listEntranceState = entrance
     item {
         DebtTabRow(
             selectedTab = debtTab,
@@ -188,9 +192,11 @@ fun LazyListScope.homeDebtsSection(
             } else {
                 items(clientGroups, key = { "client-${it.open.id}" }, contentType = { "client" }) { group ->
                     val motion = systemMotionEnabled(LocalContext.current)
+                    val index = clientGroups.indexOf(group)
                     DebtorListItem(
                         debtor = group.display,
                         modifier = Modifier
+                            .listEntrance(index, listEntranceState)
                             .animateItem(
                                 fadeInSpec = MoneyMotion.spec(motion),
                                 placementSpec = MoneyMotion.springSpec(motion),
@@ -274,6 +280,7 @@ fun LazyListScope.homeDebtsSection(
                         onRemind = { onRemindDebtor(debtor) },
                         onSettle = { onMarkDebtPaid(debtor) },
                         modifier = Modifier
+                            .listEntrance(debtors.indexOf(debtor).coerceAtLeast(0), listEntranceState)
                             .animateItem(
                                 fadeInSpec = MoneyMotion.spec(motion),
                                 placementSpec = MoneyMotion.springSpec(motion),

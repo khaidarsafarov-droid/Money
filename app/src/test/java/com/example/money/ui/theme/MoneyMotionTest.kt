@@ -19,6 +19,9 @@ class MoneyMotionTest {
     @Test
     fun pressScale_isALightShrink() {
         assertEquals(0.97f, MoneyMotion.pressScale)
+        assertEquals(0.96f, MoneyMotion.sheetDepthScale)
+        assertEquals(30, MoneyMotion.staggerMs)
+        assertEquals(8, MoneyMotion.staggerCap)
     }
 
     @Test

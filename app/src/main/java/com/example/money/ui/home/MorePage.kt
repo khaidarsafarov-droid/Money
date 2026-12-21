@@ -24,10 +24,8 @@ import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import com.example.money.ui.motion.MoneyLiquidSwitcher
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -115,31 +113,20 @@ internal fun MorePage(
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.padding(horizontal = MoneySpacing.md, vertical = MoneySpacing.sm),
             )
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = MoneySpacing.md, vertical = MoneySpacing.sm),
-            ) {
-                AppMode.entries.forEachIndexed { index, mode ->
-                    SegmentedButton(
-                        selected = appMode == mode,
-                        onClick = { onAppModeChange(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(index, AppMode.entries.size),
-                        icon = {},
-                        label = {
-                            Text(
-                                stringResource(
-                                    if (mode == AppMode.PROFESSIONAL) {
-                                        R.string.mode_professional_short
-                                    } else {
-                                        R.string.mode_personal_short
-                                    },
-                                ),
-                            )
+            MoneyLiquidSwitcher(
+                labels = AppMode.entries.map { mode ->
+                    stringResource(
+                        if (mode == AppMode.PROFESSIONAL) {
+                            R.string.mode_professional_short
+                        } else {
+                            R.string.mode_personal_short
                         },
                     )
-                }
-            }
+                },
+                selectedIndex = AppMode.entries.indexOf(appMode).coerceAtLeast(0),
+                onSelected = { index -> onAppModeChange(AppMode.entries[index]) },
+                modifier = Modifier.padding(horizontal = MoneySpacing.md, vertical = MoneySpacing.sm),
+            )
             if (appMode == AppMode.PROFESSIONAL) {
                 SettingsDrawerItem(
                     label = stringResource(R.string.clients_title),

@@ -19,7 +19,7 @@ import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.example.money.ui.motion.MoneyModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,7 +62,7 @@ fun DebtAdvisorBottomSheet(
         scrollState.animateScrollTo(scrollState.maxValue)
     }
 
-    ModalBottomSheet(
+    MoneyModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         contentWindowInsets = { BottomSheetDefaults.windowInsets },

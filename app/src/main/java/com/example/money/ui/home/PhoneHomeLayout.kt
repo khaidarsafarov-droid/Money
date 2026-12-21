@@ -63,7 +63,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.example.money.ui.motion.MoneyModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -88,6 +88,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.example.money.ui.motion.MoneyLiquidSwitcher
+import com.example.money.ui.motion.listEntrance
+import com.example.money.ui.motion.rememberListEntrance
 import com.example.money.ui.theme.MoneyMotion
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -301,6 +304,8 @@ internal fun PhoneHomeLayout(
                 label = "phoneHomeTab",
             ) { tabIndex ->
             val page = HomeTab.entries[tabIndex]
+            val goalEntrance = rememberListEntrance("goals")
+            val debtEntrance = rememberListEntrance("debts")
             if (page == HomeTab.More) {
                 MorePage(
                     appMode = appMode,
@@ -439,21 +444,21 @@ internal fun PhoneHomeLayout(
                 )
                 if (page == HomeTab.Goals) {
                 item {
-                    Row(
+                    MoneyLiquidSwitcher(
+                        labels = listOf(
+                            stringResource(R.string.goal_filter_active),
+                            stringResource(R.string.goal_filter_completed),
+                        ),
+                        selectedIndex = if (goalFilter == com.example.money.ui.goal.GoalListFilter.ACTIVE) 0 else 1,
+                        onSelected = { index ->
+                            goalFilter = if (index == 0) {
+                                com.example.money.ui.goal.GoalListFilter.ACTIVE
+                            } else {
+                                com.example.money.ui.goal.GoalListFilter.COMPLETED
+                            }
+                        },
                         modifier = Modifier.padding(horizontal = MoneySpacing.lg),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        MoneyFilterChip(
-                            selected = goalFilter == com.example.money.ui.goal.GoalListFilter.ACTIVE,
-                            onClick = { goalFilter = com.example.money.ui.goal.GoalListFilter.ACTIVE },
-                            label = { Text(stringResource(R.string.goal_filter_active)) },
-                        )
-                        MoneyFilterChip(
-                            selected = goalFilter == com.example.money.ui.goal.GoalListFilter.COMPLETED,
-                            onClick = { goalFilter = com.example.money.ui.goal.GoalListFilter.COMPLETED },
-                            label = { Text(stringResource(R.string.goal_filter_completed)) },
-                        )
-                    }
+                    )
                 }
                 if (orderedGoals.isNotEmpty()) {
                     item {
@@ -491,6 +496,7 @@ internal fun PhoneHomeLayout(
                         GoalListItem(
                             goal = goal,
                             modifier = Modifier
+                                .listEntrance(orderedGoals.indexOf(goal).coerceAtLeast(0), goalEntrance)
                                 .animateItem(
                                     fadeInSpec = MoneyMotion.spec(motion),
                                     placementSpec = MoneyMotion.springSpec(motion),
@@ -557,13 +563,14 @@ internal fun PhoneHomeLayout(
                         sortMode = debtSortMode,
                         onSortModeChange = onDebtSortModeChange,
                         onAddDebt = onAddDebt,
+                        entrance = debtEntrance,
                     )
                 }
             }
             }
         }
     if (returnedPicker) {
-        ModalBottomSheet(onDismissRequest = { returnedPicker = false }) {
+        MoneyModalBottomSheet(onDismissRequest = { returnedPicker = false }) {
             Text(
                 text = stringResource(R.string.qa_returned),
                 style = MaterialTheme.typography.titleMedium,

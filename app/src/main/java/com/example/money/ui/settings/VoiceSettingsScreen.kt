@@ -25,7 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import com.example.money.ui.components.MoneySwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -153,7 +153,7 @@ fun VoiceSettingsScreen(
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleMedium,
                         )
-                        Switch(
+                        MoneySwitch(
                             checked = settings.enabled,
                             onCheckedChange = withLightHaptic(LocalContext.current, onCheckedChange = viewModel::setEnabled),
                         )
@@ -221,7 +221,7 @@ fun VoiceSettingsScreen(
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleMedium,
                         )
-                        Switch(
+                        MoneySwitch(
                             checked = settings.forceInSilentMode,
                             enabled = settings.enabled,
                             onCheckedChange = withLightHaptic(

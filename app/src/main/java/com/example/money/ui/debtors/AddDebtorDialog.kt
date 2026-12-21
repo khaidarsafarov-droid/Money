@@ -65,6 +65,7 @@ import com.example.money.ui.components.DatePickerField
 import com.example.money.ui.components.DueDateChipRow
 import com.example.money.ui.components.MoneyFormSheet
 import com.example.money.ui.components.MoneyTooltipIconButton
+import com.example.money.ui.motion.MoneyLiquidSwitcher
 import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.applyAmountKey
 import com.example.money.ui.components.hideAmountKeypad
@@ -292,30 +293,18 @@ fun DebtorFormDialog(
         },
     ) {
             if (!isEdit) {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    listOf(DebtType.CREDITOR, DebtType.DEBTOR).forEachIndexed { index, type ->
-                        SegmentedButton(
-                            selected = resolvedType == type,
-                            onClick = {
-                                selectedType = type
-                                onDebtTypeChange(type)
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(index, 2),
-                            icon = {},
-                            label = {
-                                Text(
-                                    stringResource(
-                                        if (type == DebtType.CREDITOR) {
-                                            R.string.debt_dashboard_owes_me
-                                        } else {
-                                            R.string.debt_dashboard_i_owe
-                                        },
-                                    ),
-                                )
-                            },
-                        )
-                    }
-                }
+                MoneyLiquidSwitcher(
+                    labels = listOf(
+                        stringResource(R.string.debt_dashboard_owes_me),
+                        stringResource(R.string.debt_dashboard_i_owe),
+                    ),
+                    selectedIndex = if (resolvedType == DebtType.CREDITOR) 0 else 1,
+                    onSelected = { index ->
+                        val type = if (index == 0) DebtType.CREDITOR else DebtType.DEBTOR
+                        selectedType = type
+                        onDebtTypeChange(type)
+                    },
+                )
             }
             Text(
                 text = if (amountText.isBlank()) "0" else amountText,

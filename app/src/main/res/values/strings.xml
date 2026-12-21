@@ -427,6 +427,7 @@
     <string name="celebration_postcard_title">Я закрыл(а) долг!</string>
     <string name="celebration_share">Поделиться</string>
     <string name="celebration_share_text">Я закрыл(а) долг! 🎉</string>
+    <string name="celebration_goal_title">Цель достигнута!</string>
 
     <!-- Weekly check-in -->
     <string name="weekly_checkin_title">Еженедельный чек-ин</string>

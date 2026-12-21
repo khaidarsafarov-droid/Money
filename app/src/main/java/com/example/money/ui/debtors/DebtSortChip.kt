@@ -3,7 +3,7 @@ package com.example.money.ui.debtors
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
-import androidx.compose.material3.DropdownMenu
+import com.example.money.ui.components.MoneyDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import com.example.money.ui.components.MoneyFilterChip
@@ -35,7 +35,7 @@ fun DebtSortChip(
                 )
             },
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        MoneyDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DebtorSortMode.entries.forEach { mode ->
                 DropdownMenuItem(
                     text = { Text(stringResource(mode.labelRes)) },

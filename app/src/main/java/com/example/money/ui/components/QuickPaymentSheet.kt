@@ -16,7 +16,7 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.example.money.ui.motion.MoneyModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -77,7 +77,7 @@ fun QuickPaymentSheet(
         onSave(cents)
     }
 
-    ModalBottomSheet(
+    MoneyModalBottomSheet(
         onDismissRequest = onDismiss,
         contentWindowInsets = { BottomSheetDefaults.windowInsets },
     ) {

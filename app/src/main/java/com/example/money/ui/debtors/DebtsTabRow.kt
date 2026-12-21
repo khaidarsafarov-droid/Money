@@ -26,10 +26,8 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import com.example.money.ui.motion.MoneyLiquidSwitcher
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,25 +69,12 @@ fun DebtTabRow(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
-            directionTabs.forEachIndexed { index, tab ->
-                SegmentedButton(
-                    selected = selectedTab == tab,
-                    onClick = { onTabSelected(tab) },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = directionTabs.size),
-                    icon = {},
-                    label = {
-                        Text(
-                            text = stringResource(tab.titleRes),
-                            fontWeight = if (selectedTab == tab) FontWeight.SemiBold else FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            softWrap = false,
-                        )
-                    },
-                )
-            }
-        }
+        MoneyLiquidSwitcher(
+            labels = directionTabs.map { stringResource(it.titleRes) },
+            selectedIndex = directionTabs.indexOf(selectedTab).coerceAtLeast(0),
+            onSelected = { index -> onTabSelected(directionTabs[index]) },
+            modifier = Modifier.weight(1f),
+        )
         // Check-in and autopilot stay reachable from More / additional tools.
     }
 }
@@ -171,44 +156,25 @@ fun DebtorFilterRow(
     hideFilters: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    LazyRow(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(MoneySpacing.sm),
-        contentPadding = PaddingValues(horizontal = 0.dp),
+        verticalArrangement = Arrangement.spacedBy(MoneySpacing.sm),
     ) {
         if (leading != null) {
-            item(key = "leading", contentType = "filter") { leading() }
+            leading()
         }
-        if (hideFilters) return@LazyRow
-        items(listFilters, key = { it.name }, contentType = { "filter" }) { option ->
-            val selected = selectedFilter == option
-            val label = stringResource(option.labelRes)
-            MoneyFilterChip(
-                selected = selected,
-                onClick = { onFilterSelected(option) },
-                label = {
-                    Text(
-                        text = label,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    )
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    labelColor = if (option == DebtorFilter.OVERDUE) {
-                        MaterialTheme.colorScheme.error
+        if (!hideFilters) {
+            MoneyLiquidSwitcher(
+                labels = listFilters.map { option ->
+                    val label = stringResource(option.labelRes)
+                    if (option == DebtorFilter.OVERDUE && overdueCount > 0) {
+                        stringResource(R.string.debt_filter_overdue_count, overdueCount)
                     } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                ),
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = selected,
-                    borderColor = MaterialTheme.colorScheme.outlineVariant,
-                    selectedBorderColor = MaterialTheme.colorScheme.primary,
-                ),
-                shape = RoundedCornerShape(MoneyRadius.lg),
+                        label
+                    }
+                },
+                selectedIndex = listFilters.indexOf(selectedFilter).coerceAtLeast(0),
+                onSelected = { index -> onFilterSelected(listFilters[index]) },
             )
         }
     }
@@ -283,7 +249,7 @@ internal fun DebtFilterAndSearch(
                 }
             }
         }
-        if (showSearch) {
+        androidx.compose.animation.AnimatedVisibility(visible = showSearch) {
             DebtSearchField(
                 query = debtSearchQuery,
                 onQueryChange = onDebtSearchQueryChange,

@@ -20,6 +20,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.animation.expandVertically
 import com.example.money.ui.motion.MoneySharedHost
+import com.example.money.ui.motion.PeakEndCelebration
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -58,7 +59,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
+import com.example.money.ui.components.MoneyDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -285,6 +286,17 @@ fun HomeScreen(
     val personalBranchSettings by debtorsViewModel.personalBranchSettings.collectAsStateWithLifecycle()
 
     val celebrationDebtor by debtorsViewModel.celebrationDebtor.collectAsStateWithLifecycle()
+    var previousCompletedGoals by remember { mutableStateOf<Set<Long>?>(null) }
+    var celebratedGoalIds by remember { mutableStateOf(emptySet<Long>()) }
+    val completedGoalIds = goals.filter { it.isCompleted }.map { it.id }.toSet()
+    LaunchedEffect(completedGoalIds) {
+        val newly = com.example.money.ui.motion.MoneyMotionMath.newlyCompletedIds(
+            previousCompletedGoals,
+            completedGoalIds,
+        )
+        previousCompletedGoals = completedGoalIds
+        if (newly.isNotEmpty()) celebratedGoalIds = newly
+    }
     val pendingCalendarClose by debtorsViewModel.pendingCalendarClose.collectAsStateWithLifecycle()
     val calendarMessage by debtorsViewModel.calendarMessage.collectAsStateWithLifecycle()
     val showCheckIn by debtorsViewModel.showCheckIn.collectAsStateWithLifecycle()
@@ -800,7 +812,7 @@ fun HomeScreen(
                     IconButton(onClick = { showTopMenu = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.cd_more_options))
                     }
-                    DropdownMenu(
+                    MoneyDropdownMenu(
                         expanded = showTopMenu,
                         onDismissRequest = { showTopMenu = false },
                     ) {
@@ -1286,6 +1298,12 @@ fun HomeScreen(
             ) {
                 CircularProgressIndicator()
             }
+        }
+        if (celebratedGoalIds.isNotEmpty()) {
+            PeakEndCelebration(
+                title = stringResource(R.string.celebration_goal_title),
+                onFinished = { celebratedGoalIds = emptySet() },
+            )
         }
         }
     }

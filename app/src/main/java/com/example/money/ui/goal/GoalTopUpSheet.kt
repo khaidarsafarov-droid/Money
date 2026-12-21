@@ -12,7 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.example.money.ui.motion.MoneyModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,7 +56,7 @@ fun GoalTopUpSheet(
     }
     val animatedFraction by animateFloatAsState(targetValue = previewFraction, label = "goalTopUpProgress")
 
-    ModalBottomSheet(
+    MoneyModalBottomSheet(
         onDismissRequest = onDismiss,
         contentWindowInsets = { BottomSheetDefaults.windowInsets },
     ) {

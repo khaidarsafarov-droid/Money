@@ -15,6 +15,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.CompositionLocalProvider
 import com.example.money.ui.motion.LocalMoneySharedTransition
 import com.example.money.ui.motion.LocalMoneyVisibility
+import com.example.money.ui.motion.MoneySheetDepthHost
 import com.example.money.ui.motion.moneyPredictiveBack
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -163,7 +164,8 @@ fun MoneyNavHost(
     } else {
         ExitTransition.None
     }
-    SharedTransitionLayout(modifier = modifier.fillMaxSize()) {
+    MoneySheetDepthHost(modifier = modifier.fillMaxSize()) {
+    SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
     CompositionLocalProvider(LocalMoneySharedTransition provides this) {
     NavHost(
         navController = navController,
@@ -330,6 +332,7 @@ fun MoneyNavHost(
             }
             }
         }
+    }
     }
     }
     }

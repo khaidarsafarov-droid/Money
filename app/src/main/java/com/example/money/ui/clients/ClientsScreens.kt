@@ -45,7 +45,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.example.money.ui.motion.MoneyModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -101,7 +101,12 @@ import com.example.money.export.DebtHistoryShare
 import com.example.money.ui.util.HapticStrength
 import com.example.money.ui.util.vibrate
 import com.example.money.ui.util.vibrateShort
+import com.example.money.ui.motion.MoneyLiquidSwitcher
+import com.example.money.ui.motion.SearchResultMotion
+import com.example.money.ui.motion.listEntrance
 import com.example.money.ui.motion.moneyValidationShake
+import com.example.money.ui.motion.pressScale
+import com.example.money.ui.motion.rememberListEntrance
 import com.example.money.ui.motion.rememberValidationShake
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.MoneyHaptic
@@ -177,43 +182,37 @@ fun ClientListScreen(
                     .fillMaxWidth()
                     .bringIntoViewOnFocus(),
             )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(ClientSort.entries, key = { it.name }) { option ->
-                    MoneyFilterChip(
-                        selected = sort == option,
-                        onClick = { viewModel.setSort(option) },
-                        label = {
-                            Text(
-                                text = stringResource(
-                                    when (option) {
-                                        ClientSort.NAME -> R.string.clients_sort_name
-                                        ClientSort.DEBT -> R.string.clients_sort_debt
-                                        ClientSort.LAST_MEETING -> R.string.clients_sort_meeting
-                                    },
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+            MoneyLiquidSwitcher(
+                labels = ClientSort.entries.map { option ->
+                    stringResource(
+                        when (option) {
+                            ClientSort.NAME -> R.string.clients_sort_name
+                            ClientSort.DEBT -> R.string.clients_sort_debt
+                            ClientSort.LAST_MEETING -> R.string.clients_sort_meeting
                         },
                     )
-                }
-            }
+                },
+                selectedIndex = ClientSort.entries.indexOf(sort).coerceAtLeast(0),
+                onSelected = { index -> viewModel.setSort(ClientSort.entries[index]) },
+            )
             Text(
                 text = pluralStringResource(R.plurals.clients_count, clients.size, clients.size),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.tertiary,
             )
+            val entrance = rememberListEntrance("clients")
+            SearchResultMotion(searchKey = query to sort, modifier = Modifier.weight(1f)) {
             if (clients.isEmpty()) {
                 EmptyStateMessage(
                     title = stringResource(R.string.clients_empty),
                     illustration = EmptyIllustration.Debts,
                     actionLabel = stringResource(R.string.clients_add),
                     onAction = onCreateClient,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxSize(),
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -227,9 +226,11 @@ fun ClientListScreen(
                             } else {
                                 null
                             },
+                            modifier = Modifier.listEntrance(clients.indexOf(client).coerceAtLeast(0), entrance),
                         )
                     }
                 }
+            }
             }
         }
     }
@@ -274,6 +275,7 @@ internal fun ClientRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .pressScale()
             .clickable(onClick = onClick, role = Role.Button),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -776,7 +778,7 @@ fun ClientDetailScreen(
     }
     val currentForDebt = client
     if (showAddDebt && currentForDebt != null) {
-        ModalBottomSheet(
+        MoneyModalBottomSheet(
             onDismissRequest = { showAddDebt = false },
             contentWindowInsets = { BottomSheetDefaults.windowInsets },
         ) {

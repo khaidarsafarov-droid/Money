@@ -28,6 +28,7 @@ import com.example.money.ui.components.DebtorListItem
 import com.example.money.ui.components.GlobalBalanceHeader
 import com.example.money.ui.components.GoalListItem
 import com.example.money.ui.debtors.DebtContactActions
+import com.example.money.ui.motion.pressScale
 @Composable
 fun HomeDetailPane(
     selection: HomeListSelection,
@@ -164,7 +165,7 @@ fun HomeListCompactRow(
     }
     androidx.compose.material3.Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().pressScale(),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         shape = MaterialTheme.shapes.medium,
     ) {

@@ -453,6 +453,7 @@
     <string name="celebration_postcard_title">I closed a debt!</string>
     <string name="celebration_share">Share</string>
     <string name="celebration_share_text">I closed a debt! 🎉</string>
+    <string name="celebration_goal_title">Goal reached!</string>
     <string name="weekly_checkin_title">Weekly check-in</string>
     <string name="weekly_checkin_remaining">Remaining: %1$s</string>
     <string name="weekly_checkin_closed_count">Debts closed: %1$d</string>
