@@ -1,10 +1,12 @@
 package com.example.money.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -59,58 +61,62 @@ fun MoneyFormSheet(
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
         DialogImeEffect()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .moneySheetMotion(onDismiss)
-                .moneyValidationShake(shakeTrigger)
-                .navigationBarsPadding()
-                .padding(horizontal = MoneySpacing.lg)
-                .padding(bottom = MoneySpacing.xl),
-            verticalArrangement = Arrangement.spacedBy(MoneySpacing.md),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.action_close),
-                    )
-                }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .heightIn(max = maxHeight)
+                    .moneySheetMotion(onDismiss)
+                    .moneyValidationShake(shakeTrigger)
+                    .navigationBarsPadding()
+                    .padding(horizontal = MoneySpacing.lg)
+                    .padding(bottom = MoneySpacing.xl),
                 verticalArrangement = Arrangement.spacedBy(MoneySpacing.md),
-                content = content,
-            )
-            if (footer != null) {
-                footer()
-            } else if (confirmLabel != null && onConfirm != null) {
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    MoneyButton(
-                        text = dismissLabel,
-                        onClick = onDismiss,
-                        priority = MoneyButtonPriority.Tertiary,
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.action_close),
+                        )
+                    }
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f),
                     )
-                    MoneyButton(
-                        text = confirmLabel,
-                        onClick = onConfirm,
-                        priority = MoneyButtonPriority.Primary,
-                        modifier = Modifier.padding(start = MoneySpacing.sm),
-                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(MoneySpacing.md),
+                    content = content,
+                )
+                if (footer != null) {
+                    footer()
+                } else if (confirmLabel != null && onConfirm != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MoneyButton(
+                            text = dismissLabel,
+                            onClick = onDismiss,
+                            priority = MoneyButtonPriority.Tertiary,
+                        )
+                        MoneyButton(
+                            text = confirmLabel,
+                            onClick = onConfirm,
+                            priority = MoneyButtonPriority.Primary,
+                            modifier = Modifier.padding(start = MoneySpacing.sm),
+                        )
+                    }
                 }
             }
         }

@@ -23,9 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import com.example.money.ui.motion.HOME_ADD_FAB_SHARED_KEY
 import com.example.money.ui.motion.MoneyInWindowSheet
-import com.example.money.ui.motion.moneySharedBounds
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,7 +70,6 @@ fun AddActionSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .moneySharedBounds(HOME_ADD_FAB_SHARED_KEY, remeasure = true)
                 .navigationBarsPadding()
                 .padding(horizontal = MoneySpacing.lg)
                 .padding(bottom = MoneySpacing.xl),

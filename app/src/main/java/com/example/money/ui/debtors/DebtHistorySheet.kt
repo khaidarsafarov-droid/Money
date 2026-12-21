@@ -88,12 +88,12 @@ import com.example.money.domain.model.Debtor
 import com.example.money.domain.util.MoneyMath
 import com.example.money.export.DebtHistoryShare
 import com.example.money.ui.components.AmountKeypad
+import com.example.money.ui.components.AmountValue
 import com.example.money.ui.components.DatePickerField
 import com.example.money.ui.components.PaymentQuickAmountRow
 import com.example.money.ui.components.formatAmountInput
 import com.example.money.ui.components.applyAmountKey
 import com.example.money.ui.theme.LocalMoneyExtraColors
-import com.example.money.ui.theme.MoneyTypeScale
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.hideAmountKeypad
@@ -504,10 +504,11 @@ private fun AdvanceForm(
         modifier = Modifier.moneyValidationShake(shake.trigger),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = if (amountText.isBlank()) "0" else amountText,
-            style = MoneyTypeScale.amountInput,
-            color = if (amountError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        AmountValue(
+            amountText = amountText,
+            isError = amountError != null,
+            color = MaterialTheme.colorScheme.onSurface,
+            contentDescription = stringResource(R.string.debtor_amount_label),
         )
         amountError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (!keypadHidden) {
@@ -583,14 +584,11 @@ private fun PaymentForm(
         modifier = Modifier.moneyValidationShake(shake.trigger),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = if (amountText.isBlank()) "0" else amountText,
-            style = MoneyTypeScale.amountInput,
-            color = if (amountError != null) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
+        AmountValue(
+            amountText = amountText,
+            isError = amountError != null,
+            color = MaterialTheme.colorScheme.onSurface,
+            contentDescription = stringResource(R.string.debt_payment_amount_label),
         )
         amountError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         PaymentQuickAmountRow(

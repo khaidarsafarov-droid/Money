@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.money.R
@@ -61,6 +62,7 @@ import com.example.money.domain.model.Debtor
 import com.example.money.domain.util.ContactDebtHistoryEngine
 import com.example.money.domain.util.MoneyMath
 import com.example.money.ui.components.AmountKeypad
+import com.example.money.ui.components.AmountValue
 import com.example.money.ui.components.DatePickerField
 import com.example.money.ui.components.DueDateChipRow
 import com.example.money.ui.components.MoneyFormSheet
@@ -71,7 +73,6 @@ import com.example.money.ui.components.applyAmountKey
 import com.example.money.ui.components.hideAmountKeypad
 import com.example.money.ui.components.imeTextField
 import com.example.money.ui.components.rememberTextFocus
-import com.example.money.ui.theme.MoneyTypeScale
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.InputValidators
 
@@ -306,15 +307,13 @@ fun DebtorFormDialog(
                     },
                 )
             }
-            Text(
-                text = if (amountText.isBlank()) "0" else amountText,
-                style = MoneyTypeScale.amountInput,
-                color = if (amountError != null) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.primary
-                },
-                modifier = Modifier.align(Alignment.CenterHorizontally),
+            AmountValue(
+                amountText = amountText,
+                isError = amountError != null,
+                contentDescription = stringResource(R.string.debtor_amount_label),
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .testTag("debt-amount-field"),
             )
             amountError?.let { message ->
                 Text(text = message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)

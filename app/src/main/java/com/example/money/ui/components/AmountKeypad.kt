@@ -15,11 +15,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.money.ui.motion.pressScale
+import com.example.money.ui.theme.MoneyTypeScale
 import com.example.money.ui.util.MoneyHaptic
 import com.example.money.ui.util.moneyHaptic
 
@@ -65,6 +73,40 @@ fun AmountKeypad(
             }
         }
     }
+}
+
+/**
+ * Large amount readout used with [AmountKeypad]. Tapping it clears text-field
+ * focus so the keypad can come back after the user edits a name or note.
+ */
+@Composable
+fun AmountValue(
+    amountText: String,
+    isError: Boolean,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+    contentDescription: String? = null,
+    onActivate: () -> Unit = {},
+) {
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    Text(
+        text = if (amountText.isBlank()) "0" else amountText,
+        style = MoneyTypeScale.amountInput,
+        color = if (isError) MaterialTheme.colorScheme.error else color,
+        modifier = modifier
+            .clickable(role = Role.Button) {
+                focusManager.clearFocus(force = true)
+                keyboard?.hide()
+                onActivate()
+            }
+            .semantics {
+                role = Role.Button
+                if (contentDescription != null) {
+                    this.contentDescription = contentDescription
+                }
+            },
+    )
 }
 
 fun applyAmountKey(current: String, key: String): String = when (key) {

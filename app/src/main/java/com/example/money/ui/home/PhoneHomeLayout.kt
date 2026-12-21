@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ExpandLess
@@ -71,6 +73,7 @@ import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.runtime.LaunchedEffect
@@ -570,7 +573,15 @@ internal fun PhoneHomeLayout(
             }
         }
     if (returnedPicker) {
-        MoneyModalBottomSheet(onDismissRequest = { returnedPicker = false }) {
+        MoneyModalBottomSheet(
+            onDismissRequest = { returnedPicker = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            ) {
             Text(
                 text = stringResource(R.string.qa_returned),
                 style = MaterialTheme.typography.titleMedium,
@@ -589,6 +600,7 @@ internal fun PhoneHomeLayout(
                 )
             }
             Spacer(Modifier.height(MoneySpacing.xl))
+            }
         }
     }
 }

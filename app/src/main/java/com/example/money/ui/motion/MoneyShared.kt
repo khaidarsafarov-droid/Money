@@ -54,8 +54,6 @@ fun debtCardSharedKey(debtorId: Long): String = "debt-card-$debtorId"
 
 fun debtorAvatarSharedKey(debtorId: Long): String = "debtor-$debtorId"
 
-const val HOME_ADD_FAB_SHARED_KEY = "home-add-fab"
-
 @Composable
 fun MoneySharedHost(content: @Composable () -> Unit) {
     if (LocalMoneySharedTransition.current != null) {
