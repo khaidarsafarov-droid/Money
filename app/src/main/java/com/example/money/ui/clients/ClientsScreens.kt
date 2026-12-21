@@ -55,6 +55,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -780,6 +781,7 @@ fun ClientDetailScreen(
     if (showAddDebt && currentForDebt != null) {
         MoneyModalBottomSheet(
             onDismissRequest = { showAddDebt = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             contentWindowInsets = { BottomSheetDefaults.windowInsets },
         ) {
             DialogImeEffect()

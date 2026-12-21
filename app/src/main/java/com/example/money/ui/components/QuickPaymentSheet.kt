@@ -1,14 +1,17 @@
 package com.example.money.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
@@ -18,6 +21,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import com.example.money.ui.motion.MoneyModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +38,6 @@ import com.example.money.R
 import com.example.money.domain.util.PaymentQuickAmounts
 import com.example.money.settings.CurrencyRegion
 import com.example.money.ui.components.DialogImeEffect
-import com.example.money.ui.components.scrollAboveIme
 import com.example.money.ui.motion.moneyValidationShake
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.InputValidators
@@ -79,91 +82,104 @@ fun QuickPaymentSheet(
 
     MoneyModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         contentWindowInsets = { BottomSheetDefaults.windowInsets },
     ) {
         DialogImeEffect()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .scrollAboveIme(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.quick_payment_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(
-                    R.string.debt_payment_remaining,
-                    Formatters.currencyFromCents(remainingCents, currencyRegion),
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            MoneyTextField(
-                value = amountText,
-                onValueChange = {
-                    amountText = it
-                    errorText = null
-                },
-                modifier = Modifier.moneyValidationShake(shake.trigger),
-                label = stringResource(R.string.debt_payment_amount_label),
-                isError = errorText != null,
-                supportingText = errorText,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
-                focusRequester = focusRequester,
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (remainingCents > 0L) {
-                    AssistChip(
-                        onClick = {
-                            vibrateLight(context)
-                            amountText = centsToInput(remainingCents)
-                            errorText = null
-                        },
-                        label = { Text(stringResource(R.string.quick_payment_remainder)) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        colors = AssistChipDefaults.assistChipColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxHeight)
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.quick_payment_title),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.debt_payment_remaining,
+                            Formatters.currencyFromCents(remainingCents, currencyRegion),
                         ),
+                        style = MaterialTheme.typography.bodyMedium,
                     )
-                    AssistChip(
-                        onClick = {
-                            vibrateLight(context)
-                            amountText = centsToInput(
-                                PaymentQuickAmounts.percentOfRemaining(remainingCents, 50),
-                            )
+                    MoneyTextField(
+                        value = amountText,
+                        onValueChange = {
+                            amountText = it
                             errorText = null
                         },
-                        label = { Text(stringResource(R.string.quick_payment_half)) },
-                        modifier = Modifier.heightIn(min = 48.dp),
+                        modifier = Modifier.moneyValidationShake(shake.trigger),
+                        label = stringResource(R.string.debt_payment_amount_label),
+                        isError = errorText != null,
+                        supportingText = errorText,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { submit() }),
+                        focusRequester = focusRequester,
                     )
-                }
-                QUICK_AMOUNT_CENTS.forEach { cents ->
-                    if (cents < remainingCents) {
-                        AssistChip(
-                            onClick = {
-                                vibrateLight(context)
-                                amountText = centsToInput(cents)
-                                errorText = null
-                            },
-                            label = { Text(Formatters.currencyFromCents(cents, currencyRegion)) },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (remainingCents > 0L) {
+                            AssistChip(
+                                onClick = {
+                                    vibrateLight(context)
+                                    amountText = centsToInput(remainingCents)
+                                    errorText = null
+                                },
+                                label = { Text(stringResource(R.string.quick_payment_remainder)) },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                colors = AssistChipDefaults.assistChipColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
+                            )
+                            AssistChip(
+                                onClick = {
+                                    vibrateLight(context)
+                                    amountText = centsToInput(
+                                        PaymentQuickAmounts.percentOfRemaining(remainingCents, 50),
+                                    )
+                                    errorText = null
+                                },
+                                label = { Text(stringResource(R.string.quick_payment_half)) },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            )
+                        }
+                        QUICK_AMOUNT_CENTS.forEach { cents ->
+                            if (cents < remainingCents) {
+                                AssistChip(
+                                    onClick = {
+                                        vibrateLight(context)
+                                        amountText = centsToInput(cents)
+                                        errorText = null
+                                    },
+                                    label = { Text(Formatters.currencyFromCents(cents, currencyRegion)) },
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                )
+                            }
+                        }
                     }
                 }
+                MoneyButton(
+                    text = stringResource(R.string.action_save),
+                    onClick = ::submit,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
-            MoneyButton(
-                text = stringResource(R.string.action_save),
-                onClick = ::submit,
-            )
         }
     }
 }

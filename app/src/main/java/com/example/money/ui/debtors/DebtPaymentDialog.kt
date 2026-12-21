@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.example.money.R
@@ -16,11 +15,11 @@ import com.example.money.domain.model.Debtor
 import com.example.money.domain.util.DebtExtraPaymentEngine
 import com.example.money.domain.util.MoneyMath
 import com.example.money.ui.components.AmountKeypad
+import com.example.money.ui.components.AmountValue
 import com.example.money.ui.components.MoneyFormSheet
 import com.example.money.ui.components.PaymentQuickAmountRow
 import com.example.money.ui.components.applyAmountKey
 import com.example.money.ui.components.hideAmountKeypad
-import com.example.money.ui.theme.MoneyTypeScale
 import com.example.money.ui.motion.rememberValidationShake
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.InputValidators
@@ -94,14 +93,11 @@ fun DebtPaymentDialog(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
-            text = if (amountText.isBlank()) "0" else amountText,
-            style = MoneyTypeScale.amountInput,
-            color = if (amountError != null) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
+        AmountValue(
+            amountText = amountText,
+            isError = amountError != null,
+            color = MaterialTheme.colorScheme.onSurface,
+            contentDescription = stringResource(R.string.debt_payment_amount_label),
         )
         amountError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (debtor.debtType == DebtType.DEBTOR && extraImpact.hint.isNotBlank()) {
