@@ -16,7 +16,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
+import com.example.money.ui.components.MoneySwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.LargeTopAppBar
@@ -91,7 +91,7 @@ fun AutopilotSettingsScreen(
                         modifier = Modifier.weight(1f),
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Switch(
+                    MoneySwitch(
                         checked = settings.enabled,
                         onCheckedChange = withLightHaptic(LocalContext.current) { enabled ->
                             viewModel.update { it.copy(enabled = enabled) }
@@ -176,7 +176,7 @@ fun AutopilotSettingsScreen(
                         modifier = Modifier.weight(1f),
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Switch(
+                    MoneySwitch(
                         checked = settings.roundPaymentsToTen,
                         onCheckedChange = withLightHaptic(LocalContext.current) { enabled ->
                             viewModel.update { it.copy(roundPaymentsToTen = enabled) }
@@ -201,7 +201,7 @@ fun AutopilotSettingsScreen(
                         modifier = Modifier.weight(1f),
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Switch(
+                    MoneySwitch(
                         checked = weeklyCheckIn.enabled,
                         onCheckedChange = withLightHaptic(LocalContext.current) { enabled ->
                             viewModel.updateWeeklyCheckIn { it.copy(enabled = enabled) }

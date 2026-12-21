@@ -20,6 +20,9 @@ object MoneyMotion {
     const val fadeOut = 100
     const val fadeIn = 150
     const val pressScale = 0.97f
+    const val sheetDepthScale = 0.96f
+    const val staggerMs = 30
+    const val staggerCap = 8
 
     /** Pixel / Material 3 Expressive spatial bounce. */
     const val springDamping = Spring.DampingRatioLowBouncy

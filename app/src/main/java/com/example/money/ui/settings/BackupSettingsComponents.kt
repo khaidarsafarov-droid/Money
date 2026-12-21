@@ -11,7 +11,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
+import com.example.money.ui.components.MoneySwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -186,7 +186,7 @@ internal fun BackupSwitchRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, modifier = Modifier.weight(1f))
-        Switch(
+        MoneySwitch(
             checked = checked,
             enabled = enabled,
             onCheckedChange = withLightHaptic(LocalContext.current, enabled, onCheckedChange),

@@ -78,7 +78,8 @@ fun MoneyInWindowSheet(
     }
     val dismissInteraction = remember { MutableInteractionSource() }
     val sheetInteraction = remember { MutableInteractionSource() }
-    Box(modifier = modifier.fillMaxSize()) {
+    ReportMoneySheetOpen()
+    Box(modifier = modifier.fillMaxSize().undoMoneySheetDepth()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()

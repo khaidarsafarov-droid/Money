@@ -1,7 +1,12 @@
 package com.example.money.ui.notes
 
+import com.example.money.ui.motion.MoneyLiquidSwitcher
+import com.example.money.ui.motion.SearchResultMotion
+import com.example.money.ui.motion.listEntrance
 import com.example.money.ui.motion.moneyPredictiveBack
 import com.example.money.ui.motion.moneyValidationShake
+import com.example.money.ui.motion.pressScale
+import com.example.money.ui.motion.rememberListEntrance
 import com.example.money.ui.motion.rememberValidationShake
 import com.example.money.ui.util.MoneyHaptic
 import com.example.money.ui.util.rememberMoneyHaptic
@@ -231,26 +236,22 @@ private fun NotesList(
                 .fillMaxWidth()
                 .bringIntoViewOnFocus(),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NoteListFilter.entries.forEach { option ->
-                MoneyFilterChip(
-                    selected = filter == option,
-                    onClick = { filter = option },
-                    label = {
-                        Text(
-                            stringResource(
-                                when (option) {
-                                    NoteListFilter.ALL -> R.string.notes_filter_all
-                                    NoteListFilter.FINANCIAL -> R.string.note_kind_financial
-                                    NoteListFilter.TEXT -> R.string.note_kind_text
-                                    NoteListFilter.CLOSED -> R.string.notes_filter_closed
-                                },
-                            ),
-                        )
+        MoneyLiquidSwitcher(
+            labels = NoteListFilter.entries.map { option ->
+                stringResource(
+                    when (option) {
+                        NoteListFilter.ALL -> R.string.notes_filter_all
+                        NoteListFilter.FINANCIAL -> R.string.note_kind_financial
+                        NoteListFilter.TEXT -> R.string.note_kind_text
+                        NoteListFilter.CLOSED -> R.string.notes_filter_closed
                     },
                 )
-            }
-        }
+            },
+            selectedIndex = NoteListFilter.entries.indexOf(filter).coerceAtLeast(0),
+            onSelected = { index -> filter = NoteListFilter.entries[index] },
+        )
+        val entrance = rememberListEntrance("notes")
+        SearchResultMotion(searchKey = query to filter) {
         if (visible.isEmpty()) {
             EmptyStateMessage(
                 title = stringResource(
@@ -259,12 +260,13 @@ private fun NotesList(
                 illustration = EmptyIllustration.Notes,
             )
         } else {
-            visible.forEach { note ->
+            visible.forEachIndexed { index, note ->
                 val total = NoteCalculator.totalCents(lines.filter { it.noteId == note.id })
                 NoteSwipeRow(
                     note = note,
                     onToggleClosed = { onSetClosed(note, !note.closed) },
                     onDelete = { onDeleteNote(note.id) },
+                    modifier = Modifier.listEntrance(index, entrance),
                 ) {
                     NoteListRow(
                         note = note,
@@ -279,6 +281,7 @@ private fun NotesList(
                     )
                 }
             }
+        }
         }
     }
 }
@@ -297,6 +300,7 @@ private fun NoteListRow(
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .background(markColor.copy(alpha = if (note.mark == NoteMark.NONE) 0.08f else 0.18f))
+            .pressScale()
             .clickable(onClick = onClick)
             .padding(MoneySpacing.md),
         verticalArrangement = Arrangement.spacedBy(4.dp),

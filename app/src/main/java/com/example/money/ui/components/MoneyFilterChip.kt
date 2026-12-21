@@ -8,6 +8,7 @@ import androidx.compose.material3.SelectableChipElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import com.example.money.ui.motion.pressScale
 import com.example.money.ui.util.MoneyHaptic
 import com.example.money.ui.util.rememberMoneyHaptic
 
@@ -33,7 +34,7 @@ fun MoneyFilterChip(
             onClick()
         },
         label = label,
-        modifier = modifier,
+        modifier = modifier.pressScale(),
         enabled = enabled,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,

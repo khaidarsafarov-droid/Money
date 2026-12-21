@@ -8,7 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.example.money.ui.motion.PeakEndCelebration
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.money.MoneyApplication
@@ -326,10 +329,18 @@ internal fun HomeDialogs(
         )
     }
     celebrationDebtor?.let { debtor ->
-        DebtCelebrationDialog(
-            debtor = debtor,
-            onDismiss = debtorsViewModel::dismissCelebration,
-        )
+        var overlayDone by remember(debtor.id) { mutableStateOf(false) }
+        if (!overlayDone) {
+            PeakEndCelebration(
+                title = stringResource(R.string.celebration_title),
+                onFinished = { overlayDone = true },
+            )
+        } else {
+            DebtCelebrationDialog(
+                debtor = debtor,
+                onDismiss = debtorsViewModel::dismissCelebration,
+            )
+        }
     }
     if (showIncomeIdeas) {
         IncomeIdeasDialog(

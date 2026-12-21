@@ -14,7 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import com.example.money.ui.components.MoneyFilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import com.example.money.ui.components.MoneySwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -136,7 +136,7 @@ fun AppearanceSettingsContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Switch(
+                    MoneySwitch(
                         checked = settings.dynamicColor && dynamicColorSupported,
                         onCheckedChange = withLightHaptic(LocalContext.current, onCheckedChange = onDynamicColor),
                         enabled = dynamicColorSupported,

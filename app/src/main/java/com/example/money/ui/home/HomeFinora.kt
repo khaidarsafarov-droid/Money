@@ -24,7 +24,7 @@ import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.SouthWest
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
+import com.example.money.ui.components.MoneyDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -491,7 +491,7 @@ private fun PhotoAction(
                 }
             },
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        MoneyDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (onCamera != null) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.debt_import_camera)) },

@@ -36,7 +36,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import com.example.money.ui.components.MoneySwitch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,6 +70,8 @@ import com.example.money.domain.util.GoalChallengeEngines
 import com.example.money.domain.util.GoalPsychologyEngines
 import com.example.money.settings.AutopilotStrategy
 import com.example.money.settings.FinancialPsychotype
+import com.example.money.ui.motion.MoneyLiquidSwitcher
+import com.example.money.ui.motion.MoneyMediaPreview
 import com.example.money.ui.motion.rememberDrawFraction
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.InputValidators
@@ -217,25 +219,20 @@ fun GoalScreen(
                 .padding(padding)
                 .imePadding(),
         ) {
-            PrimaryTabRow(selectedTabIndex = selectedTab.ordinal) {
-                GoalHubTab.entries.forEach { tab ->
-                    Tab(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
-                        text = {
-                            Text(
-                                stringResource(
-                                    when (tab) {
-                                        GoalHubTab.PLAN -> R.string.goal_hub_tab_plan
-                                        GoalHubTab.MOTIVATION -> R.string.goal_hub_tab_motivation
-                                        GoalHubTab.PROGRESS -> R.string.goal_hub_tab_progress
-                                    },
-                                ),
-                            )
+            MoneyLiquidSwitcher(
+                labels = GoalHubTab.entries.map { tab ->
+                    stringResource(
+                        when (tab) {
+                            GoalHubTab.PLAN -> R.string.goal_hub_tab_plan
+                            GoalHubTab.MOTIVATION -> R.string.goal_hub_tab_motivation
+                            GoalHubTab.PROGRESS -> R.string.goal_hub_tab_progress
                         },
                     )
-                }
-            }
+                },
+                selectedIndex = selectedTab.ordinal,
+                onSelected = { index -> selectedTab = GoalHubTab.entries[index] },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -305,7 +302,7 @@ fun GoalScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                Switch(
+                                MoneySwitch(
                                     checked = profile.wordPowerEnabled,
                                     onCheckedChange = withLightHaptic(context, onCheckedChange = viewModel::setWordPowerEnabled),
                                 )
@@ -591,6 +588,7 @@ private fun VisionBoardCard(
 ) {
     HubCard {
         Text(stringResource(R.string.goal_hub_vision_title), fontWeight = FontWeight.SemiBold)
+        var previewOpen by remember { mutableStateOf(false) }
         photoPath?.let { path ->
             val bitmap = remember(path) {
                 try {
@@ -605,9 +603,17 @@ private fun VisionBoardCard(
                     contentDescription = stringResource(R.string.goal_hub_vision_title),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(180.dp),
+                        .height(180.dp)
+                        .clickable { previewOpen = true },
                     contentScale = ContentScale.Crop,
                 )
+                if (previewOpen) {
+                    MoneyMediaPreview(
+                        bitmap = it,
+                        contentDescription = stringResource(R.string.goal_hub_vision_title),
+                        onDismiss = { previewOpen = false },
+                    )
+                }
             }
         }
         if (motivation.isNotBlank()) {

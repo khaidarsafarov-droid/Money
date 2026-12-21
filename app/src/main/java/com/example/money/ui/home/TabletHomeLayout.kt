@@ -43,7 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.material3.DropdownMenu
+import com.example.money.ui.components.MoneyDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import com.example.money.ui.components.MoneyFilterChip
@@ -81,6 +81,9 @@ import com.example.money.ui.debtors.DebtCheckInSheet
 import com.example.money.ui.debtors.DebtFilterAndSearch
 import com.example.money.ui.debtors.DebtTabRow
 import com.example.money.ui.debtors.DebtorFilter
+import com.example.money.ui.motion.MoneyLiquidSwitcher
+import com.example.money.ui.motion.listEntrance
+import com.example.money.ui.motion.rememberListEntrance
 import com.example.money.ui.theme.MoneySpacing
 import com.example.money.ui.util.Formatters
 import com.example.money.ui.util.HapticStrength
@@ -258,7 +261,7 @@ fun TabletHomeLayout(
                     label = { Text(stringResource(R.string.nav_more)) },
                     colors = railColors,
                 )
-                DropdownMenu(
+                MoneyDropdownMenu(
                     expanded = showSettingsMenu,
                     onDismissRequest = { showSettingsMenu = false },
                 ) {
@@ -390,7 +393,10 @@ fun TabletHomeLayout(
                         .consumeWindowInsets(innerPadding)
                         .imePadding(),
                 )
-            } else LazyColumn(
+            } else {
+            val goalEntrance = rememberListEntrance("tablet-goals")
+            val debtEntrance = rememberListEntrance("tablet-debts")
+            LazyColumn(
                 modifier = Modifier
                     .weight(0.42f)
                     .fillMaxHeight()
@@ -448,18 +454,20 @@ fun TabletHomeLayout(
                             goalFilter,
                         )
                         item {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                MoneyFilterChip(
-                                    selected = goalFilter == com.example.money.ui.goal.GoalListFilter.ACTIVE,
-                                    onClick = { goalFilter = com.example.money.ui.goal.GoalListFilter.ACTIVE },
-                                    label = { Text(stringResource(R.string.goal_filter_active)) },
-                                )
-                                MoneyFilterChip(
-                                    selected = goalFilter == com.example.money.ui.goal.GoalListFilter.COMPLETED,
-                                    onClick = { goalFilter = com.example.money.ui.goal.GoalListFilter.COMPLETED },
-                                    label = { Text(stringResource(R.string.goal_filter_completed)) },
-                                )
-                            }
+                            MoneyLiquidSwitcher(
+                                labels = listOf(
+                                    stringResource(R.string.goal_filter_active),
+                                    stringResource(R.string.goal_filter_completed),
+                                ),
+                                selectedIndex = if (goalFilter == com.example.money.ui.goal.GoalListFilter.ACTIVE) 0 else 1,
+                                onSelected = { index ->
+                                    goalFilter = if (index == 0) {
+                                        com.example.money.ui.goal.GoalListFilter.ACTIVE
+                                    } else {
+                                        com.example.money.ui.goal.GoalListFilter.COMPLETED
+                                    }
+                                },
+                            )
                         }
                         if (orderedGoals.isNotEmpty()) {
                             item {
@@ -522,7 +530,9 @@ fun TabletHomeLayout(
                                         onSelectionChange(HomeListSelection.GoalItem(goal))
                                         onOpenGoal(goal)
                                     },
-                                    modifier = Modifier.padding(vertical = 4.dp),
+                                    modifier = Modifier
+                                        .listEntrance(orderedGoals.indexOf(goal).coerceAtLeast(0), goalEntrance)
+                                        .padding(vertical = 4.dp),
                                 )
                             }
                         }
@@ -645,7 +655,9 @@ fun TabletHomeLayout(
                                             onSelectionChange(HomeListSelection.DebtorItem(debtor))
                                             onOpenDebtor(debtor)
                                         },
-                                        modifier = Modifier.padding(vertical = 4.dp),
+                                        modifier = Modifier
+                                            .listEntrance(debtors.indexOf(debtor).coerceAtLeast(0), debtEntrance)
+                                            .padding(vertical = 4.dp),
                                     )
                                 }
                             }
@@ -653,6 +665,7 @@ fun TabletHomeLayout(
                     }
                     HomeSection.Notes -> Unit
                 }
+            }
             }
 
             if (section != HomeSection.Notes) {

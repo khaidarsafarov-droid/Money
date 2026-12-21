@@ -102,7 +102,7 @@ fun GoalListItem(
                     MoneyTooltipBox(tooltip = stringResource(R.string.goal_plus_tooltip)) {
                         FilledTonalButton(
                             onClick = contribute,
-                            modifier = Modifier.height(36.dp),
+                            modifier = Modifier.height(48.dp),
                             shape = RoundedCornerShape(18.dp),
                         ) {
                             Text("+")

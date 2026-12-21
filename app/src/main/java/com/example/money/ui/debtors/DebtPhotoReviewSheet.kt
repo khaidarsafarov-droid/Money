@@ -26,7 +26,7 @@ import com.example.money.ui.util.moneyHaptic
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.example.money.ui.motion.MoneyModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -100,7 +100,7 @@ fun DebtPhotoReviewSheet(
         val index = rows.indexOfFirst { it.id == editingId }
         if (index >= 0) listState.animateScrollToItem(index)
     }
-    ModalBottomSheet(
+    MoneyModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         contentWindowInsets = { BottomSheetDefaults.windowInsets },

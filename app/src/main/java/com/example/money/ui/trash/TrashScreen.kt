@@ -38,6 +38,10 @@ import com.example.money.MoneyApplication
 import com.example.money.R
 import com.example.money.data.trash.TrashItem
 import com.example.money.data.trash.TrashStore
+import com.example.money.ui.motion.MoneyLiquidSwitcher
+import com.example.money.ui.motion.SearchResultMotion
+import com.example.money.ui.motion.listEntrance
+import com.example.money.ui.motion.rememberListEntrance
 import com.example.money.ui.theme.MoneySpacing
 import kotlinx.coroutines.launch
 
@@ -85,25 +89,21 @@ fun TrashScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(MoneySpacing.sm)) {
-                items(TrashFilter.entries, key = { it.name }) { option ->
-                    MoneyFilterChip(
-                        selected = filter == option,
-                        onClick = { filter = option },
-                        label = {
-                            Text(
-                                stringResource(
-                                    when (option) {
-                                        TrashFilter.ALL -> R.string.trash_filter_all
-                                        TrashFilter.DEBTS -> R.string.trash_filter_debts
-                                        TrashFilter.GOALS -> R.string.trash_filter_goals
-                                    },
-                                ),
-                            )
+            MoneyLiquidSwitcher(
+                labels = TrashFilter.entries.map { option ->
+                    stringResource(
+                        when (option) {
+                            TrashFilter.ALL -> R.string.trash_filter_all
+                            TrashFilter.DEBTS -> R.string.trash_filter_debts
+                            TrashFilter.GOALS -> R.string.trash_filter_goals
                         },
                     )
-                }
-            }
+                },
+                selectedIndex = TrashFilter.entries.indexOf(filter).coerceAtLeast(0),
+                onSelected = { index -> filter = TrashFilter.entries[index] },
+            )
+            val entrance = rememberListEntrance("trash")
+            SearchResultMotion(searchKey = filter) {
             if (visible.isEmpty()) {
                 Text(
                     text = stringResource(R.string.trash_empty),
@@ -115,6 +115,7 @@ fun TrashScreen(onBack: () -> Unit) {
                     items(visible, key = { "${it.kind}:${it.id}" }) { item ->
                         Row(
                             modifier = Modifier
+                                .listEntrance(visible.indexOf(item).coerceAtLeast(0), entrance)
                                 .fillMaxWidth()
                                 .padding(vertical = MoneySpacing.xs),
                             verticalAlignment = Alignment.CenterVertically,
@@ -145,6 +146,7 @@ fun TrashScreen(onBack: () -> Unit) {
                         }
                     }
                 }
+            }
             }
         }
     }

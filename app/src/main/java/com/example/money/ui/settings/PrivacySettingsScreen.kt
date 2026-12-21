@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import com.example.money.ui.components.MoneySwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -99,7 +99,7 @@ private fun PrivacyToggleCard(
                 modifier = Modifier.weight(1f),
                 fontWeight = FontWeight.SemiBold,
             )
-            Switch(
+            MoneySwitch(
                 checked = checked,
                 onCheckedChange = withLightHaptic(LocalContext.current, onCheckedChange = onCheckedChange),
             )

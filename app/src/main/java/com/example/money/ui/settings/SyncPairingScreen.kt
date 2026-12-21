@@ -25,7 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import com.example.money.ui.components.MoneySwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -50,6 +50,8 @@ import com.example.money.MoneyApplication
 import com.example.money.ui.util.withLightHaptic
 import com.example.money.R
 import com.example.money.ui.components.bringIntoViewOnFocus
+import com.example.money.ui.motion.MoneyMediaPreview
+import androidx.compose.foundation.clickable
 import com.example.money.data.sync.PairingOffer
 import com.example.money.data.sync.QrPayloadDecoder
 import com.example.money.domain.sync.SyncStatus
@@ -137,7 +139,7 @@ fun SyncPairingScreen(
                     text = stringResource(R.string.sync_settings_title),
                     modifier = Modifier.weight(1f),
                 )
-                Switch(
+                MoneySwitch(
                     checked = enabled,
                     onCheckedChange = withLightHaptic(LocalContext.current) { checked ->
                         scope.launch { app.preferencesStore.setPeerSyncEnabled(checked) }
@@ -171,11 +173,21 @@ fun SyncPairingScreen(
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 qrImage?.let { bitmap ->
+                    var previewOpen by remember { mutableStateOf(false) }
                     Image(
                         bitmap = bitmap,
                         contentDescription = stringResource(R.string.sync_qr_content_description),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { previewOpen = true },
                     )
+                    if (previewOpen) {
+                        MoneyMediaPreview(
+                            bitmap = bitmap,
+                            contentDescription = stringResource(R.string.sync_qr_content_description),
+                            onDismiss = { previewOpen = false },
+                        )
+                    }
                 }
             }
             OutlinedTextField(
