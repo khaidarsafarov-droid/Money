@@ -309,50 +309,9 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     var showWorkClients by rememberSaveable { mutableStateOf(false) }
     var lastDebtListTab by rememberSaveable { mutableStateOf(DebtTab.OwesMe) }
-    var photoLines by remember { mutableStateOf<List<ParsedDebtLine>?>(null) }
-    var photoBusy by remember { mutableStateOf(false) }
-    val cameraFile = remember { mutableStateOf<java.io.File?>(null) }
-    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        val file = cameraFile.value
-        cameraFile.value = null
-        if (!saved || file == null) {
-            file?.delete()
-            return@rememberLauncherForActivityResult
-        }
-        scope.launch {
-            photoBusy = true
-            try {
-                photoLines = DebtPhotoOcr.recognize(context, listOf(file))
-            } finally {
-                file.delete()
-                photoBusy = false
-            }
-        }
-    }
-    val galleryLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickMultipleVisualMedia(8),
-    ) { uris ->
-        if (uris.isEmpty()) return@rememberLauncherForActivityResult
-        scope.launch {
-            photoBusy = true
-            val files = uris.mapNotNull { DebtPhotoFiles.copyUri(context, it) }
-            try {
-                photoLines = DebtPhotoOcr.recognize(context, files)
-            } finally {
-                files.forEach { it.delete() }
-                photoBusy = false
-            }
-        }
-    }
-    val startDebtCamera: () -> Unit = {
-        val file = DebtPhotoFiles.newCapture(context)
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        cameraFile.value = file
-        cameraLauncher.launch(uri)
-    }
-    val startDebtGallery: () -> Unit = {
-        galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-    }
+    val photoImport = rememberHomeDebtPhotoImport(scope = scope)
+    val startDebtCamera = photoImport.startCamera
+    val startDebtGallery = photoImport.startGallery
     val importFromPhoto = appMode == AppMode.PROFESSIONAL
     var tabletSection by remember {
         mutableStateOf(
@@ -381,41 +340,16 @@ fun HomeScreen(
         snackbarHostState.showSnackbar(message)
     }
 
-    val noteDeletedMessage = stringResource(R.string.note_deleted)
-    val debtorDeletedMessage = stringResource(R.string.msg_debtor_deleted)
-    val goalDeletedMessage = stringResource(R.string.msg_goal_deleted)
     val debtorPaidMessage = stringResource(R.string.msg_debtor_paid)
-    val undoDeleteLabel = stringResource(R.string.action_undo)
-    val snackbarGate = remember { HomeSnackbarGate() }
+    val undoController = rememberHomeUndoController(scope = scope, snackbarHostState = snackbarHostState)
     fun offerUndo(
-        message: String = noteDeletedMessage,
+        message: String? = null,
         start: () -> Unit = {},
         commit: () -> Unit = {},
         undo: () -> Unit,
     ) {
-        start()
-        val session = UndoSession(commit = commit, undo = undo)
-        scope.launch {
-            var undone = false
-            try {
-                snackbarGate.turn { token ->
-                    val result = withTimeoutOrNull(5_000) {
-                        snackbarHostState.showSnackbar(
-                            message = message,
-                            actionLabel = undoDeleteLabel,
-                            duration = SnackbarDuration.Indefinite,
-                        )
-                    }
-                    undone = result == SnackbarResult.ActionPerformed
-                    if (undone) vibrate(context, HapticStrength.MEDIUM)
-                    snackbarGate.dismissOwned(token) {
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                    }
-                }
-            } finally {
-                session.finish(undone && isActive)
-            }
-        }
+        if (message != null) undoController.offerUndo(message = message, start = start, commit = commit, undo = undo)
+        else undoController.offerUndo(start = start, commit = commit, undo = undo)
     }
     fun deleteDebtorWithUndo(debtor: Debtor) {
         debtorsViewModel.stageDelete(debtor)
@@ -425,44 +359,13 @@ fun HomeScreen(
         goalViewModel.stageDelete(goal)
         app.stagedDeleteCoordinator.stage(StagedDeleteKind.GOAL, goal.id)
     }
-    val seenDeleteKeys = remember { mutableSetOf<String>() }
-    LaunchedEffect(Unit) {
-        app.stagedDeleteCoordinator.records.collect { records ->
-            records.sortedBy { it.stagedUntilUtc }.forEach { record ->
-                val key = "${record.kind.name}:${record.id}:${record.stagedUntilUtc}"
-                if (!seenDeleteKeys.add(key)) return@forEach
-                launch {
-                    snackbarGate.turn {
-                        val message = when (record.kind) {
-                            StagedDeleteKind.DEBT -> debtorDeletedMessage
-                            StagedDeleteKind.GOAL -> goalDeletedMessage
-                        }
-                        val remaining = (record.stagedUntilUtc - System.currentTimeMillis()).coerceAtLeast(1L)
-                        val result = withTimeoutOrNull(remaining) {
-                            snackbarHostState.showSnackbar(
-                                message = message,
-                                actionLabel = undoDeleteLabel,
-                                duration = SnackbarDuration.Indefinite,
-                            )
-                        }
-                        when (result) {
-                            SnackbarResult.ActionPerformed -> {
-                                vibrate(context, HapticStrength.MEDIUM)
-                                app.stagedDeleteCoordinator.undoNow(record.kind, record.id)
-                                when (record.kind) {
-                                    StagedDeleteKind.DEBT -> debtorsViewModel.unstageDelete(record.id)
-                                    StagedDeleteKind.GOAL -> goalViewModel.unstageDelete(record.id)
-                                }
-                            }
-                            SnackbarResult.Dismissed ->
-                                app.stagedDeleteCoordinator.commitNow(record.kind, record.id)
-                            null -> Unit
-                        }
-                    }
-                }
-            }
-        }
-    }
+    HomeStagedDeleteSnackbarEffect(
+        app = app,
+        snackbarGate = undoController.snackbarGate,
+        snackbarHostState = snackbarHostState,
+        debtorsViewModel = debtorsViewModel,
+        goalViewModel = goalViewModel,
+    )
     fun markDebtPaidWithUndo(debtor: Debtor) {
         scope.launch {
             val paymentId = debtorsViewModel.markAsPaidReturningId(debtor.id) ?: return@launch
@@ -678,35 +581,15 @@ fun HomeScreen(
         },
     )
 
-    photoLines?.let { lines ->
-        val savedMessage = stringResource(R.string.debt_import_saved)
-        DebtPhotoReviewSheet(
-            lines = lines,
-            onDismiss = { photoLines = null },
-            onSave = { imported ->
-                scope.launch {
-                    val type = if (debtTab == com.example.money.domain.model.DebtTab.IOwe) {
-                        DebtType.DEBTOR
-                    } else {
-                        DebtType.CREDITOR
-                    }
-                    val count = debtorsViewModel.importDebts(
-                        imported,
-                        currencyRegion.currencyCode,
-                        type,
-                    )
-                    photoLines = null
-                    if (count > 0) {
-                        vibrate(context, HapticStrength.MEDIUM)
-                        showMessage(savedMessage)
-                        if (imported.any { it.dateDue > 0L }) {
-                            requestNotificationPermissionIfNeeded(NotificationPermissionReason.FIRST_DUE_DEBT)
-                        }
-                    }
-                }
-            },
-        )
-    }
+    HomeDebtPhotoReviewHost(
+        controller = photoImport,
+        scope = scope,
+        debtorsViewModel = debtorsViewModel,
+        debtTab = debtTab,
+        currencyCode = currencyRegion.currencyCode,
+        showMessage = ::showMessage,
+        onRequestDueDebtNotification = requestNotificationPermissionIfNeeded,
+    )
 
     BoxWithConstraints(modifier = modifier) {
         val isTablet = isTabletWidth(maxWidth)
@@ -736,152 +619,53 @@ fun HomeScreen(
             if (debtTab != DebtTab.Calendar) lastDebtListTab = debtTab
         }
         val topBar: @Composable () -> Unit = {
-            val title = when {
-                openNoteId != null -> stringResource(R.string.tab_notes)
-                page == HomeTab.Notes -> stringResource(R.string.tab_notes)
-                page == HomeTab.Debts && showWorkClients -> stringResource(R.string.clients_title)
-                page == HomeTab.Debts && debtTab == DebtTab.Calendar -> stringResource(R.string.debt_tab_calendar)
-                page == HomeTab.Debts -> stringResource(R.string.tab_debts)
-                page == HomeTab.Goals -> stringResource(R.string.section_goals)
-                page == HomeTab.More -> stringResource(R.string.nav_more)
-                else -> stringResource(R.string.home_brand)
-            }
-            LargeTopAppBar(
-                title = {
-                    Text(
-                        text = title,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    if (homeShowsBackButton(backTarget)) {
-                        IconButton(onClick = ::navigateHomeBack) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_navigate_up),
-                            )
-                        }
-                    }
-                },
+            HomeTopBar(
+                page = page,
+                openNoteId = openNoteId,
+                showWorkClients = showWorkClients,
+                debtTab = debtTab,
+                backTarget = backTarget,
+                onNavigateBack = ::navigateHomeBack,
                 scrollBehavior = scrollBehavior,
-                actions = {
-                    MoneyTooltipIconButton(
-                        tooltip = stringResource(
-                            if (privacySettings.hideAmounts) {
-                                R.string.privacy_toggle_show
-                            } else {
-                                R.string.privacy_toggle_hide
-                            },
-                        ),
-                        icon = if (privacySettings.hideAmounts) {
-                            Icons.Outlined.VisibilityOff
-                        } else {
-                            Icons.Outlined.Visibility
-                        },
-                        onClick = {
-                            scope.launch {
-                                app.preferencesStore.updatePrivacySettings {
-                                    it.copy(hideAmounts = !it.hideAmounts)
-                                }
-                            }
-                        },
-                    )
-                    if (!isTablet) {
-                        MoneyTooltipIconButton(
-                            tooltip = stringResource(R.string.tooltip_search),
-                            icon = Icons.Outlined.Search,
-                            onClick = {
-                                if (selectedTab != HomeTab.Debts.ordinal) vibrate(context, HapticStrength.MEDIUM)
-                                openDebtSearch = true
-                                selectedTab = HomeTab.Debts.ordinal
-                            },
-                        )
-                        if (page == HomeTab.Debts) {
-                            MoneyTooltipIconButton(
-                                tooltip = stringResource(R.string.tooltip_calendar),
-                                icon = Icons.Outlined.CalendarMonth,
-                                onClick = {
-                                    debtListViewModel.setDebtTab(
-                                        if (debtTab == DebtTab.Calendar) DebtTab.OwesMe else DebtTab.Calendar,
-                                    )
-                                },
-                            )
-                        }
-                    }
-                    syncState.webSocketUrl?.let { webSocketUrl ->
-                    IconButton(onClick = { showTopMenu = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.cd_more_options))
-                    }
-                    MoneyDropdownMenu(
-                        expanded = showTopMenu,
-                        onDismissRequest = { showTopMenu = false },
-                    ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Column {
-                                        Text(stringResource(R.string.sync_web_url_menu))
-                                        Text(
-                                            text = webSocketUrl,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            maxLines = 2,
-                                        )
-                                    }
-                                },
-                                onClick = {
-                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
-                                        as ClipboardManager
-                                    clipboard.setPrimaryClip(
-                                        ClipData.newPlainText("sync-url", webSocketUrl),
-                                    )
-                                    showTopMenu = false
-                                    scope.launch {
-                                        showMessage(syncUrlCopiedMessage)
-                                    }
-                                },
-                            )
-                    }
+                hideAmounts = privacySettings.hideAmounts,
+                onToggleHideAmounts = {
+                    scope.launch {
+                        app.preferencesStore.updatePrivacySettings { it.copy(hideAmounts = !it.hideAmounts) }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
+                isTablet = isTablet,
+                onOpenSearch = {
+                    if (selectedTab != HomeTab.Debts.ordinal) vibrate(context, HapticStrength.MEDIUM)
+                    openDebtSearch = true
+                    selectedTab = HomeTab.Debts.ordinal
+                },
+                onToggleCalendar = {
+                    debtListViewModel.setDebtTab(
+                        if (debtTab == DebtTab.Calendar) DebtTab.OwesMe else DebtTab.Calendar,
+                    )
+                },
+                webSocketUrl = syncState.webSocketUrl,
+                showTopMenu = showTopMenu,
+                onShowTopMenuChange = { showTopMenu = it },
+                onSyncUrlCopied = { scope.launch { showMessage(syncUrlCopiedMessage) } },
             )
         }
 
         val fab: @Composable () -> Unit = {
-            val pagePlus = if (isTablet) {
-                plusActionFor(tabletSection)
-            } else {
-                plusActionFor(HomeTab.entries[selectedTab])
-            }
-            val showFab = if (isTablet) {
-                true
-            } else {
-                showsPageFab(HomeTab.entries.getOrElse(selectedTab) { HomeTab.Home }, tablet = false)
-            }
-            val fabExpanded by remember {
-                derivedStateOf { listState.firstVisibleItemIndex == 0 }
-            }
-            if (showFab) MoneyExtendedFab(
-                text = stringResource(plusContentRes(pagePlus)),
-                icon = Icons.Default.Add,
-                expanded = fabExpanded,
-                onClick = {
-                    when (pagePlus) {
-                        PagePlusAction.AddDebt -> {
-                            if (importFromPhoto) showDebtAddMenu = true else showAddDebtorDialog = true
-                        }
-                        PagePlusAction.AddGoal -> showAddGoalDialog = true
-                        PagePlusAction.AddNote -> showNoteForm = true
-                        PagePlusAction.AddAnything -> {
-                            addHighlight = plusHighlight(pagePlus)
-                            addSheetActions = plusSheetActions(pagePlus).orEmpty()
-                            showAddSheet = true
-                        }
-                    }
+            HomeFab(
+                isTablet = isTablet,
+                tabletSection = tabletSection,
+                selectedTab = selectedTab,
+                listState = listState,
+                importFromPhoto = importFromPhoto,
+                onAddDebtMenu = { showDebtAddMenu = true },
+                onAddDebtManual = { showAddDebtorDialog = true },
+                onAddGoal = { showAddGoalDialog = true },
+                onAddNote = { showNoteForm = true },
+                onAddAnything = { pagePlus ->
+                    addHighlight = plusHighlight(pagePlus)
+                    addSheetActions = plusSheetActions(pagePlus).orEmpty()
+                    showAddSheet = true
                 },
             )
         }
@@ -1281,26 +1065,12 @@ fun HomeScreen(
                 }
             },
         )
-        androidx.compose.animation.AnimatedVisibility(visible = showDebtAddMenu) {
-            androidx.compose.runtime.CompositionLocalProvider(
-                com.example.money.ui.motion.LocalMoneyVisibility provides this,
-            ) {
-            DebtAddMenuSheet(
-                onDismiss = { showDebtAddMenu = false },
-                onManual = { showAddDebtorDialog = true },
-                onCamera = startDebtCamera,
-                onGallery = startDebtGallery,
-            )
-            }
-        }
-        if (photoBusy) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator()
-            }
-        }
+        HomeDebtPhotoOverlays(
+            showDebtAddMenu = showDebtAddMenu,
+            onDismissDebtAddMenu = { showDebtAddMenu = false },
+            onManualAdd = { showAddDebtorDialog = true },
+            controller = photoImport,
+        )
         if (celebratedGoalIds.isNotEmpty()) {
             PeakEndCelebration(
                 title = stringResource(R.string.celebration_goal_title),

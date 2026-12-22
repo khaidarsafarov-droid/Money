@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
 import com.example.money.R
 import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
-import com.example.money.ui.home.FinoraDebtRow
+import com.example.money.ui.home.HomeDebtRow
 import com.example.money.domain.util.Formatters
 import java.util.Calendar
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -241,7 +241,7 @@ fun DebtCalendarTab(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        FinoraDebtRow(
+                        HomeDebtRow(
                             debtor = debtor,
                             hideAmounts = hideAmounts,
                             onClick = { onOpenDebtor(debtor) },

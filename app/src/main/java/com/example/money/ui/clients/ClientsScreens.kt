@@ -94,7 +94,7 @@ import com.example.money.ui.components.bringIntoViewOnFocus
 import com.example.money.ui.motion.ValidationShakeState
 import com.example.money.ui.components.CircleActionButton
 import com.example.money.ui.components.QuickPaymentSheet
-import com.example.money.ui.home.FinoraAvatar
+import com.example.money.ui.home.MoneyAvatar
 import com.example.money.ui.debtors.DebtContactActions
 import com.example.money.ui.debtors.DebtHistorySheet
 import com.example.money.ui.debtors.defaultDueDateMillis
@@ -281,7 +281,7 @@ internal fun ClientRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        FinoraAvatar(client.name)
+        MoneyAvatar(client.name)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = client.name,

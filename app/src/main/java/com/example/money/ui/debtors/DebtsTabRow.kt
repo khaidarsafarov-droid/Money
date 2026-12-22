@@ -17,7 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import com.example.money.ui.motion.AnimatedAmount
 import com.example.money.ui.motion.pressScale
-import com.example.money.ui.theme.finoraBalanceBrush
+import com.example.money.ui.theme.moneyBalanceBrush
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
@@ -107,7 +107,7 @@ fun DebtSectionTotal(
             .pressScale()
             .fillMaxWidth()
             .clip(RoundedCornerShape(MoneyRadius.lg))
-            .background(finoraBalanceBrush())
+            .background(moneyBalanceBrush())
             .padding(horizontal = MoneySpacing.lg, vertical = MoneySpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MoneySpacing.md),

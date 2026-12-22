@@ -26,12 +26,12 @@ private val goalGradients = listOf(
     listOf(Color(0xFF9DB8FF), Color(0xFF5B6CEF)),
 )
 
-fun finoraAvatarColor(name: String): Color {
+fun moneyAvatarColor(name: String): Color {
     val index = abs(name.lowercase().hashCode()) % avatarPalette.size
     return avatarPalette[index]
 }
 
-fun finoraInitials(name: String): String {
+fun moneyInitials(name: String): String {
     val words = name
         .replace('«', ' ')
         .replace('»', ' ')
@@ -46,25 +46,25 @@ fun finoraInitials(name: String): String {
     return slice.replaceFirstChar { it.titlecase() }
 }
 
-fun finoraGoalBrush(seed: Int): Brush {
+fun moneyGoalBrush(seed: Int): Brush {
     val colors = goalGradients[abs(seed) % goalGradients.size]
     return Brush.linearGradient(colors)
 }
 
-val FinoraBalanceLightStops = listOf(
+val MoneyBalanceLightStops = listOf(
     Color(0xFF0B6E5B),
     Color(0xFF0F6A58),
     Color(0xFF14786E),
 )
 
-val FinoraBalanceDarkStops = listOf(
+val MoneyBalanceDarkStops = listOf(
     Color(0xFF0A4F42),
     Color(0xFF0D6553),
     Color(0xFF0F6A58),
 )
 
 @Composable
-fun finoraBalanceBrush(): Brush {
-    val colors = if (LocalMoneyDarkTheme.current) FinoraBalanceDarkStops else FinoraBalanceLightStops
+fun moneyBalanceBrush(): Brush {
+    val colors = if (LocalMoneyDarkTheme.current) MoneyBalanceDarkStops else MoneyBalanceLightStops
     return Brush.linearGradient(colors)
 }

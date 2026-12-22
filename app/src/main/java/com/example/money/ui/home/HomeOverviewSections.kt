@@ -72,12 +72,12 @@ import com.example.money.ui.motion.rememberDrawFraction
 import com.example.money.ui.theme.LocalMoneyExtraColors
 import com.example.money.ui.theme.MoneyRadius
 import com.example.money.ui.theme.MoneySpacing
-import com.example.money.ui.theme.finoraAvatarColor
-import com.example.money.ui.theme.finoraGoalBrush
-import com.example.money.ui.theme.finoraInitials
+import com.example.money.ui.theme.moneyAvatarColor
+import com.example.money.ui.theme.moneyGoalBrush
+import com.example.money.ui.theme.moneyInitials
 import com.example.money.domain.util.Formatters
 
-fun LazyListScope.homeFinora(
+fun LazyListScope.homeOverviewSections(
     goals: List<SavingsGoal>,
     debtors: List<Debtor>,
     owedToMeCents: Long,
@@ -136,7 +136,7 @@ fun LazyListScope.homeFinora(
         }
     } else {
         item {
-            FinoraSectionTitle(
+            HomeSectionTitle(
                 title = stringResource(R.string.home_upcoming),
                 action = stringResource(R.string.action_see_all),
                 onAction = onOpenDebts,
@@ -161,7 +161,7 @@ fun LazyListScope.homeFinora(
                         .padding(horizontal = MoneySpacing.md),
                 ) {
                     nearest.forEach { debtor ->
-                        FinoraDebtRow(
+                        HomeDebtRow(
                             debtor = debtor,
                             hideAmounts = hideAmounts,
                             onClick = { onOpenDebtor(debtor) },
@@ -181,7 +181,7 @@ fun LazyListScope.homeFinora(
         }
     }
     item {
-        FinoraQuickActions(
+        HomeQuickActions(
             onReturned = onReturned,
             onAddDebt = onAddDebt,
             onAddGoal = onAddGoal,
@@ -203,7 +203,7 @@ fun LazyListScope.homeFinora(
     )
     if (closest != null) {
         item {
-            FinoraSectionTitle(
+            HomeSectionTitle(
                 title = stringResource(R.string.section_goals),
                 action = stringResource(R.string.action_see_all),
                 onAction = onOpenGoals,
@@ -211,7 +211,7 @@ fun LazyListScope.homeFinora(
             )
         }
         item {
-            FinoraGoalPreview(
+            HomeGoalPreview(
                 goal = closest,
                 hideAmounts = hideAmounts,
                 onClick = { onOpenGoal(closest) },
@@ -334,7 +334,7 @@ fun HomeEmptyOnboardingCard(
 }
 
 @Composable
-fun FinoraBalanceCard(
+fun HomeBalanceCard(
     owedToMeCents: Long,
     iOweCents: Long,
     hideAmounts: Boolean,
@@ -414,7 +414,7 @@ private fun NotificationPromptLine(
 }
 
 @Composable
-private fun FinoraQuickActions(
+private fun HomeQuickActions(
     onReturned: () -> Unit,
     onAddDebt: () -> Unit,
     onAddGoal: () -> Unit,
@@ -556,7 +556,7 @@ private fun QuickAction(
 }
 
 @Composable
-private fun FinoraSectionTitle(
+private fun HomeSectionTitle(
     title: String,
     action: String,
     onAction: () -> Unit,
@@ -582,7 +582,7 @@ private fun FinoraSectionTitle(
 }
 
 @Composable
-private fun FinoraGoalPreview(
+private fun HomeGoalPreview(
     goal: SavingsGoal,
     hideAmounts: Boolean,
     onClick: () -> Unit,
@@ -601,7 +601,7 @@ private fun FinoraGoalPreview(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(64.dp)
-                .background(finoraGoalBrush(goal.name.hashCode())),
+                .background(moneyGoalBrush(goal.name.hashCode())),
         )
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(text = goal.name, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -629,7 +629,7 @@ private fun FinoraGoalPreview(
 }
 
 @Composable
-fun FinoraDebtRow(
+fun HomeDebtRow(
     debtor: Debtor,
     hideAmounts: Boolean,
     onClick: () -> Unit,
@@ -649,7 +649,7 @@ fun FinoraDebtRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        FinoraAvatar(debtor.name)
+        MoneyAvatar(debtor.name)
         Column(modifier = Modifier.weight(1f)) {
             Text(text = debtor.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (due.isNotBlank()) {
@@ -661,15 +661,15 @@ fun FinoraDebtRow(
 }
 
 @Composable
-fun FinoraAvatar(name: String, sharedKey: Any? = null) {
+fun MoneyAvatar(name: String, sharedKey: Any? = null) {
     Box(
         modifier = Modifier
             .then(if (sharedKey != null) Modifier.moneySharedBounds(sharedKey) else Modifier)
             .size(40.dp)
             .clip(RoundedCornerShape(13.dp))
-            .background(finoraAvatarColor(name)),
+            .background(moneyAvatarColor(name)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = finoraInitials(name), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Text(text = moneyInitials(name), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
     }
 }
