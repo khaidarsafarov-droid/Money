@@ -1,0 +1,17 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  Money / Финансовый Контроль is an offline-first personal finance Android app
+  (Kotlin, Jetpack Compose) with a React web companion. Baseline specs under
+  openspec/specs/ describe current Android behavior on master. Do not invent
+  screens, copy, or invariants that the code does not already implement.
+  Phone home and tablet home are different layouts; phone-home 1–1–1 rules
+  apply to the phone layout. Amounts are integer cents. Russian UI strings
+  in the specs match the default values resources.
+
+rules:
+  specs:
+    - Describe observable Android behavior, not class or file names
+    - Keep SHALL/MUST statements tied to behavior that already exists or is being changed
+    - Call out phone versus tablet only when the layouts differ
