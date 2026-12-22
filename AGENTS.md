@@ -12,6 +12,9 @@ Cursor skills are in `.agents/skills/`. Typical commands: `/openspec-explore`,
 `/openspec-propose`, `/openspec-apply-change`, `/openspec-archive-change`.
 Validate with `openspec validate --all` and list specs with `openspec list --specs`.
 
+- `STATE.md` — current status, confirmed architectural decisions, and open items.
+- `GLOSSARY.md` — canonical code/UI terms and naming rules.
+
 ## Cursor Cloud specific instructions
 
 ### Services / surfaces

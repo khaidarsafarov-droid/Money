@@ -1,4 +1,4 @@
-package com.example.money.ui.util
+package com.example.money.util
 
 import android.app.Activity
 import android.content.Context

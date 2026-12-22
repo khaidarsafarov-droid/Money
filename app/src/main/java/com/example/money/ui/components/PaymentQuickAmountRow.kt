@@ -17,7 +17,7 @@ import com.example.money.R
 import com.example.money.domain.util.MoneyMath
 import com.example.money.domain.util.PaymentQuickAmounts
 import com.example.money.ui.theme.MoneySpacing
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.vibrateLight
 
 @OptIn(ExperimentalLayoutApi::class)

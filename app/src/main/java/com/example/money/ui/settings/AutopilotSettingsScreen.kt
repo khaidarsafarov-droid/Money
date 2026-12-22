@@ -37,7 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.money.MoneyApplication
 import com.example.money.R
 import com.example.money.settings.AutopilotStrategy
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.withLightHaptic
 
 @OptIn(ExperimentalMaterial3Api::class)

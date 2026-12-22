@@ -39,7 +39,7 @@ import com.example.money.domain.util.PaymentQuickAmounts
 import com.example.money.settings.CurrencyRegion
 import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.motion.moneyValidationShake
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.InputValidators
 import com.example.money.ui.util.vibrateLight
 

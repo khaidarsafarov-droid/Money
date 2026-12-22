@@ -32,7 +32,7 @@ import com.example.money.domain.model.DashboardGoalMetrics
 import com.example.money.ui.motion.rememberDrawFraction
 import com.example.money.ui.theme.MoneyRadius
 import com.example.money.ui.theme.MoneySpacing
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import kotlin.math.abs
 
 @Composable

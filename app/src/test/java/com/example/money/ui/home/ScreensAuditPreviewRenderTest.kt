@@ -19,7 +19,7 @@ import com.example.money.settings.CurrencyRegion
 import com.example.money.ui.clients.ClientRow
 import com.example.money.ui.components.GoalListItem
 import com.example.money.ui.debtors.DebtSectionTotal
-import com.example.money.ui.debtors.DebtTab
+import com.example.money.domain.model.DebtTab
 import com.example.money.ui.theme.MoneyTheme
 import com.example.money.domain.model.Client
 import java.io.File

@@ -1,5 +1,9 @@
 package com.example.money.ui.debtors
 
+import com.example.money.domain.model.DebtorFilter
+
+import com.example.money.domain.model.DebtTab
+
 import com.example.money.domain.model.DebtStatus
 import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor

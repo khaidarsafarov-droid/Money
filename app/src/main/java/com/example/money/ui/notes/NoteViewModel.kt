@@ -19,8 +19,6 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 private const val TEXT_SAVE_DELAY_MS = 500L
@@ -35,7 +33,7 @@ private data class NoteTextDraft(
 @OptIn(FlowPreview::class)
 class NoteViewModel(
     private val noteRepository: NoteRepository,
-    private val saveScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val saveScope: CoroutineScope? = null,
 ) : ViewModel() {
 
     val notes: StateFlow<List<FinanceNote>> = noteRepository.observeNotes()
@@ -79,13 +77,14 @@ class NoteViewModel(
     fun flushDraft(note: FinanceNote, title: String, body: String) {
         stageDraft(note, title, body)
         val draft = textDrafts.value[note.id] ?: return
-        saveScope.launch { flushDrafts(mapOf(note.id to draft)) }
+        (saveScope ?: viewModelScope).launch { flushDrafts(mapOf(note.id to draft)) }
     }
 
     override fun onCleared() {
         val pending = textDrafts.value
+        val targetScope = saveScope ?: return
         if (pending.isEmpty()) return
-        saveScope.launch {
+        targetScope.launch {
             pending.forEach { (_, draft) ->
                 val nextTitle = draft.title.trim().ifBlank { draft.base.title }
                 if (nextTitle != draft.base.title || draft.body != draft.base.body) {

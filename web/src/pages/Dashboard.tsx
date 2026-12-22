@@ -30,12 +30,10 @@ import { ScoreRing } from "@/components/ui/ScoreRing";
 import { AppIcon } from "@/components/ui/SurfaceCard";
 import { StatCard } from "@/components/ui/StatCard";
 import { StatusFilterTabs } from "@/components/ui/StatusFilterTabs";
-import { SyncPanel } from "@/components/sync/SyncPanel";
 import { useToast } from "@/components/ui/Toast";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useAppPsychology } from "@/hooks/useAppPsychology";
 import { useFinanceManager } from "@/hooks/useFinanceManager";
-import { useWebSync } from "@/hooks/useWebSync";
 import { usePaymentDeepLink } from "@/hooks/usePaymentDeepLink";
 import { formatMoney } from "@/lib/money";
 import { remainingAmount, sortItems } from "@/lib/financeEngine";
@@ -46,7 +44,6 @@ export function DashboardPage() {
   const psychology = useAppPsychology();
   const { profile: userProfile } = useUserProfile();
   const { showToast } = useToast();
-  const webSync = useWebSync(finance.replaceState, () => finance.state);
   const [paymentItem, setPaymentItem] = useState<FinancialItem | null>(null);
   const [paymentPrefillCents, setPaymentPrefillCents] = useState(0);
   const [transferGoal, setTransferGoal] = useState<FinancialItem | null>(null);
@@ -184,18 +181,6 @@ export function DashboardPage() {
             <AppIcon icon={Sparkles} size={14} />
             {showAdvisor ? "К настройкам" : "Советник"}
           </button>
-          <SyncPanel
-            peerUrl={webSync.peerUrl}
-            onPeerUrlChange={webSync.setPeerUrl}
-            status={webSync.status}
-            lastError={webSync.lastError}
-            lastSyncedAt={webSync.lastSyncedAt}
-            onSync={() => {
-              void webSync.syncNow().then((ok) => {
-                if (ok) showToast("Данные синхронизированы с телефоном");
-              });
-            }}
-          />
         </section>
       ) : (
         <>

@@ -32,7 +32,7 @@ import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
 import com.example.money.domain.util.ContactDebtHistoryEngine
 import com.example.money.export.DebtHistoryShare
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

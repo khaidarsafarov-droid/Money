@@ -21,4 +21,3 @@ export * from "./syncEngine";
 export * from "./deviceId";
 export * from "./snapshotCodec";
 export * from "./snapshotAdapter";
-export * from "./syncPeerSession";

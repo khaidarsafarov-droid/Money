@@ -23,7 +23,7 @@ import com.example.money.ui.components.MoneyFormSheet
 import com.example.money.ui.components.MoneyTextField
 import com.example.money.ui.components.bringIntoViewOnFocus
 import com.example.money.ui.motion.rememberValidationShake
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.InputValidators
 import com.example.money.ui.util.MoneyHaptic
 import com.example.money.ui.util.rememberMoneyHaptic

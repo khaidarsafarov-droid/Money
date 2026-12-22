@@ -3,7 +3,7 @@ package com.example.money.ui.debtors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.example.money.R
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 
 @Composable
 fun debtShortStatusText(status: DebtShortStatus): String = when (status) {

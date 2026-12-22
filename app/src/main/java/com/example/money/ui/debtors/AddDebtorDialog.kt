@@ -73,7 +73,7 @@ import com.example.money.ui.components.applyAmountKey
 import com.example.money.ui.components.hideAmountKeypad
 import com.example.money.ui.components.imeTextField
 import com.example.money.ui.components.rememberTextFocus
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.InputValidators
 
 private fun formatAmountForInput(amount: Double): String {
@@ -144,7 +144,7 @@ fun DebtorFormDialog(
         mutableStateOf(existingDebtor?.loanCategory ?: LoanCategory.OTHER)
     }
     var currencyCode by remember(existingDebtor?.id) {
-        mutableStateOf(existingDebtor?.currency?.ifBlank { null } ?: com.example.money.ui.util.Formatters.activeRegion.currencyCode)
+        mutableStateOf(existingDebtor?.currency?.ifBlank { null } ?: com.example.money.domain.util.Formatters.activeRegion.currencyCode)
     }
     var pickedContact by remember(existingDebtor?.id, debtType) {
         mutableStateOf(

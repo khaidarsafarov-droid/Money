@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import com.example.money.settings.AppLanguage
-import com.example.money.ui.util.findActivity
+import com.example.money.util.findActivity
 
 object AppLanguageManager {
 

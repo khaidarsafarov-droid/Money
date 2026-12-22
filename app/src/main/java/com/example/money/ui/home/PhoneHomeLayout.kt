@@ -126,9 +126,9 @@ import com.example.money.ui.debtors.ContactDebtHistorySheet
 import com.example.money.ui.debtors.DebtAdvisorBottomSheet
 import com.example.money.ui.debtors.DebtCelebrationDialog
 import com.example.money.ui.debtors.DebtListViewModel
-import com.example.money.ui.debtors.DebtTab
-import com.example.money.ui.debtors.DebtorSort
-import com.example.money.ui.debtors.DebtorFilter
+import com.example.money.domain.model.DebtTab
+import com.example.money.domain.model.DebtorSort
+import com.example.money.domain.model.DebtorFilter
 import com.example.money.ui.debtors.DebtorsViewModel
 import com.example.money.ui.debtors.IncomeIdeasDialog
 import com.example.money.ui.notes.NotesPage
@@ -137,7 +137,7 @@ import com.example.money.settings.AppMode
 import com.example.money.settings.UserProfile
 import androidx.compose.runtime.rememberCoroutineScope
 import com.example.money.ui.theme.MoneySpacing
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.isTabletWidth
 import com.example.money.ui.util.systemMotionEnabled
 import com.example.money.ui.theme.moneySubheadingStyle
@@ -239,8 +239,8 @@ internal fun PhoneHomeLayout(
     onImportGallery: (() -> Unit)? = null,
     openDebtSearch: Boolean = false,
     onDebtSearchOpened: () -> Unit = {},
-    debtSortMode: com.example.money.ui.debtors.DebtorSortMode = com.example.money.ui.debtors.DebtorSortMode.DUE_DATE,
-    onDebtSortModeChange: (com.example.money.ui.debtors.DebtorSortMode) -> Unit = {},
+    debtSortMode: com.example.money.domain.model.DebtorSortMode = com.example.money.domain.model.DebtorSortMode.DUE_DATE,
+    onDebtSortModeChange: (com.example.money.domain.model.DebtorSortMode) -> Unit = {},
     transfers: List<com.example.money.domain.model.Transfer> = emptyList(),
     expenses: List<com.example.money.domain.model.Expense> = emptyList(),
     onToggleHideAmounts: () -> Unit = {},

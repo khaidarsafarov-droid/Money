@@ -26,7 +26,7 @@ used for the Play release:
      production audience or scope review requires it.
 4. Open **Google Auth Platform → Clients → Create client → Android**. Enter the
    exact application ID and signing-certificate SHA-1:
-   - Current development ID: `com.example.money`.
+   - Current development ID: `com.finhome.money`.
    - Debug SHA-1: run `./gradlew signingReport` and use the `debug` variant value.
    - Locally signed release SHA-1: run
      `keytool -list -v -keystore /path/to/release.jks -alias <alias>`.
@@ -42,7 +42,7 @@ used for the Play release:
 No web OAuth client secret belongs in the APK. Google Play services resolves the
 Android client from the installed package name and signing certificate.
 
-> Release blocker: `com.example.money` is still a placeholder-style application
+> Release blocker: `com.finhome.money` is still a placeholder-style application
 > ID. The owner must decide the permanent ID before Play app creation and before
 > production OAuth clients are registered. Changing it later creates a different
 > Play app and requires new OAuth clients.

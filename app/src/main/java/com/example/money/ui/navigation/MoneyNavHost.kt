@@ -39,7 +39,7 @@ import com.example.money.MoneyApplication
 import com.example.money.settings.CurrencyRegion
 import com.example.money.settings.UserProfile
 import com.example.money.ui.theme.MoneyMotion
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.systemMotionEnabled
 import com.example.money.ui.clients.ClientDetailScreen
 import com.example.money.ui.clients.ClientEditorScreen
@@ -48,7 +48,7 @@ import com.example.money.ui.goal.GoalDetailScreen
 import com.example.money.ui.goal.GoalScreen
 import com.example.money.ui.home.HomeLaunchConfig
 import com.example.money.ui.home.HomeScreen
-import com.example.money.ui.home.OnboardingPreferences
+import com.example.money.settings.OnboardingPreferences
 import com.example.money.ui.onboarding.OnboardingScreen
 import com.example.money.ui.onboarding.OnboardingSessionViewModel
 import com.example.money.ui.settings.AppearanceSettingsScreen

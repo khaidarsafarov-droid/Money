@@ -17,7 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -37,11 +37,11 @@ import com.example.money.ui.debtors.DebtCalendarTab
 import com.example.money.ui.debtors.DebtCheckInSheet
 import com.example.money.ui.debtors.DebtContactActions
 import com.example.money.ui.debtors.DebtFilterAndSearch
-import com.example.money.ui.debtors.DebtTab
+import com.example.money.domain.model.DebtTab
 import com.example.money.ui.debtors.DebtTabRow
-import com.example.money.ui.debtors.DebtorFilter
-import com.example.money.ui.debtors.DebtorSort
-import com.example.money.ui.debtors.DebtorSortMode
+import com.example.money.domain.model.DebtorFilter
+import com.example.money.domain.model.DebtorSort
+import com.example.money.domain.model.DebtorSortMode
 import com.example.money.ui.debtors.groupDebtorsByDue
 import com.example.money.ui.motion.ListEntranceState
 import com.example.money.ui.motion.listEntrance

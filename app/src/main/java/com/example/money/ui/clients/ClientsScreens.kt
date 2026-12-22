@@ -109,7 +109,7 @@ import com.example.money.ui.motion.moneyValidationShake
 import com.example.money.ui.motion.pressScale
 import com.example.money.ui.motion.rememberListEntrance
 import com.example.money.ui.motion.rememberValidationShake
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.MoneyHaptic
 import com.example.money.ui.util.rememberMoneyHaptic
 import com.example.money.ui.util.InputValidators

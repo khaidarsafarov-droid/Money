@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 
 /**
  * Hero amount on the green card. Long figures step down so they stay on one line.

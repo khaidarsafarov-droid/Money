@@ -5,7 +5,7 @@ import com.example.money.domain.model.DebtPayment
 import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
 import com.example.money.domain.util.DebtHistoryStatementEngine
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import java.io.File
 import java.util.Locale
 import org.junit.Assert.assertEquals

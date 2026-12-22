@@ -482,7 +482,7 @@ private fun GoalFooter(
 }
 
 private fun maskFromCents(cents: Long, snapshot: WidgetGoalSnapshot): String =
-    com.example.money.ui.util.Formatters.currencyFromCents(
+    com.example.money.domain.util.Formatters.currencyFromCents(
         cents,
         snapshot.currencyRegion,
         snapshot.hideAmounts,

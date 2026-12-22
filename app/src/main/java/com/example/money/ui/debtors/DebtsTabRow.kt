@@ -1,5 +1,11 @@
 package com.example.money.ui.debtors
 
+import com.example.money.domain.model.DebtorSortMode
+
+import com.example.money.domain.model.DebtorFilter
+
+import com.example.money.domain.model.DebtTab
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +51,7 @@ import com.example.money.domain.model.Debtor
 import com.example.money.domain.util.DebtDueDateUtils
 import com.example.money.ui.theme.MoneyRadius
 import com.example.money.ui.theme.MoneySpacing
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 
 private val directionTabs = listOf(DebtTab.OwesMe, DebtTab.IOwe)
 

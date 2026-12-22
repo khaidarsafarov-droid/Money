@@ -3,7 +3,7 @@
 ## 1. Permanent identity
 
 - [ ] Owner chooses the permanent `applicationId`. Current value
-  `com.example.money` is placeholder-style and must not be changed by automation.
+  `com.finhome.money` is placeholder-style and must not be changed by automation.
 - [ ] Confirm the chosen ID is available before creating the Play app.
 - [ ] If the ID changes, update `namespace` only if desired, deep-link/OAuth
   documentation, every Google Android OAuth client, and any external references.

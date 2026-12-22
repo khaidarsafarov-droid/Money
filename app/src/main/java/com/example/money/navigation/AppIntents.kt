@@ -3,7 +3,7 @@ package com.example.money.navigation
 import android.content.Context
 import android.content.Intent
 import com.example.money.MainActivity
-import com.example.money.ui.debtors.DebtTab
+import com.example.money.domain.model.DebtTab
 import com.example.money.ui.home.HomeLaunchConfig
 import com.example.money.ui.home.HomeTab
 

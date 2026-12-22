@@ -2,7 +2,7 @@ package com.example.money.navigation
 
 import android.content.Intent
 import android.net.Uri
-import com.example.money.ui.debtors.DebtTab
+import com.example.money.domain.model.DebtTab
 import com.example.money.ui.home.HomeTab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

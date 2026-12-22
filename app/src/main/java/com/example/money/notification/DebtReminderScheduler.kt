@@ -165,7 +165,6 @@ class DebtReminderSchedulerImpl(
     }
 
     override fun cancel(debtorId: Long) {
-        DebtReminderAlarms.cancelDue(context, debtorId)
         workManager.cancelUniqueWork(DebtReminderWorker.uniqueWorkName(debtorId))
         cancelAdvanceReminders(debtorId)
         state.clear(debtorId)
@@ -173,12 +172,6 @@ class DebtReminderSchedulerImpl(
     }
 
     override suspend fun cancelAll() {
-        val tracked = state.trackedIds()
-        tracked.forEach { debtorId ->
-            DebtReminderAlarms.cancelDue(context, debtorId)
-            DebtReminderAlarms.cancelAdvance(context, debtorId, 1)
-            DebtReminderAlarms.cancelAdvance(context, debtorId, 3)
-        }
         state.clearAll()
         try {
             withContext(Dispatchers.IO) {
@@ -207,7 +200,6 @@ class DebtReminderSchedulerImpl(
 
     override fun cancelAdvanceReminders(debtorId: Long) {
         listOf(1, 3).forEach { daysBefore ->
-            DebtReminderAlarms.cancelAdvance(context, debtorId, daysBefore)
             workManager.cancelUniqueWork(DebtAdvanceReminderWorker.uniqueWorkName(debtorId, daysBefore))
         }
     }
@@ -241,12 +233,7 @@ class DebtReminderSchedulerImpl(
             settings.reminderHour,
             settings.reminderMinute,
         ) ?: return
-        val triggerAt = now + delay
         state.track(debtor.id)
-        if (DebtReminderAlarms.scheduleAdvance(context, debtor.id, daysBefore, triggerAt)) {
-            workManager.cancelUniqueWork(DebtAdvanceReminderWorker.uniqueWorkName(debtor.id, daysBefore))
-            return
-        }
         val inputData = Data.Builder()
             .putLong(DebtAdvanceReminderWorker.KEY_DEBTOR_ID, debtor.id)
             .putInt(DebtAdvanceReminderWorker.KEY_DAYS_BEFORE, daysBefore)
@@ -266,13 +253,8 @@ class DebtReminderSchedulerImpl(
     private fun armDue(debtor: Debtor, triggerAt: Long, snooze: Boolean) {
         state.track(debtor.id)
         if (triggerAt <= System.currentTimeMillis()) {
-            DebtReminderAlarms.cancelDue(context, debtor.id)
             workManager.cancelUniqueWork(DebtReminderWorker.uniqueWorkName(debtor.id))
             fireDueNow(debtor.id, snooze)
-            return
-        }
-        if (DebtReminderAlarms.scheduleDue(context, debtor.id, triggerAt, snooze)) {
-            workManager.cancelUniqueWork(DebtReminderWorker.uniqueWorkName(debtor.id))
             return
         }
         enqueueDueWork(debtor, triggerAt - System.currentTimeMillis(), snooze)

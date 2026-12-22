@@ -1,5 +1,7 @@
 package com.example.money.ui.util
 
+import com.example.money.domain.util.Formatters
+
 import java.util.Calendar
 import java.util.Locale
 import org.junit.Assert.assertTrue

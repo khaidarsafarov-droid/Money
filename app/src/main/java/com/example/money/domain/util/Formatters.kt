@@ -1,4 +1,4 @@
-package com.example.money.ui.util
+package com.example.money.domain.util
 
 import android.text.format.DateFormat as AndroidDateFormat
 import com.example.money.settings.CurrencyRegion

@@ -202,8 +202,8 @@ runs both suites plus Android debug and web production builds.
 | Phase C — Milk-Rich dashboard | ✅ |
 | Phase D — Widget + TTS | ✅ |
 | `packages/shared` | ✅ |
-| Web в P2P | ✅ ручной WebSocket URL |
+| Web в P2P | ❌ удалён (web работает автономно) |
 
 ---
 
-*Документ отражает состояние кодовой базы Project Money. Обновляйте при изменении sync-контракта или добавлении web P2P.*
+*Документ отражает состояние кодовой базы Project Money. Обновляйте при изменении sync-контракта .*
