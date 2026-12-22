@@ -1,5 +1,7 @@
 package com.example.money.ui.home
 
+import com.example.money.settings.WelcomePreferences
+
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -116,9 +118,9 @@ import com.example.money.ui.components.SyncStatusIndicator
 import com.example.money.domain.util.GlobalFinanceEngine
 import com.example.money.domain.util.GoalPsychologyEngines
 import com.example.money.ui.debtors.DebtListViewModel
-import com.example.money.ui.debtors.DebtTab
+import com.example.money.domain.model.DebtTab
 import com.example.money.ui.debtors.DebtDueStatus
-import com.example.money.ui.debtors.DebtorFilter
+import com.example.money.domain.model.DebtorFilter
 import com.example.money.ui.debtors.dueStatus
 import com.example.money.ui.debtors.DebtorsViewModel
 import com.example.money.ui.goal.GoalViewModel
@@ -129,7 +131,7 @@ import com.example.money.settings.CurrencyRegion
 import com.example.money.settings.UserProfile
 import androidx.compose.runtime.rememberCoroutineScope
 import com.example.money.ui.theme.MoneySpacing
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.isTabletWidth
 import com.example.money.ui.util.HapticStrength
 import com.example.money.ui.util.vibrate
@@ -683,7 +685,7 @@ fun HomeScreen(
             onDismiss = { photoLines = null },
             onSave = { imported ->
                 scope.launch {
-                    val type = if (debtTab == com.example.money.ui.debtors.DebtTab.IOwe) {
+                    val type = if (debtTab == com.example.money.domain.model.DebtTab.IOwe) {
                         DebtType.DEBTOR
                     } else {
                         DebtType.CREDITOR

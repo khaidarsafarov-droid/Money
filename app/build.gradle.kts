@@ -30,7 +30,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.money"
+        applicationId = "com.finhome.money"
         minSdk = 24
         targetSdk = 36
         versionCode = 3

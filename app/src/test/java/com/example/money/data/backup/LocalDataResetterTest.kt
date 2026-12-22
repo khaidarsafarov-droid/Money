@@ -19,7 +19,7 @@ import com.example.money.data.sync.SyncWriteGuard
 import com.example.money.settings.AppLanguage
 import com.example.money.settings.CurrencyRegion
 import com.example.money.settings.UserProfile
-import com.example.money.ui.home.WelcomePreferences
+import com.example.money.settings.WelcomePreferences
 import com.example.money.widget.WidgetGoalSnapshot
 import java.io.File
 import java.io.IOException

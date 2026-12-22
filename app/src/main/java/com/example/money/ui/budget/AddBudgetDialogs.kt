@@ -101,7 +101,7 @@ fun AddTransferDialog(
                     Text(
                         stringResource(
                             R.string.goal_remaining_hint,
-                            com.example.money.ui.util.Formatters.currencyFromCents(goalRemainingCents),
+                            com.example.money.domain.util.Formatters.currencyFromCents(goalRemainingCents),
                         ),
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                     )

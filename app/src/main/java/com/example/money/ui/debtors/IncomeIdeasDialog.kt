@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.example.money.R
 import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 
 private data class IncomeResource(
     val title: String,

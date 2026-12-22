@@ -31,10 +31,10 @@ import com.example.money.domain.util.DebtOperationLabels
 import com.example.money.domain.util.HomeDebtStatusEngine
 import com.example.money.domain.util.MoneyMath
 import com.example.money.domain.util.StagedDeletes
-import com.example.money.ui.debtors.DebtTab
-import com.example.money.ui.debtors.DebtorFilter
+import com.example.money.domain.model.DebtTab
+import com.example.money.domain.model.DebtorFilter
 import com.example.money.settings.AppMode
-import com.example.money.ui.debtors.DebtorSort
+import com.example.money.domain.model.DebtorSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first

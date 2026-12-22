@@ -73,7 +73,7 @@ import com.example.money.settings.FinancialPsychotype
 import com.example.money.ui.motion.MoneyLiquidSwitcher
 import com.example.money.ui.motion.MoneyMediaPreview
 import com.example.money.ui.motion.rememberDrawFraction
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.InputValidators
 import com.example.money.ui.util.withLightHaptic
 @OptIn(ExperimentalMaterial3Api::class)

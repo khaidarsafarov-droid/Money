@@ -1,5 +1,7 @@
 package com.example.money.ui.home
 
+import com.example.money.settings.OnboardingPreferences
+
 import android.content.Context
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

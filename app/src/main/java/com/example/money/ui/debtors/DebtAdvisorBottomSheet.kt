@@ -38,7 +38,7 @@ import com.example.money.R
 import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.bringIntoViewOnFocus
 import com.example.money.ui.components.scrollAboveIme
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.domain.model.Debtor
 import com.example.money.domain.util.LocalFinancialAdvisor
 import com.example.money.settings.AutopilotStrategy

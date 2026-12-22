@@ -1,4 +1,4 @@
-package com.example.money.ui.debtors
+package com.example.money.domain.model
 
 import com.example.money.R
 

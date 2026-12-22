@@ -1,4 +1,4 @@
-package com.example.money.ui.home
+package com.example.money.settings
 
 import android.content.Context
 

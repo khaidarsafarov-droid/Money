@@ -5,7 +5,7 @@ import com.example.money.R
 import com.example.money.domain.model.DebtHistoryEntryKind
 import com.example.money.domain.model.DebtHistoryStatement
 import com.example.money.domain.model.DebtType
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 
 data class FormattedDebtHistoryRow(
     val date: String,

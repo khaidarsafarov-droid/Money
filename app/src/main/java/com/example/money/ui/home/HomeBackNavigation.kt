@@ -1,6 +1,6 @@
 package com.example.money.ui.home
 
-import com.example.money.ui.debtors.DebtTab
+import com.example.money.domain.model.DebtTab
 
 internal enum class HomeBackTarget {
     None,

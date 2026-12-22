@@ -12,7 +12,7 @@ import com.example.money.R
 import com.example.money.domain.util.DebtAutopilotEngine
 import com.example.money.navigation.AppIntents
 import com.example.money.notification.NotificationChannels
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.NotificationPermissions
 import kotlinx.coroutines.flow.first
 

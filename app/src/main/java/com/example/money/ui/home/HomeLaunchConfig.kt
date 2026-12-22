@@ -1,7 +1,7 @@
 package com.example.money.ui.home
 
 import com.example.money.R
-import com.example.money.ui.debtors.DebtTab
+import com.example.money.domain.model.DebtTab
 
 data class HomeLaunchConfig(
     val openExpenseDialog: Boolean = false,

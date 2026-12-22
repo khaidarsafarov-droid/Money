@@ -1,5 +1,7 @@
 package com.example.money.ui.debtors
 
+import com.example.money.domain.model.DebtorSortMode
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort

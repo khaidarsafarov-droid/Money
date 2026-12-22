@@ -47,7 +47,7 @@ import com.example.money.R
 import com.example.money.data.backup.AutomaticBackupExecutor
 import com.example.money.data.locale.AppLanguageManager
 import com.example.money.domain.backup.BackupRemoteFile
-import com.example.money.ui.util.findActivity
+import com.example.money.util.findActivity
 
 private sealed interface BackupPasswordAction {
     data object LocalExport : BackupPasswordAction

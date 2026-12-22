@@ -65,7 +65,7 @@ import com.example.money.ui.motion.PeakEndCelebration
 import com.example.money.ui.motion.goalSharedKey
 import com.example.money.ui.motion.moneySharedBounds
 import com.example.money.ui.theme.finoraGoalBrush
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import kotlinx.coroutines.launch
 
 private data class GoalDetailLoad(

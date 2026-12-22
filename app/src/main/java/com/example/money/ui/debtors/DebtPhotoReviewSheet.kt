@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.bringIntoViewOnFocus
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf

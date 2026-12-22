@@ -12,7 +12,7 @@ import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
 import com.example.money.domain.model.LoanCategory
 import com.example.money.settings.CalendarSettings
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import java.util.Calendar
 import java.util.TimeZone
 import kotlinx.coroutines.Dispatchers

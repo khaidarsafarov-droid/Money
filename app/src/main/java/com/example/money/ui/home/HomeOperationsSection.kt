@@ -23,7 +23,7 @@ import com.example.money.domain.model.Transfer
 import com.example.money.ui.components.EmptyStateMessage
 import com.example.money.ui.components.FinanceListItem
 import com.example.money.ui.theme.MoneySpacing
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 
 /**
  * One line in the read-only history. Money rows and goal notes use [sortAt]

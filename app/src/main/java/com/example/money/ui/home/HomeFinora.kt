@@ -59,7 +59,7 @@ import com.example.money.domain.model.SavingsGoal
 import com.example.money.domain.util.HomeDebtStatusEngine
 import com.example.money.ui.components.EmptyIllustration
 import com.example.money.ui.components.EmptyStateMessage
-import com.example.money.ui.debtors.DebtorSort
+import com.example.money.domain.model.DebtorSort
 import com.example.money.ui.debtors.debtShortStatus
 import com.example.money.ui.debtors.debtShortStatusText
 import com.example.money.ui.motion.AnimatedAmount
@@ -75,7 +75,7 @@ import com.example.money.ui.theme.MoneySpacing
 import com.example.money.ui.theme.finoraAvatarColor
 import com.example.money.ui.theme.finoraGoalBrush
 import com.example.money.ui.theme.finoraInitials
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 
 fun LazyListScope.homeFinora(
     goals: List<SavingsGoal>,

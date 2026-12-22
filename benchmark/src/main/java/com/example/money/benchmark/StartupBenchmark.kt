@@ -25,7 +25,7 @@ class StartupBenchmark {
 
     @Test
     fun startup() = rule.measureRepeated(
-        packageName = "com.example.money",
+        packageName = "com.finhome.money",
         metrics = listOf(StartupTimingMetric()),
         iterations = 3,
         startupMode = StartupMode.COLD,
@@ -37,7 +37,7 @@ class StartupBenchmark {
 
     @Test
     fun scrollHome() = rule.measureRepeated(
-        packageName = "com.example.money",
+        packageName = "com.finhome.money",
         metrics = listOf(FrameTimingMetric()),
         iterations = 3,
         startupMode = StartupMode.WARM,
@@ -56,7 +56,7 @@ class BaselineProfileGenerator {
     val rule = BaselineProfileRule()
 
     @Test
-    fun generate() = rule.collect(packageName = "com.example.money") {
+    fun generate() = rule.collect(packageName = "com.finhome.money") {
         pressHome()
         startActivityAndWait()
         device.findObject(By.scrollable(true))?.fling(Direction.DOWN)

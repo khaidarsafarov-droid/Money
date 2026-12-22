@@ -41,8 +41,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.money.MoneyApplication
 import com.example.money.R
-import com.example.money.ui.home.OnboardingPreferences
-import com.example.money.ui.home.WelcomePreferences
+import com.example.money.settings.OnboardingPreferences
+import com.example.money.settings.WelcomePreferences
 import com.example.money.ui.settings.CurrencyPickerDialog
 import kotlinx.coroutines.launch
 

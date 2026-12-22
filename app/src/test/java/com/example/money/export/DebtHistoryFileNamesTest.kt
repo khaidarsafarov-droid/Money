@@ -1,5 +1,6 @@
 package com.example.money.export
 
+import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,7 +18,13 @@ class DebtHistoryFileNamesTest {
 
     @Test
     fun fallsBackWhenNameHasNoLetters() {
-        val name = DebtHistoryFileNames.statementFileName("@@@", 0L)
-        assertEquals("debt-history-contact-1970-01-01.pdf", name)
+        val previous = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        try {
+            val name = DebtHistoryFileNames.statementFileName("@@@", 0L)
+            assertEquals("debt-history-contact-1970-01-01.pdf", name)
+        } finally {
+            TimeZone.setDefault(previous)
+        }
     }
 }

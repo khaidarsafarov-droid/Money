@@ -1,5 +1,7 @@
 package com.example.money.ui.util
 
+import com.example.money.domain.util.Formatters
+
 import com.example.money.settings.CurrencyRegion
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals

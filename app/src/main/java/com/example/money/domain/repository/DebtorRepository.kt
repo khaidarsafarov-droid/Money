@@ -5,8 +5,8 @@ import com.example.money.domain.model.Debtor
 import com.example.money.domain.model.OverpaymentResult
 import com.example.money.domain.model.Expense
 import com.example.money.domain.model.Transfer
-import com.example.money.ui.debtors.DebtTab
-import com.example.money.ui.debtors.DebtorFilter
+import com.example.money.domain.model.DebtTab
+import com.example.money.domain.model.DebtorFilter
 import kotlinx.coroutines.flow.Flow
 
 interface DebtorRepository {

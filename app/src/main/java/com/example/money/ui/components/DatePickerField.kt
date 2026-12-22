@@ -17,7 +17,7 @@ import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import java.util.Calendar
 
 @Composable

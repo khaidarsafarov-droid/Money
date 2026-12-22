@@ -71,7 +71,7 @@ import com.example.money.ui.notes.NotesPage
 import com.example.money.ui.components.GoalsSectionSummary
 import com.example.money.ui.components.HomePreviewCards
 import com.example.money.ui.components.SyncStatusIndicator
-import com.example.money.ui.debtors.DebtTab
+import com.example.money.domain.model.DebtTab
 import com.example.money.domain.util.GoalProgress
 import com.example.money.settings.AppMode
 import com.example.money.settings.AutopilotSettings
@@ -80,12 +80,12 @@ import com.example.money.ui.debtors.DebtCalendarTab
 import com.example.money.ui.debtors.DebtCheckInSheet
 import com.example.money.ui.debtors.DebtFilterAndSearch
 import com.example.money.ui.debtors.DebtTabRow
-import com.example.money.ui.debtors.DebtorFilter
+import com.example.money.domain.model.DebtorFilter
 import com.example.money.ui.motion.MoneyLiquidSwitcher
 import com.example.money.ui.motion.listEntrance
 import com.example.money.ui.motion.rememberListEntrance
 import com.example.money.ui.theme.MoneySpacing
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.HapticStrength
 import com.example.money.ui.util.vibrate
 
@@ -176,8 +176,8 @@ fun TabletHomeLayout(
     onOpenClients: () -> Unit = {},
     showClients: Boolean = false,
     onToggleClients: () -> Unit = {},
-    debtSortMode: com.example.money.ui.debtors.DebtorSortMode = com.example.money.ui.debtors.DebtorSortMode.DUE_DATE,
-    onDebtSortModeChange: (com.example.money.ui.debtors.DebtorSortMode) -> Unit = {},
+    debtSortMode: com.example.money.domain.model.DebtorSortMode = com.example.money.domain.model.DebtorSortMode.DUE_DATE,
+    onDebtSortModeChange: (com.example.money.domain.model.DebtorSortMode) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var goalFilter by remember { mutableStateOf(com.example.money.ui.goal.GoalListFilter.ACTIVE) }
@@ -590,7 +590,7 @@ fun TabletHomeLayout(
                             val clientGroups = if (showClients && appMode == AppMode.PROFESSIONAL) {
                                 val type = if (debtTab == DebtTab.OwesMe) com.example.money.domain.model.DebtType.CREDITOR else com.example.money.domain.model.DebtType.DEBTOR
                                 val groups = com.example.money.domain.util.ClientIdentity.groups(allDebtors, type, debtSearchQuery)
-                                val order = com.example.money.ui.debtors.DebtorSort.sort(groups.map { it.display }).map { it.id }
+                                val order = com.example.money.domain.model.DebtorSort.sort(groups.map { it.display }).map { it.id }
                                 groups.sortedBy { order.indexOf(it.display.id) }
                             } else {
                                 emptyList()

@@ -15,10 +15,10 @@ import com.example.money.R
 import com.example.money.domain.model.Debtor
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.ui.components.EmptyStateMessage
-import com.example.money.ui.debtors.DebtorSort
+import com.example.money.domain.model.DebtorSort
 import com.example.money.ui.theme.MoneyMotion
 import com.example.money.ui.theme.MoneySpacing
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.systemMotionEnabled
 
 /**

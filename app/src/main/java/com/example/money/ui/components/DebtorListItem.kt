@@ -55,7 +55,7 @@ import com.example.money.ui.motion.moneySharedBounds
 import com.example.money.ui.motion.pressScale
 import com.example.money.ui.theme.MoneyRadius
 import com.example.money.ui.theme.MoneySpacing
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 
 @Suppress("UNUSED_PARAMETER")
 @Composable

@@ -38,7 +38,7 @@ import com.example.money.ui.debtors.DebtCelebrationDialog
 import com.example.money.ui.debtors.DebtMessageChannelSheet
 import com.example.money.ui.debtors.DebtHistorySheet
 import com.example.money.ui.debtors.DebtPaymentDialog
-import com.example.money.ui.debtors.DebtTab
+import com.example.money.domain.model.DebtTab
 import com.example.money.ui.debtors.DebtorFormDialog
 import com.example.money.ui.debtors.DebtorsViewModel
 import com.example.money.ui.debtors.AdvisorChatMessage
@@ -242,8 +242,8 @@ internal fun HomeDialogs(
         )
     }
     overpayment?.let { prompt ->
-        val extraLabel = com.example.money.ui.util.Formatters.currencyFromCents(prompt.extraCents, prompt.currency)
-        val remainingLabel = com.example.money.ui.util.Formatters.currencyFromCents(
+        val extraLabel = com.example.money.domain.util.Formatters.currencyFromCents(prompt.extraCents, prompt.currency)
+        val remainingLabel = com.example.money.domain.util.Formatters.currencyFromCents(
             prompt.remainingCents,
             prompt.currency,
         )

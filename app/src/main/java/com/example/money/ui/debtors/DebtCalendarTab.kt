@@ -49,7 +49,7 @@ import com.example.money.R
 import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
 import com.example.money.ui.home.FinoraDebtRow
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import java.util.Calendar
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch

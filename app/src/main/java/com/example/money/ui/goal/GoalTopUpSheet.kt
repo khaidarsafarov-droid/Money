@@ -35,7 +35,7 @@ import com.example.money.ui.components.AmountKeypad
 import com.example.money.ui.components.AmountValue
 import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.applyAmountKey
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.InputValidators
 import com.example.money.ui.util.MoneyHaptic
 import com.example.money.ui.util.rememberMoneyHaptic

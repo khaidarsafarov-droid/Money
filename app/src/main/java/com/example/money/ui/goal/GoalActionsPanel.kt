@@ -35,7 +35,7 @@ import com.example.money.ui.components.MoneyButton
 import com.example.money.ui.components.MoneyButtonPriority
 import com.example.money.ui.components.bringIntoViewOnFocus
 import com.example.money.ui.components.MoneyDialog
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 
 @Composable
 fun GoalActionsDialog(

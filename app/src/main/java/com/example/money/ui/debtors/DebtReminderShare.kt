@@ -7,7 +7,7 @@ import com.example.money.messaging.ContactInfoResolver
 import com.example.money.messaging.MessagePayload
 import com.example.money.messaging.MessagingChannel
 import com.example.money.messaging.UniversalMessageSender
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 
 data class DebtRemindChannelOption(
     val channel: MessagingChannel,

@@ -1,5 +1,13 @@
 package com.example.money.ui.debtors
 
+import com.example.money.domain.model.DebtorSort
+
+import com.example.money.domain.model.DebtorSortMode
+
+import com.example.money.domain.model.DebtorFilter
+
+import com.example.money.domain.model.DebtTab
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope

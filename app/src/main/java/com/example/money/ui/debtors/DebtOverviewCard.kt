@@ -16,7 +16,7 @@ import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
 import com.example.money.ui.theme.MoneySpacing
 import com.example.money.ui.theme.moneyCaptionStyle
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 
 @Composable
 fun DebtOverviewCard(

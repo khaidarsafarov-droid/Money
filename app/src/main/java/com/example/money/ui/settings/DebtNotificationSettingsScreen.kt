@@ -1,12 +1,5 @@
 package com.example.money.ui.settings
 
-import android.app.Activity
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -157,19 +150,6 @@ fun DebtNotificationSettingsScreen(
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    TextButton(onClick = { openExactAlarmSettings(context) }) {
-                        Text(stringResource(R.string.debt_notification_exact))
-                    }
-                }
-                TextButton(onClick = { openBatterySettings(context) }) {
-                    Text(stringResource(R.string.debt_notification_battery))
-                }
-            }
             Text(
                 text = stringResource(R.string.debt_auto_message_title),
                 style = MaterialTheme.typography.titleSmall,
@@ -253,33 +233,3 @@ private fun SettingsToggle(
     }
 }
 
-private fun openExactAlarmSettings(context: Context) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-    val packageUri = Uri.parse("package:${context.packageName}")
-    val request = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).setData(packageUri)
-    startSettings(context, request, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(packageUri))
-}
-
-private fun openBatterySettings(context: Context) {
-    val packageUri = Uri.parse("package:${context.packageName}")
-    startSettings(
-        context,
-        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).setData(packageUri),
-        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(packageUri),
-    )
-}
-
-private fun startSettings(context: Context, vararg intents: Intent) {
-    val host = context as? Activity ?: context
-    intents.forEach { intent ->
-        try {
-            host.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            return
-        } catch (_: ActivityNotFoundException) {
-            // Try the next settings screen.
-        } catch (_: SecurityException) {
-            // Some OEMs reject the battery-exemption intent.
-        }
-    }
-}

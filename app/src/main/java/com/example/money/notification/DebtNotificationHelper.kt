@@ -18,7 +18,7 @@ import com.example.money.messaging.UniversalMessageSender
 import com.example.money.settings.AppMode
 import com.example.money.settings.CurrencyRegion
 import com.example.money.ui.debtors.DebtReminderShare
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import java.util.Currency
 import java.util.concurrent.TimeUnit
 

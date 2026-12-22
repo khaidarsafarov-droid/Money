@@ -64,8 +64,8 @@ import com.example.money.staged.AppStagedDeleteFinalizer
 import com.example.money.staged.DataStoreStagedDeleteTracker
 import com.example.money.staged.StagedDeleteCoordinator
 import com.example.money.notification.WeeklyCheckInScheduler
-import com.example.money.ui.home.OnboardingPreferences
-import com.example.money.ui.home.WelcomePreferences
+import com.example.money.settings.OnboardingPreferences
+import com.example.money.settings.WelcomePreferences
 import com.example.money.voice.VoiceReportScheduler
 import com.google.android.gms.auth.api.identity.Identity
 import java.io.IOException

@@ -53,7 +53,7 @@ class GoalViewModel(
                 targetAmountCents = targetAmountCents,
                 deadlineMillis = deadlineMillis,
                 kind = kind,
-                currency = com.example.money.ui.util.Formatters.activeRegion.currencyCode,
+                currency = com.example.money.domain.util.Formatters.activeRegion.currencyCode,
             )
         }
     }

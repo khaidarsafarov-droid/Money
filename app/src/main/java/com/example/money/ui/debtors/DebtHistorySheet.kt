@@ -94,7 +94,7 @@ import com.example.money.ui.components.PaymentQuickAmountRow
 import com.example.money.ui.components.formatAmountInput
 import com.example.money.ui.components.applyAmountKey
 import com.example.money.ui.theme.LocalMoneyExtraColors
-import com.example.money.ui.util.Formatters
+import com.example.money.domain.util.Formatters
 import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.hideAmountKeypad
 import com.example.money.ui.components.imeTextField

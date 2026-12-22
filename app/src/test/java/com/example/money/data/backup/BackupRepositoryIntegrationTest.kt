@@ -36,7 +36,7 @@ import com.example.money.domain.backup.BackupWeeklyCheckInPreferences
 import com.example.money.domain.backup.ImportWarning
 import com.example.money.messaging.MessagingChannel
 import com.example.money.settings.AppLanguage
-import com.example.money.ui.home.WelcomePreferences
+import com.example.money.settings.WelcomePreferences
 import java.io.IOException
 import kotlin.io.encoding.Base64
 import kotlinx.coroutines.flow.first
