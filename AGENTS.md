@@ -4,6 +4,14 @@ Project **Money / Финансовый Контроль** — an offline-first p
 See `ARCHITECTURE.md` and `docs/AI_CONTEXT.md` for the full product/architecture overview,
 and the root/`web`/`server` `package.json` scripts + `./gradlew` tasks for standard commands.
 
+## OpenSpec
+
+This repo uses [OpenSpec](https://github.com/Fission-AI/OpenSpec) for spec-driven changes.
+Current behavior lives in `openspec/specs/`. Planned work lives in `openspec/changes/`.
+Cursor skills are in `.agents/skills/`. Typical commands: `/openspec-explore`,
+`/openspec-propose`, `/openspec-apply-change`, `/openspec-archive-change`.
+Validate with `openspec validate --all` and list specs with `openspec list --specs`.
+
 ## Cursor Cloud specific instructions
 
 ### Services / surfaces
