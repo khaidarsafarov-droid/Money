@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.example.money.ui.theme.finoraAvatarColor
-import com.example.money.ui.theme.finoraInitials
+import com.example.money.ui.theme.moneyAvatarColor
+import com.example.money.ui.theme.moneyInitials
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.rounded.SouthWest
@@ -207,12 +207,12 @@ private fun DebtorAvatar(
                 .size(40.dp)
                 .moneySharedBounds(sharedKey)
                 .clip(RoundedCornerShape(13.dp))
-                .background(finoraAvatarColor(name))
+                .background(moneyAvatarColor(name))
                 .clearAndSetSemantics { },
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = finoraInitials(name),
+                text = moneyInitials(name),
                 color = Color.White,
                 fontWeight = FontWeight.SemiBold,
                 style = MaterialTheme.typography.labelMedium,

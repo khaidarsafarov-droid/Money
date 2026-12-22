@@ -4,6 +4,7 @@ package com.example.money.ui.debtors
 
 import android.content.Intent
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,15 +30,15 @@ import com.example.money.domain.util.Formatters
 
 private data class IncomeResource(
     val title: String,
-    val description: String,
+    @param:StringRes val descriptionRes: Int,
     val url: String,
 )
 
 private val INCOME_RESOURCES = listOf(
-    IncomeResource("Upwork", "Фриланс: дизайн, разработка, тексты", "https://www.upwork.com"),
-    IncomeResource("Fiverr", "Небольшие заказы и микроуслуги", "https://www.fiverr.com"),
-    IncomeResource("Prolific", "Оплачиваемые исследования и опросы", "https://www.prolific.com"),
-    IncomeResource("Kwork", "Русскоязычная биржа микрозадач", "https://kwork.ru"),
+    IncomeResource("Upwork", R.string.income_resource_upwork_desc, "https://www.upwork.com"),
+    IncomeResource("Fiverr", R.string.income_resource_fiverr_desc, "https://www.fiverr.com"),
+    IncomeResource("Prolific", R.string.income_resource_prolific_desc, "https://www.prolific.com"),
+    IncomeResource("Kwork", R.string.income_resource_kwork_desc, "https://kwork.ru"),
 )
 
 @Composable
@@ -95,7 +96,7 @@ fun IncomeIdeasDialog(
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
-                                text = resource.description,
+                                text = stringResource(resource.descriptionRes),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }

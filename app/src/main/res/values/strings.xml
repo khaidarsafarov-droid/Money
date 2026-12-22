@@ -904,4 +904,8 @@
     <string name="quick_payment_half">Половина</string>
     <string name="tooltip_search">Поиск</string>
     <string name="tooltip_calendar">Календарь</string>
+    <string name="income_resource_upwork_desc">Фриланс: дизайн, разработка, тексты</string>
+    <string name="income_resource_fiverr_desc">Небольшие заказы и микроуслуги</string>
+    <string name="income_resource_prolific_desc">Оплачиваемые исследования и опросы</string>
+    <string name="income_resource_kwork_desc">Русскоязычная биржа микрозадач</string>
 </resources>

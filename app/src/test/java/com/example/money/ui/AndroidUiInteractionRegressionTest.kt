@@ -31,7 +31,7 @@ import com.example.money.ui.goal.GoalTopUpSheet
 import com.example.money.ui.home.AddAction
 import com.example.money.ui.home.AddActionSheet
 import com.example.money.ui.home.HomeEmptyOnboardingCard
-import com.example.money.ui.home.homeFinora
+import com.example.money.ui.home.homeOverviewSections
 import com.example.money.ui.motion.LocalMoneySharedTransition
 import com.example.money.ui.motion.LocalMoneyVisibility
 import com.example.money.ui.motion.pressScale
@@ -144,7 +144,7 @@ class AndroidUiInteractionRegressionTest {
             MoneyTheme(dynamicColor = false) {
                 Column(Modifier.fillMaxSize()) {
                     LazyColumn(Modifier.weight(1f)) {
-                        homeFinora(
+                        homeOverviewSections(
                             goals = emptyList(),
                             debtors = emptyList(),
                             owedToMeCents = 0L,

@@ -1,20 +1,11 @@
-import { AnimatePresence } from "framer-motion";
-import {
-  ArrowLeft,
-  HandCoins,
-  Inbox,
-  PiggyBank,
-  Search,
-  Settings,
-  Sparkles,
-  Target,
-} from "lucide-react";
+import { HandCoins, Settings, Sparkles, Target } from "lucide-react";
 import { useCallback, useState } from "react";
 import { personalizedGreeting } from "@money/shared";
+import { DashboardHomeTab } from "@/components/dashboard/DashboardHomeTab";
+import { DashboardItemsTab } from "@/components/dashboard/DashboardItemsTab";
+import { DashboardMoreTab } from "@/components/dashboard/DashboardMoreTab";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
-import { FinanceCard } from "@/components/cards/FinanceCard";
 import { GoalDetailPage } from "@/components/goals/GoalDetailPage";
-import { GoalSectionSummary } from "@/components/cards/GoalSectionSummary";
 import { findOpenGoal } from "@/lib/goalDetail";
 import { NotesPanel } from "@/components/notes/NotesPanel";
 import { AmountModal } from "@/components/modals/AmountModal";
@@ -22,14 +13,8 @@ import { ConfirmDeleteModal } from "@/components/modals/ConfirmDeleteModal";
 import { DebtFormModal } from "@/components/modals/DebtFormModal";
 import { GoalFormModal } from "@/components/modals/GoalFormModal";
 import { PaymentModal } from "@/components/modals/PaymentModal";
-import { AdvisorConversation } from "@/components/psychology/DebtAdvisorSheet";
-import { PsychologySettingsPanel } from "@/components/psychology/PsychologySettingsPanel";
 import { AppSideRail, AppTabBar, type AppTab } from "@/components/ui/AppTabBar";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { ScoreRing } from "@/components/ui/ScoreRing";
 import { AppIcon } from "@/components/ui/SurfaceCard";
-import { StatCard } from "@/components/ui/StatCard";
-import { StatusFilterTabs } from "@/components/ui/StatusFilterTabs";
 import { useToast } from "@/components/ui/Toast";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useAppPsychology } from "@/hooks/useAppPsychology";
@@ -149,39 +134,14 @@ export function DashboardPage() {
           onDelete={() => setPendingDelete(openGoal)}
         />
       ) : tab === "more" ? (
-        <section className="space-y-4">
-          <button
-            type="button"
-            onClick={() => changeTab("home")}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-primary"
-          >
-            <AppIcon icon={ArrowLeft} size={16} className="text-primary" />
-            Назад
-          </button>
-          <h1 className="text-2xl font-semibold tracking-tight">Настройки</h1>
-          {showAdvisor ? (
-            <AdvisorConversation
-              messages={psychology.advisorHistory}
-              onPrompt={(promptId) => psychology.askAdvisor(promptId, finance.state.items)}
-            />
-          ) : (
-            <PsychologySettingsPanel
-              privacy={psychology.privacy}
-              autopilot={psychology.autopilot}
-              onPrivacyChange={psychology.updatePrivacy}
-              onAutopilotChange={psychology.updateAutopilot}
-              hideAmounts={hideAmounts}
-            />
-          )}
-          <button
-            type="button"
-            onClick={() => setShowAdvisor((value) => !value)}
-            className="pill-btn-secondary inline-flex items-center gap-1.5"
-          >
-            <AppIcon icon={Sparkles} size={14} />
-            {showAdvisor ? "К настройкам" : "Советник"}
-          </button>
-        </section>
+        <DashboardMoreTab
+          showAdvisor={showAdvisor}
+          hideAmounts={hideAmounts}
+          psychology={psychology}
+          items={finance.state.items}
+          onBack={() => changeTab("home")}
+          onToggleAdvisor={() => setShowAdvisor((value) => !value)}
+        />
       ) : (
         <>
           <header className="mb-5 flex items-start justify-between gap-3">
@@ -202,211 +162,56 @@ export function DashboardPage() {
 
           <main className="space-y-5">
             {tab === "home" ? (
-              <>
-                <section className="space-y-3">
-                  <h2 className="text-base font-semibold">Сводка</h2>
-                  <div className="grid grid-cols-2 gap-3">
-                    <StatCard
-                      label="Я должен"
-                      value={money(debtRemainingCents)}
-                      icon={HandCoins}
-                      tone="peach"
-                    />
-                    <StatCard
-                      label="Накоплено"
-                      value={money(finance.globalFinance.totalAccumulatedCents)}
-                      icon={PiggyBank}
-                      tone="lilac"
-                    />
-                    <StatCard
-                      label="До целей"
-                      value={money(finance.globalFinance.totalRemainingToGoalCents)}
-                      icon={Target}
-                      tone="sand"
-                    />
-                  </div>
-                </section>
-
-                <ScoreRing
-                  value={score}
-                  label="Прогресс"
-                  caption={ringCaption}
-                />
-
-                {activeDebts.length > 0 && psychology.autopilot.enabled ? (
-                  <button type="button" onClick={applyAutopilot} className="pill-btn-primary w-full">
-                    Внести сейчас
-                  </button>
-                ) : null}
-
-                {homeGoals.length === 0 && homeDebts.length === 0 ? (
-                  <EmptyState
-                    icon={Inbox}
-                    title="Пока пусто"
-                  />
-                ) : null}
-                {homeGoals.length > 0 ? (
-                  <PreviewList
-                    title="Цели"
-                    items={homeGoals}
-                    hideAmounts={hideAmounts}
-                    onOpen={() => setTab("goals")}
-                    onOpenGoal={openGoalPage}
-                    onAddPayment={openPayment}
-                    onGoalTransfer={setTransferGoal}
-                    onGoalExpense={(item) => setExpenseGoal(item)}
-                    onDelete={setPendingDelete}
-                  />
-                ) : null}
-                {homeDebts.length > 0 ? (
-                  <PreviewList
-                    title="Долги"
-                    items={homeDebts}
-                    hideAmounts={hideAmounts}
-                    onOpen={() => setTab("debts")}
-                    onAddPayment={openPayment}
-                    onGoalTransfer={setTransferGoal}
-                    onGoalExpense={(item) => setExpenseGoal(item)}
-                    onDelete={setPendingDelete}
-                  />
-                ) : null}
-              </>
+              <DashboardHomeTab
+                debtRemainingCents={debtRemainingCents}
+                totalAccumulatedCents={finance.globalFinance.totalAccumulatedCents}
+                totalRemainingToGoalCents={finance.globalFinance.totalRemainingToGoalCents}
+                score={score}
+                ringCaption={ringCaption}
+                showAutopilotAction={activeDebts.length > 0 && psychology.autopilot.enabled}
+                homeGoals={homeGoals}
+                homeDebts={homeDebts}
+                hideAmounts={hideAmounts}
+                formatAmount={money}
+                onApplyAutopilot={applyAutopilot}
+                onOpenGoalsTab={() => setTab("goals")}
+                onOpenDebtsTab={() => setTab("debts")}
+                onOpenGoal={openGoalPage}
+                onAddPayment={openPayment}
+                onGoalTransfer={setTransferGoal}
+                onGoalExpense={setExpenseGoal}
+                onDelete={setPendingDelete}
+              />
             ) : null}
 
             {tab === "goals" || tab === "debts" ? (
-              <section className="space-y-4">
-                <div className="space-y-3">
-                  <h2 className="text-base font-semibold">
-                    {tab === "goals" ? "Цели" : "Долги"} ({listedItems.length})
-                  </h2>
-                  <label className="block space-y-1.5">
-                    <span className="flex min-h-12 items-center gap-2 rounded-full bg-surface-container-lowest px-4 shadow-[0_8px_20px_rgb(15_110_92_/_0.06)]">
-                      <AppIcon icon={Search} size={16} />
-                      <input
-                        name="q"
-                        type="search"
-                        autoComplete="off"
-                        aria-label="Поиск"
-                        value={recordQuery}
-                        onChange={(event) => setRecordQuery(event.target.value)}
-                        placeholder="Поиск"
-                        aria-describedby={recordQueryNormalized && listedItems.length === 0 ? "search-empty" : undefined}
-                        className="w-full bg-transparent py-3 text-sm text-on-surface placeholder:text-on-surface-variant focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                      />
-                    </span>
-                  </label>
-                  <StatusFilterTabs value={finance.statusFilter} onChange={finance.setStatusFilter} />
-                </div>
-
-                {tab === "goals" ? (
-                  <GoalSectionSummary items={listedItems} hideAmounts={hideAmounts} />
-                ) : null}
-
-                {listedItems.length === 0 ? (
-                  <div id={recordQueryNormalized ? "search-empty" : undefined}>
-                  <EmptyState
-                    icon={Inbox}
-                    title={recordQueryNormalized ? "Ничего не найдено" : "Пока пусто"}
-                    description={recordQueryNormalized ? "Другой запрос" : undefined}
-                    action={
-                      !recordQueryNormalized && finance.statusFilter !== "completed" ? (
-                        tab === "goals" ? (
-                          <button
-                            type="button"
-                            onClick={() => setShowAddGoal(true)}
-                            className="pill-btn-primary inline-flex items-center gap-1.5"
-                          >
-                            <AppIcon icon={Target} size={14} className="text-on-primary" />
-                            Новая цель
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setShowAddDebt(true)}
-                            className="pill-btn-secondary inline-flex items-center gap-1.5"
-                          >
-                            <AppIcon icon={HandCoins} size={14} />
-                            Новый долг
-                          </button>
-                        )
-                      ) : undefined
-                    }
-                  />
-                  </div>
-                ) : (
-                  <>
-                  <div className="grid gap-3 min-[600px]:hidden">
-                    <AnimatePresence mode="popLayout">
-                      {listedItems.map((item) => (
-                        <FinanceCard
-                          key={item.id}
-                          item={item}
-                          hideAmounts={hideAmounts}
-                          onAddPayment={openPayment}
-                          onAddAdvance={(amountCents, givenAt, note) => {
-                            finance.addDebtAdvance(item.id, amountCents, givenAt, note);
-                            showToast("Добавлено");
-                          }}
-                          onRecordPayment={(amountCents, paidAt) => {
-                            const result = finance.recordDebtPayment(item.id, amountCents, paidAt);
-                            showToast(result.ok ? "Операция сохранена" : (result.error ?? "Не удалось применить платёж"));
-                          }}
-                          showHistory={item.type === "DEBT"}
-                          onOpenGoal={openGoalPage}
-                          onGoalTransfer={setTransferGoal}
-                          onGoalExpense={() => setExpenseGoal(item)}
-                          onDelete={setPendingDelete}
-                        />
-                      ))}
-                    </AnimatePresence>
-                  </div>
-                  <div className="hidden gap-6 min-[600px]:grid min-[600px]:grid-cols-[minmax(220px,280px)_minmax(0,1fr)]">
-                    <ul className="space-y-2">
-                      {listedItems.map((item) => {
-                        const selected = selectedRecord?.id === item.id;
-                        return (
-                          <li key={item.id}>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedRecordId(item.id)}
-                              aria-current={selected ? "true" : undefined}
-                              className={`flex min-h-12 w-full items-center rounded-2xl px-4 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                                selected
-                                  ? "bg-primary-container text-on-primary-container"
-                                  : "bg-surface-container-lowest text-on-surface"
-                              }`}
-                            >
-                              {item.name}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    {selectedRecord ? (
-                      <FinanceCard
-                        key={selectedRecord.id}
-                        item={selectedRecord}
-                        hideAmounts={hideAmounts}
-                        onAddPayment={openPayment}
-                        showHistory={selectedRecord.type === "DEBT"}
-                        onAddAdvance={(amountCents, givenAt, note) => {
-                          finance.addDebtAdvance(selectedRecord.id, amountCents, givenAt, note);
-                          showToast("Добавлено");
-                        }}
-                        onRecordPayment={(amountCents, paidAt) => {
-                          const result = finance.recordDebtPayment(selectedRecord.id, amountCents, paidAt);
-                          showToast(result.ok ? "Операция сохранена" : (result.error ?? "Не удалось применить платёж"));
-                        }}
-                        onOpenGoal={openGoalPage}
-                        onGoalTransfer={setTransferGoal}
-                        onGoalExpense={() => setExpenseGoal(selectedRecord)}
-                        onDelete={setPendingDelete}
-                      />
-                    ) : null}
-                  </div>
-                  </>
-                )}
-              </section>
+              <DashboardItemsTab
+                tab={tab}
+                listedItems={listedItems}
+                selectedRecord={selectedRecord}
+                recordQuery={recordQuery}
+                recordQueryNormalized={recordQueryNormalized}
+                statusFilter={finance.statusFilter}
+                hideAmounts={hideAmounts}
+                onRecordQueryChange={setRecordQuery}
+                onStatusFilterChange={finance.setStatusFilter}
+                onSelectRecord={setSelectedRecordId}
+                onOpenAddGoal={() => setShowAddGoal(true)}
+                onOpenAddDebt={() => setShowAddDebt(true)}
+                onAddPayment={openPayment}
+                onAddAdvance={(id, amountCents, givenAt, note) => {
+                  finance.addDebtAdvance(id, amountCents, givenAt, note);
+                  showToast("Добавлено");
+                }}
+                onRecordPayment={(id, amountCents, paidAt) => {
+                  const result = finance.recordDebtPayment(id, amountCents, paidAt);
+                  showToast(result.ok ? "Операция сохранена" : (result.error ?? "Не удалось применить платёж"));
+                }}
+                onOpenGoal={openGoalPage}
+                onGoalTransfer={setTransferGoal}
+                onGoalExpense={setExpenseGoal}
+                onDelete={setPendingDelete}
+              />
             ) : null}
 
             {tab === "notes" ? <NotesPanel hideAmounts={hideAmounts} /> : null}
@@ -506,53 +311,5 @@ export function DashboardPage() {
         ]}
       />
     </>
-  );
-}
-
-function PreviewList({
-  title,
-  items,
-  hideAmounts,
-  onOpen,
-  onOpenGoal,
-  onAddPayment,
-  onGoalTransfer,
-  onGoalExpense,
-  onDelete,
-}: {
-  title: string;
-  items: FinancialItem[];
-  hideAmounts: boolean;
-  onOpen: () => void;
-  onOpenGoal?: (item: FinancialItem) => void;
-  onAddPayment: (item: FinancialItem, prefillCents?: number) => void;
-  onGoalTransfer: (item: FinancialItem) => void;
-  onGoalExpense: (item: FinancialItem) => void;
-  onDelete: (item: FinancialItem) => void;
-}) {
-  return (
-    <section className="space-y-3">
-      <button
-        type="button"
-        onClick={onOpen}
-        className="inline-flex min-h-12 items-center rounded-full bg-surface-container-lowest px-4 text-base font-semibold text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        {title}
-      </button>
-      <div className="grid gap-3">
-        {items.map((item) => (
-          <FinanceCard
-            key={item.id}
-            item={item}
-            hideAmounts={hideAmounts}
-            onAddPayment={onAddPayment}
-            onOpenGoal={onOpenGoal}
-            onGoalTransfer={onGoalTransfer}
-            onGoalExpense={() => onGoalExpense(item)}
-            onDelete={onDelete}
-          />
-        ))}
-      </div>
-    </section>
   );
 }

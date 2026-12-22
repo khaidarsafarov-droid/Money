@@ -379,7 +379,7 @@ internal fun PhoneHomeLayout(
                 ),
             ) {
                 if (page == HomeTab.Home) {
-                    homeFinora(
+                    homeOverviewSections(
                         goals = goals,
                         debtors = allDebtors,
                         owedToMeCents = debtMetrics.owedToMeCents,
@@ -589,7 +589,7 @@ internal fun PhoneHomeLayout(
                 modifier = Modifier.padding(horizontal = MoneySpacing.lg, vertical = MoneySpacing.sm),
             )
             activeDebts.forEach { debtor ->
-                FinoraDebtRow(
+                HomeDebtRow(
                     debtor = debtor,
                     hideAmounts = privacySettings.hideAmounts,
                     onClick = {

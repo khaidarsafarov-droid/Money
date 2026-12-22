@@ -32,7 +32,7 @@ class Phase2HomeRenderTest {
     fun homeBalanceEyeAndQuickActionsMeasure() {
         render(widthPx = 1080, heightPx = 1920) {
             LazyColumn {
-                homeFinora(
+                homeOverviewSections(
                     goals = emptyList(),
                     debtors = listOf(sampleDebtor()),
                     owedToMeCents = 10_000,
