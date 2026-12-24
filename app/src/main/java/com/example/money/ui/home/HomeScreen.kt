@@ -506,92 +506,8 @@ fun HomeScreen(
         }
     }
 
-    HomeDialogs(
-        context = context,
-        app = app,
-        scope = scope,
-        showMessage = ::showMessage,
-        onPaymentRecorded = { debtor, paymentId ->
-            offerUndo(
-                message = paymentNeutralMessage,
-                undo = {
-                    scope.launch { debtorsViewModel.undoPaymentSync(debtor.id, paymentId) }
-                },
-            )
-        },
-        openContactHistory = openContactHistory,
-        debtorsViewModel = debtorsViewModel,
-        budgetViewModel = budgetViewModel,
-        goalViewModel = goalViewModel,
-        noteViewModel = noteViewModel,
-        debtTab = debtTab,
-        availableBalanceCents = availableBalanceCents,
-        allDebtors = allDebtors,
-        privacySettings = privacySettings,
-        personalBranchSettings = personalBranchSettings,
-        goals = goals,
-        goalActions = goalActions,
-        goalMetrics = goalMetrics,
-        advisorMessages = advisorMessages,
-        currencyRegion = currencyRegion,
-        celebrationDebtor = celebrationDebtor,
-        pendingCalendarClose = pendingCalendarClose,
-        addHighlight = addHighlight,
-        addSheetActions = addSheetActions,
-        showAddDebtorDialogState = showAddDebtorDialogState,
-        editDebtorState = editDebtorState,
-        contactHistoryTargetState = contactHistoryTargetState,
-        remindDebtorState = remindDebtorState,
-        showDebtPaymentDialogState = showDebtPaymentDialogState,
-        debtPaymentPrefillCentsState = debtPaymentPrefillCentsState,
-        showIncomeIdeasState = showIncomeIdeasState,
-        showTransferDialogState = showTransferDialogState,
-        showGoalTransferDialogState = showGoalTransferDialogState,
-        showExpenseDialogState = showExpenseDialogState,
-        goalExpenseTargetState = goalExpenseTargetState,
-        showAddGoalDialogState = showAddGoalDialogState,
-        progressLogGoalState = progressLogGoalState,
-        editGoalState = editGoalState,
-        showNoteFormState = showNoteFormState,
-        openNoteIdState = openNoteIdState,
-        showCurrencyPickerState = showCurrencyPickerState,
-        showAddSheetState = showAddSheetState,
-        showAdvisorSheetState = showAdvisorSheetState,
-        noteDebtDraft = noteDebtDraft,
-        onNoteDebtDraftConsumed = { noteDebtDraft = null },
-        onDebtWithDueDateSaved = {
-            requestNotificationPermissionIfNeeded(NotificationPermissionReason.FIRST_DUE_DEBT)
-        },
-        onPaymentFromAddSheet = {
-            val unpaid = allDebtors.filter { !it.isPaid }
-            when (unpaid.size) {
-                0 -> showAddDebtorDialog = true
-                1 -> {
-                    debtPaymentPrefillCents = 0L
-                    showDebtPaymentDialog = unpaid.first()
-                }
-                else -> {
-                    debtPaymentPrefillCents = 0L
-                    showDebtPaymentDialog = unpaid.first()
-                }
-            }
-        },
-        onPhotoFromAddSheet = {
-            if (importFromPhoto) showDebtAddMenu = true else showAddDebtorDialog = true
-        },
-    )
-
-    HomeDebtPhotoReviewHost(
-        controller = photoImport,
-        scope = scope,
-        debtorsViewModel = debtorsViewModel,
-        debtTab = debtTab,
-        currencyCode = currencyRegion.currencyCode,
-        showMessage = ::showMessage,
-        onRequestDueDebtNotification = requestNotificationPermissionIfNeeded,
-    )
-
-    BoxWithConstraints(modifier = modifier) {
+    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isTablet = isTabletWidth(maxWidth)
         val syncState by app.syncService.connectionState.collectAsStateWithLifecycle()
 
@@ -614,7 +530,14 @@ fun HomeScreen(
                 HomeBackTarget.TabToHome -> selectedTab = HomeTab.Home.ordinal
             }
         }
-        BackHandler(enabled = backTarget != HomeBackTarget.None, onBack = ::navigateHomeBack)
+        val inWindowOverlayOpen = showAddSheet ||
+            showDebtAddMenu ||
+            historyDebtorState.value != null ||
+            photoImport.getLines() != null
+        BackHandler(
+            enabled = backTarget != HomeBackTarget.None && !inWindowOverlayOpen,
+            onBack = ::navigateHomeBack,
+        )
         LaunchedEffect(debtTab) {
             if (debtTab != DebtTab.Calendar) lastDebtListTab = debtTab
         }
@@ -1078,6 +1001,106 @@ fun HomeScreen(
             )
         }
         }
+    }
+
+    HomeDebtPhotoReviewHost(
+        controller = photoImport,
+        scope = scope,
+        debtorsViewModel = debtorsViewModel,
+        debtTab = debtTab,
+        currencyCode = currencyRegion.currencyCode,
+        showMessage = ::showMessage,
+        onRequestDueDebtNotification = requestNotificationPermissionIfNeeded,
+    )
+
+    HomeDialogs(
+        context = context,
+        app = app,
+        scope = scope,
+        showMessage = ::showMessage,
+        onPaymentRecorded = { debtor, paymentId ->
+            offerUndo(
+                message = paymentNeutralMessage,
+                undo = {
+                    scope.launch { debtorsViewModel.undoPaymentSync(debtor.id, paymentId) }
+                },
+            )
+        },
+        openContactHistory = openContactHistory,
+        debtorsViewModel = debtorsViewModel,
+        budgetViewModel = budgetViewModel,
+        goalViewModel = goalViewModel,
+        noteViewModel = noteViewModel,
+        debtTab = debtTab,
+        availableBalanceCents = availableBalanceCents,
+        allDebtors = allDebtors,
+        privacySettings = privacySettings,
+        personalBranchSettings = personalBranchSettings,
+        goals = goals,
+        goalActions = goalActions,
+        goalMetrics = goalMetrics,
+        advisorMessages = advisorMessages,
+        currencyRegion = currencyRegion,
+        celebrationDebtor = celebrationDebtor,
+        pendingCalendarClose = pendingCalendarClose,
+        addHighlight = addHighlight,
+        addSheetActions = addSheetActions,
+        showAddDebtorDialogState = showAddDebtorDialogState,
+        editDebtorState = editDebtorState,
+        contactHistoryTargetState = contactHistoryTargetState,
+        remindDebtorState = remindDebtorState,
+        showDebtPaymentDialogState = showDebtPaymentDialogState,
+        debtPaymentPrefillCentsState = debtPaymentPrefillCentsState,
+        showIncomeIdeasState = showIncomeIdeasState,
+        showTransferDialogState = showTransferDialogState,
+        showGoalTransferDialogState = showGoalTransferDialogState,
+        showExpenseDialogState = showExpenseDialogState,
+        goalExpenseTargetState = goalExpenseTargetState,
+        showAddGoalDialogState = showAddGoalDialogState,
+        progressLogGoalState = progressLogGoalState,
+        editGoalState = editGoalState,
+        showNoteFormState = showNoteFormState,
+        openNoteIdState = openNoteIdState,
+        showCurrencyPickerState = showCurrencyPickerState,
+        showAddSheetState = showAddSheetState,
+        showAdvisorSheetState = showAdvisorSheetState,
+        noteDebtDraft = noteDebtDraft,
+        onNoteDebtDraftConsumed = { noteDebtDraft = null },
+        onDebtWithDueDateSaved = {
+            requestNotificationPermissionIfNeeded(NotificationPermissionReason.FIRST_DUE_DEBT)
+        },
+        onPaymentFromAddSheet = {
+            val unpaid = allDebtors.filter { !it.isPaid }
+            when (unpaid.size) {
+                0 -> showAddDebtorDialog = true
+                1 -> {
+                    debtPaymentPrefillCents = 0L
+                    showDebtPaymentDialog = unpaid.first()
+                }
+                else -> {
+                    debtPaymentPrefillCents = 0L
+                    showDebtPaymentDialog = unpaid.first()
+                }
+            }
+        },
+        onPhotoFromAddSheet = {
+            if (importFromPhoto) showDebtAddMenu = true else showAddDebtorDialog = true
+        },
+    )
+
+    BackHandler(
+        enabled = showAddSheet ||
+            showDebtAddMenu ||
+            historyDebtorState.value != null ||
+            photoImport.getLines() != null,
+    ) {
+        when {
+            photoImport.getLines() != null -> photoImport.clearLines()
+            showDebtAddMenu -> showDebtAddMenu = false
+            showAddSheet -> showAddSheet = false
+            historyDebtorState.value != null -> historyDebtorState.value = null
+        }
+    }
     }
 
 }

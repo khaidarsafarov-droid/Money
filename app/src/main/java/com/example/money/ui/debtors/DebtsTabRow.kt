@@ -6,6 +6,7 @@ import com.example.money.domain.model.DebtorFilter
 
 import com.example.money.domain.model.DebtTab
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -209,6 +210,10 @@ internal fun DebtFilterAndSearch(
             searchOpen = true
             onSearchOpened()
         }
+    }
+    BackHandler(enabled = showSearch) {
+        searchOpen = false
+        if (debtSearchQuery.isNotBlank()) onDebtSearchQueryChange("")
     }
     Column(
         modifier = modifier,

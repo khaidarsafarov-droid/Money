@@ -30,6 +30,8 @@ android {
     }
 
     defaultConfig {
+        // Play / release identity. Debug overrides this so local installs update
+        // the existing sideloaded app instead of creating a second empty package.
         applicationId = "com.finhome.money"
         minSdk = 24
         targetSdk = 36
@@ -74,6 +76,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     lint {
         baseline = file("lint-baseline.xml")
@@ -93,6 +96,12 @@ android {
         jniLibs {
             useLegacyPackaging = true
         }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.applicationId.set("com.example.money")
     }
 }
 
