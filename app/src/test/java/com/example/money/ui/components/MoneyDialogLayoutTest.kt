@@ -15,7 +15,6 @@ import com.example.money.domain.model.SavingsGoal
 import com.example.money.settings.CurrencyRegion
 import com.example.money.ui.goal.GoalActionsDialog
 import com.example.money.ui.goal.GoalFormDialog
-import com.example.money.ui.notes.NoteFormDialog
 import com.example.money.ui.settings.CurrencyPickerDialog
 import com.example.money.ui.theme.MoneyTheme
 import org.junit.Assert.assertTrue
@@ -121,13 +120,6 @@ class MoneyDialogLayoutTest {
                 onToggleAction = { _, _ -> },
                 onDeleteAction = {},
             )
-        }
-    }
-
-    @Test
-    fun noteFormDialogMeasuresInsideMoneyDialog() {
-        renderDialog(widthPx = 1080, heightPx = 1920) {
-            NoteFormDialog(onDismiss = {}, onConfirm = { _, _ -> })
         }
     }
 

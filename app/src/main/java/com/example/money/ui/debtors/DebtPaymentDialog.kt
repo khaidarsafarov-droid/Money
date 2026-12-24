@@ -58,6 +58,7 @@ fun DebtPaymentDialog(
     }
 
     val context = LocalContext.current
+    val exceedsRemaining = stringResource(R.string.error_payment_exceeds_remaining)
     val extraHintCents = DebtExtraPaymentEngine.SUGGESTED_EXTRA_CENTS
     val extraImpact = remember(debtor.id, debtor.remainingAmountCents) {
         DebtExtraPaymentEngine.calculateImpact(debtor, extraHintCents)
@@ -72,7 +73,7 @@ fun DebtPaymentDialog(
         }
         val amountCents = InputValidators.parseAmount(amountText) ?: return
         if (amountCents > debtor.remainingAmountCents) {
-            amountError = context.getString(R.string.error_payment_exceeds_remaining)
+            amountError = exceedsRemaining
             shake.shake()
             return
         }

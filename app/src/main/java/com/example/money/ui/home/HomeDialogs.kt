@@ -33,7 +33,6 @@ import com.example.money.ui.goal.GoalTopUpSheet
 import com.example.money.ui.budget.BudgetActionResult
 import com.example.money.ui.budget.BudgetViewModel
 import com.example.money.ui.debtors.ContactDebtHistorySheet
-import com.example.money.ui.debtors.DebtAdvisorBottomSheet
 import com.example.money.ui.debtors.DebtCelebrationDialog
 import com.example.money.ui.debtors.DebtMessageChannelSheet
 import com.example.money.ui.debtors.DebtHistorySheet
@@ -42,11 +41,9 @@ import com.example.money.domain.model.DebtTab
 import com.example.money.ui.debtors.DebtorFormDialog
 import com.example.money.ui.debtors.DebtorsViewModel
 import com.example.money.ui.debtors.AdvisorChatMessage
-import com.example.money.ui.debtors.IncomeIdeasDialog
 import com.example.money.ui.goal.GoalFormDialog
 import com.example.money.ui.goal.GoalProgressLogDialog
 import com.example.money.ui.goal.GoalViewModel
-import com.example.money.ui.notes.NoteFormDialog
 import com.example.money.ui.notes.NoteViewModel
 import com.example.money.ui.settings.CurrencyPickerDialog
 import kotlinx.coroutines.CoroutineScope
@@ -280,13 +277,6 @@ internal fun HomeDialogs(
             )
         }
     }
-    if (showIncomeIdeas) {
-        IncomeIdeasDialog(
-            debtors = allDebtors,
-            hideAmounts = privacySettings.hideAmounts,
-            onDismiss = { showIncomeIdeas = false },
-        )
-    }
     val recentCategories = budgetViewModel.monthCategorySpend.collectAsStateWithLifecycle().value
         .map { it.category }
         .filter { it.isNotBlank() }
@@ -409,15 +399,6 @@ internal fun HomeDialogs(
             },
         )
     }
-    if (showNoteForm) {
-        NoteFormDialog(
-            onDismiss = { showNoteForm = false },
-            onConfirm = { title, kind ->
-                showNoteForm = false
-                noteViewModel.addNote(title, kind) { id -> openNoteId = id }
-            },
-        )
-    }
     if (showCurrencyPicker) {
         CurrencyPickerDialog(
             selected = currencyRegion,
@@ -426,30 +407,6 @@ internal fun HomeDialogs(
                 showCurrencyPicker = false
                 scope.launch { app.preferencesStore.setCurrencyRegion(region) }
             },
-        )
-    }
-    if (showAdvisorSheet) {
-        val accumulatedCents = goalMetrics.totalAccumulatedCents
-        val remainingCents = goalMetrics.totalRemainingToGoalCents
-        DebtAdvisorBottomSheet(
-            debts = allDebtors,
-            messages = advisorMessages,
-            onPromptSelected = { promptId ->
-                debtorsViewModel.askAdvisor(
-                    promptId = promptId,
-                    totalAccumulatedCents = accumulatedCents,
-                    remainingToGoalCents = remainingCents,
-                )
-            },
-            onFreeText = { text ->
-                debtorsViewModel.askAdvisorFreeText(
-                    text = text,
-                    totalAccumulatedCents = accumulatedCents,
-                    remainingToGoalCents = remainingCents,
-                )
-            },
-            onClearHistory = debtorsViewModel::clearAdvisorHistory,
-            onDismiss = { showAdvisorSheet = false },
         )
     }
 }

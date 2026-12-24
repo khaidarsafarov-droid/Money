@@ -34,15 +34,6 @@ class Phase3GoalsTest {
         assertEquals(GoalHistoryKind.ACTION, items.first().kind)
     }
 
-    @Test
-    fun myGoalHubHasPlanMotivationAndProgressTabs() {
-        assertEquals(
-            listOf(GoalHubTab.PLAN, GoalHubTab.MOTIVATION, GoalHubTab.PROGRESS),
-            GoalHubTab.entries,
-        )
-        assertTrue(GoalHubTab.entries.size == 3)
-    }
-
     private fun goal(id: Long, current: Long, target: Long) = SavingsGoal(
         id = id,
         name = "Цель $id",

@@ -70,7 +70,6 @@ import androidx.compose.material.icons.rounded.People
 import com.example.money.ui.components.MoneyEmptyState
 import com.example.money.ui.theme.MoneyMotion
 import com.example.money.ui.util.systemMotionEnabled
-import com.example.money.ui.notes.NotesPage
 import com.example.money.ui.components.GoalsSectionSummary
 import com.example.money.ui.components.HomePreviewCards
 import com.example.money.ui.components.SyncStatusIndicator
@@ -80,7 +79,6 @@ import com.example.money.settings.AppMode
 import com.example.money.settings.AutopilotSettings
 import com.example.money.settings.PrivacySettings
 import com.example.money.ui.debtors.DebtCalendarTab
-import com.example.money.ui.debtors.DebtCheckInSheet
 import com.example.money.ui.debtors.DebtFilterAndSearch
 import com.example.money.ui.debtors.DebtTabRow
 import com.example.money.domain.model.DebtorFilter
@@ -294,34 +292,7 @@ fun TabletHomeLayout(
                 }
             }
 
-            if (false && section == HomeSection.Notes) {
-                NotesPage(
-                    notes = notes,
-                    lines = noteLines,
-                    openNoteId = openNoteId,
-                    onOpenNote = onOpenNote,
-                    onCloseNote = onCloseNote,
-                    onUpdateNote = onUpdateNote,
-                    onSetMark = onSetMark,
-                    onSetClosed = onSetClosed,
-                    onDeleteNote = onDeleteNote,
-                    onConvertToDebt = onConvertNoteToDebt,
-                    onAddLine = onAddLine,
-                    onUpdateLine = onUpdateLine,
-                    onDeleteLine = onDeleteLine,
-                    hideAmounts = privacySettings.hideAmounts,
-                    onNoteTitleChange = onNoteTitleChange,
-                    onNoteBodyChange = onNoteBodyChange,
-                    onFlushNoteDraft = onFlushNoteDraft,
-                    noteDraftBlocksRemote = noteDraftBlocksRemote,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .padding(top = safeTop, bottom = safeBottom, end = safeEnd)
-                        .consumeWindowInsets(innerPadding)
-                        .imePadding(),
-                )
-            } else {
+            run {
             val goalEntrance = rememberListEntrance("tablet-goals")
             val debtEntrance = rememberListEntrance("tablet-debts")
             LazyColumn(

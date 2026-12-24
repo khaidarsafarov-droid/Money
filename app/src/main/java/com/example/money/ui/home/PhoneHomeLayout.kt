@@ -122,15 +122,12 @@ import com.example.money.domain.util.GoalProgress
 import com.example.money.domain.util.GoalPsychologyEngines
 import com.example.money.domain.util.MoneyMath
 import com.example.money.ui.debtors.ContactDebtHistorySheet
-import com.example.money.ui.debtors.DebtAdvisorBottomSheet
 import com.example.money.ui.debtors.DebtCelebrationDialog
 import com.example.money.ui.debtors.DebtListViewModel
 import com.example.money.domain.model.DebtTab
 import com.example.money.domain.model.DebtorSort
 import com.example.money.domain.model.DebtorFilter
 import com.example.money.ui.debtors.DebtorsViewModel
-import com.example.money.ui.debtors.IncomeIdeasDialog
-import com.example.money.ui.notes.NotesPage
 import com.example.money.ui.goal.GoalViewModel
 import com.example.money.settings.AppMode
 import com.example.money.settings.UserProfile

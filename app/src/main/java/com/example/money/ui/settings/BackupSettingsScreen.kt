@@ -318,11 +318,6 @@ fun BackupSettingsScreen(
             item {
                 LastBackupCard(state)
             }
-            item {
-                TextButton(onClick = onOpenSync, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.sync_settings_title))
-                }
-            }
             if (state.remoteFiles.isNotEmpty()) {
                 item {
                     Text(

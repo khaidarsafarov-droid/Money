@@ -16,7 +16,6 @@ import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.settings.CurrencyRegion
-import com.example.money.ui.clients.ClientRow
 import com.example.money.ui.components.GoalListItem
 import com.example.money.ui.debtors.DebtSectionTotal
 import com.example.money.domain.model.DebtTab
@@ -76,25 +75,6 @@ class ScreensAuditPreviewRenderTest {
         assertTrue(bitmap.height <= (72 * density).toInt())
         save(bitmap, "debt_section_total.png")
         assertTrue(countNear(bitmap, 0xFF0B6E5B.toInt()) > 20)
-    }
-
-    @Test
-    fun clientRowShowsNameAndCurrency() {
-        val bitmap = render(width = 900, height = 160) {
-            Surface(color = MaterialTheme.colorScheme.surface) {
-                ClientRow(
-                    client = Client(name = "Анна", company = "Студия", debtCents = 12_000),
-                    currency = CurrencyRegion.US,
-                    onClick = {},
-                    onQuickPayment = {},
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                )
-            }
-        }
-        save(bitmap, "client_row.png")
-        assertTrue(bitmap.width == 900)
     }
 
     @Test

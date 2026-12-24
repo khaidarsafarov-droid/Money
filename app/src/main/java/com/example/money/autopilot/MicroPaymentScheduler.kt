@@ -15,20 +15,11 @@ object MicroPaymentScheduler {
     private const val UNIQUE_WORK_NAME = "micro_payment_daily"
 
     suspend fun syncSchedule(context: Context) {
-        val app = context.applicationContext as MoneyApplication
-        val settings = app.preferencesStore.autopilotSettings.first()
-        if (settings.enabled) {
-            enqueue(context, settings.reminderHour, settings.reminderMinute)
-        } else {
-            cancel(context)
-        }
+        cancel(context)
     }
 
     fun enqueueNextFromSettings(context: Context) {
-        val app = context.applicationContext as? MoneyApplication ?: return
-        app.applicationScope.launch {
-            syncSchedule(context)
-        }
+        cancel(context)
     }
 
     fun enqueue(context: Context, hour: Int, minute: Int) {

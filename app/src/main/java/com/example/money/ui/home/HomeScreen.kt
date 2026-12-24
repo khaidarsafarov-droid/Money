@@ -12,11 +12,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.Alignment
 import androidx.core.content.FileProvider
 import com.example.money.domain.model.DebtType
-import com.example.money.domain.util.ParsedDebtLine
 import com.example.money.export.DebtHistoryShare
-import com.example.money.ocr.DebtPhotoFiles
-import com.example.money.ocr.DebtPhotoOcr
-import com.example.money.ui.debtors.DebtPhotoReviewSheet
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -323,9 +319,6 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     var showWorkClients by rememberSaveable { mutableStateOf(false) }
     var lastDebtListTab by rememberSaveable { mutableStateOf(DebtTab.OwesMe) }
-    val photoImport = rememberHomeDebtPhotoImport(scope = scope)
-    val startDebtCamera = photoImport.startCamera
-    val startDebtGallery = photoImport.startGallery
     val importFromPhoto = false
     var tabletSection by remember {
         mutableStateOf(
@@ -542,8 +535,7 @@ fun HomeScreen(
         }
         val inWindowOverlayOpen = showAddSheet ||
             showDebtAddMenu ||
-            historyDebtorState.value != null ||
-            photoImport.getLines() != null
+            historyDebtorState.value != null
         BackHandler(
             enabled = backTarget != HomeBackTarget.None && !inWindowOverlayOpen,
             onBack = ::navigateHomeBack,
@@ -1009,12 +1001,6 @@ fun HomeScreen(
                 }
             },
         )
-        HomeDebtPhotoOverlays(
-            showDebtAddMenu = showDebtAddMenu,
-            onDismissDebtAddMenu = { showDebtAddMenu = false },
-            onManualAdd = { showAddDebtorDialog = true },
-            controller = photoImport,
-        )
         if (celebratedGoalIds.isNotEmpty()) {
             PeakEndCelebration(
                 title = stringResource(R.string.celebration_goal_title),
@@ -1023,16 +1009,6 @@ fun HomeScreen(
         }
         }
     }
-
-    HomeDebtPhotoReviewHost(
-        controller = photoImport,
-        scope = scope,
-        debtorsViewModel = debtorsViewModel,
-        debtTab = debtTab,
-        currencyCode = currencyRegion.currencyCode,
-        showMessage = ::showMessage,
-        onRequestDueDebtNotification = requestNotificationPermissionIfNeeded,
-    )
 
     HomeDialogs(
         context = context,
@@ -1112,11 +1088,9 @@ fun HomeScreen(
     BackHandler(
         enabled = showAddSheet ||
             showDebtAddMenu ||
-            historyDebtorState.value != null ||
-            photoImport.getLines() != null,
+            historyDebtorState.value != null
     ) {
         when {
-            photoImport.getLines() != null -> photoImport.clearLines()
             showDebtAddMenu -> showDebtAddMenu = false
             showAddSheet -> showAddSheet = false
             historyDebtorState.value != null -> historyDebtorState.value = null

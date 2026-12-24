@@ -44,6 +44,16 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
+data class AdvisorChatMessage(
+    val role: AdvisorRole,
+    val text: String,
+)
+
+enum class AdvisorRole {
+    USER,
+    ADVISOR,
+}
+
 class DebtorsViewModel(
     private val debtorRepository: DebtorRepository,
     private val debtReminderScheduler: DebtReminderScheduler,
@@ -215,23 +225,7 @@ class DebtorsViewModel(
         totalAccumulatedCents: Long = 0L,
         remainingToGoalCents: Long = 0L,
     ) {
-        viewModelScope.launch {
-            val debts = allDebtorsList.value
-            val strategy = AutopilotStrategy.fromStored(
-                preferencesStore.goalPsychologyProfile.first().payoffStrategy,
-            )
-            val updated = buildAdvisorMessages(
-                promptId = promptId,
-                debts = debts,
-                previous = _advisorMessages.value,
-                rawText = rawText,
-                totalAccumulatedCents = totalAccumulatedCents,
-                remainingToGoalCents = remainingToGoalCents,
-                payoffStrategy = strategy,
-            )
-            _advisorMessages.value = updated
-            preferencesStore.writeAdvisorHistoryJson(encodeAdvisorMessages(updated))
-        }
+        // Advisor UI is removed; keep the method so leftover call sites compile.
     }
 
     fun askAdvisorFreeText(
@@ -646,18 +640,7 @@ class DebtorsViewModel(
         debtorRepository.stagedDebtors().forEach(::deleteDebtor)
     }
 
-    suspend fun applyMicroPaymentSync(): DebtAutopilotEngine.MicroPaymentPlan? {
-        val settings = preferencesStore.autopilotSettings.first()
-        val plan = DebtAutopilotEngine.planMicroPayment(allDebtorsList.value, settings) ?: return null
-        val debtor = debtorRepository.getDebtorById(plan.debtorId) ?: return null
-        val affectsBalance = debtor.debtType == DebtType.CREDITOR
-        val ok = processPaymentSync(
-            debtorId = plan.debtorId,
-            amountCents = plan.amountCents,
-            affectsBalance = affectsBalance,
-        )
-        return if (ok) plan else null
-    }
+    suspend fun applyMicroPaymentSync(): DebtAutopilotEngine.MicroPaymentPlan? = null
 
     fun markAsPaid(id: Long) {
         viewModelScope.launch {

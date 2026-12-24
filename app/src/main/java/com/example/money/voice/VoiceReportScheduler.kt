@@ -15,23 +15,11 @@ object VoiceReportScheduler {
     private const val UNIQUE_WORK_NAME = "voice_report_daily"
 
     suspend fun syncSchedule(context: Context) {
-        val app = context.applicationContext as MoneyApplication
-        val settings = app.preferencesStore.voiceReportSettings.first()
-        if (settings.enabled) {
-            enqueue(context, settings.reportHour, settings.reportMinute)
-        } else {
-            cancel(context)
-        }
+        cancel(context)
     }
 
     fun enqueueNextFromSettings(context: Context) {
-        val app = context.applicationContext as? MoneyApplication ?: return
-        app.applicationScope.launch {
-            val settings = app.preferencesStore.voiceReportSettings.first()
-            if (settings.enabled) {
-                enqueue(context, settings.reportHour, settings.reportMinute)
-            }
-        }
+        cancel(context)
     }
 
     fun enqueue(context: Context, hour: Int, minute: Int) {

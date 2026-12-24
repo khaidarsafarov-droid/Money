@@ -41,11 +41,7 @@ import com.example.money.settings.UserProfile
 import com.example.money.ui.theme.MoneyMotion
 import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.systemMotionEnabled
-import com.example.money.ui.clients.ClientDetailScreen
-import com.example.money.ui.clients.ClientEditorScreen
-import com.example.money.ui.clients.ClientListScreen
 import com.example.money.ui.goal.GoalDetailScreen
-import com.example.money.ui.goal.GoalScreen
 import com.example.money.ui.home.HomeLaunchConfig
 import com.example.money.ui.home.HomeScreen
 import com.example.money.settings.OnboardingPreferences
@@ -53,13 +49,10 @@ import com.example.money.ui.onboarding.OnboardingScreen
 import com.example.money.ui.onboarding.OnboardingSessionViewModel
 import com.example.money.ui.settings.AppearanceSettingsScreen
 import com.example.money.ui.settings.AppLanguageScreen
-import com.example.money.ui.settings.AutopilotSettingsScreen
 import com.example.money.ui.settings.BackupSettingsScreen
 import com.example.money.ui.settings.CalendarSettingsScreen
 import com.example.money.ui.settings.DebtNotificationSettingsScreen
 import com.example.money.ui.settings.PrivacySettingsScreen
-import com.example.money.ui.settings.SyncPairingScreen
-import com.example.money.ui.settings.VoiceSettingsScreen
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import androidx.compose.material3.MaterialTheme
@@ -194,20 +187,20 @@ fun MoneyNavHost(
                     )
                 },
                 onLaunchConfigConsumed = onLaunchConfigConsumed,
-                onOpenVoiceSettings = { navController.navigate(AppRoutes.VOICE_SETTINGS) },
+                onOpenVoiceSettings = {},
                 onOpenAppLanguage = { navController.navigate(AppRoutes.APP_LANGUAGE) },
                 onOpenAppearanceSettings = { navController.navigate(AppRoutes.APPEARANCE_SETTINGS) },
                 onOpenPrivacySettings = { navController.navigate(AppRoutes.PRIVACY_SETTINGS) },
                 onOpenTrash = { navController.navigate(AppRoutes.TRASH) },
-                onOpenAutopilotSettings = { navController.navigate(AppRoutes.AUTOPILOT_SETTINGS) },
+                onOpenAutopilotSettings = {},
                 onOpenCalendarSettings = { navController.navigate(AppRoutes.CALENDAR_SETTINGS) },
                 onOpenDebtNotificationSettings = { navController.navigate(AppRoutes.DEBT_NOTIFICATION_SETTINGS) },
                 onOpenReminders = { navController.navigate(AppRoutes.REMINDERS_SETTINGS) },
                 onOpenBetaTools = {},
                 onOpenBackupSettings = { navController.navigate(AppRoutes.BACKUP_SETTINGS) },
-                onOpenSyncSettings = { navController.navigate(AppRoutes.SYNC_SETTINGS) },
-                onOpenGoalHub = { navController.navigate(AppRoutes.GOAL_HUB) },
-                onOpenClients = { navController.navigate(AppRoutes.CLIENTS) },
+                onOpenSyncSettings = {},
+                onOpenGoalHub = {},
+                onOpenClients = {},
                 onOpenGoalDetail = { id -> navController.navigate(AppRoutes.goalDetail(id)) },
             )
             }
@@ -223,14 +216,6 @@ fun MoneyNavHost(
                     onBack = { navController.popBackStack() },
                 )
             }
-            }
-        }
-        composable(AppRoutes.GOAL_HUB) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
-            GoalScreen(
-                onBack = { navController.popBackStack() },
-                onOpenDebts = { navController.popBackStack() },
-            )
             }
         }
         composable(AppRoutes.APP_LANGUAGE) {
@@ -254,14 +239,6 @@ fun MoneyNavHost(
         composable(AppRoutes.TRASH) {
             MoneyDestination(onBack = { navController.popBackStack() }) {
             com.example.money.ui.trash.TrashScreen(onBack = { navController.popBackStack() })
-            }
-        }
-        composable(AppRoutes.AUTOPILOT_SETTINGS) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
-            AutopilotSettingsScreen(
-                onBack = { navController.popBackStack() },
-                onOpenGoalHub = { navController.navigate(AppRoutes.GOAL_HUB) },
-            )
             }
         }
         composable(AppRoutes.CALENDAR_SETTINGS) {
@@ -293,63 +270,11 @@ fun MoneyNavHost(
             )
             }
         }
-        composable(AppRoutes.VOICE_SETTINGS) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
-            VoiceSettingsScreen(onBack = { navController.popBackStack() })
-            }
-        }
         composable(AppRoutes.BACKUP_SETTINGS) {
             MoneyDestination(onBack = { navController.popBackStack() }) {
             BackupSettingsScreen(
                 onBack = { navController.popBackStack() },
-                onOpenSync = { navController.navigate(AppRoutes.SYNC_SETTINGS) },
             )
-            }
-        }
-        composable(AppRoutes.SYNC_SETTINGS) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
-            SyncPairingScreen(onBack = { navController.popBackStack() })
-            }
-        }
-        composable(AppRoutes.CLIENTS) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
-            ClientListScreen(
-                onBack = { navController.popBackStack() },
-                onOpenClient = { id -> navController.navigate(AppRoutes.clientDetail(id)) },
-                onCreateClient = { navController.navigate(AppRoutes.CLIENT_NEW) },
-            )
-            }
-        }
-        composable(AppRoutes.CLIENT_NEW) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
-            ClientEditorScreen(clientId = null, onBack = { navController.popBackStack() })
-            }
-        }
-        composable(AppRoutes.CLIENT_EDIT) { entry ->
-            val clientId = entry.arguments?.getString("clientId")?.toLongOrNull()
-            MoneyDestination(onBack = { navController.popBackStack() }) {
-            if (clientId == null) {
-                navController.popBackStack()
-            } else {
-                ClientEditorScreen(clientId = clientId, onBack = { navController.popBackStack() })
-            }
-            }
-        }
-        composable(AppRoutes.CLIENT_DETAIL) { entry ->
-            val clientId = entry.arguments?.getString("clientId")?.toLongOrNull()
-            MoneyDestination(onBack = { navController.popBackStack() }) {
-            if (clientId == null) {
-                navController.popBackStack()
-            } else {
-                ClientDetailScreen(
-                    clientId = clientId,
-                    onBack = { navController.popBackStack() },
-                    onEdit = { id -> navController.navigate(AppRoutes.clientEdit(id)) },
-                    onDebtWithDueDateSaved = {
-                        requestNotificationPermissionIfNeeded(NotificationPermissionReason.FIRST_DUE_DEBT)
-                    },
-                )
-            }
             }
         }
     }
