@@ -54,11 +54,7 @@ object Formatters {
 
     fun monthYear(millis: Long = System.currentTimeMillis()): String {
         val calendar = Calendar.getInstance(locale).apply { timeInMillis = millis }
-        val raw = AndroidDateFormat.format("MMMM yyyy", calendar).toString()
-        return if (locale.language.equals("ru", ignoreCase = true)) {
-            raw.replaceFirstChar { it.lowercase(locale) }
-        } else {
-            raw.replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
-        }
+        val raw = AndroidDateFormat.format("LLLL yyyy", calendar).toString()
+        return raw.replaceFirstChar { it.titlecase(locale) }
     }
 }

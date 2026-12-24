@@ -4,6 +4,8 @@ import com.example.money.domain.util.Formatters
 
 import java.util.Calendar
 import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,7 +17,7 @@ import org.robolectric.annotation.Config
 class MonthYearFormatTest {
 
     @Test
-    fun russianMonthYear_startsWithALowercaseLetter() {
+    fun russianMonthYear_usesStandaloneNominativeAndCapitalizes() {
         val previous = Locale.getDefault()
         Locale.setDefault(Locale.forLanguageTag("ru"))
         try {
@@ -24,8 +26,10 @@ class MonthYearFormatTest {
                 set(Calendar.MILLISECOND, 0)
             }.timeInMillis
             val text = Formatters.monthYear(march)
-            assertTrue(text.first().isLowerCase())
+            assertTrue(text.first().isUpperCase())
             assertTrue(text.contains("2024"))
+            assertFalse(text.contains("марта"))
+            assertEquals("Март 2024", text)
         } finally {
             Locale.setDefault(previous)
         }
