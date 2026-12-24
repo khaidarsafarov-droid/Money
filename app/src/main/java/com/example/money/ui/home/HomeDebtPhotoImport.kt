@@ -149,15 +149,9 @@ internal fun HomeDebtPhotoOverlays(
     onManualAdd: () -> Unit,
     controller: HomeDebtPhotoImportController,
 ) {
-    AnimatedVisibility(visible = showDebtAddMenu) {
-        CompositionLocalProvider(LocalMoneyVisibility provides this) {
-            DebtAddMenuSheet(
-                onDismiss = onDismissDebtAddMenu,
-                onManual = onManualAdd,
-                onCamera = controller.startCamera,
-                onGallery = controller.startGallery,
-            )
-        }
+    if (showDebtAddMenu) {
+        onDismissDebtAddMenu()
+        onManualAdd()
     }
     if (controller.isBusy()) {
         Box(

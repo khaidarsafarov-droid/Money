@@ -2,39 +2,17 @@ package com.example.money.ui.debtors
 
 import android.Manifest
 import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Contacts
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Button
-import com.example.money.ui.motion.MotionGlyph
-import com.example.money.ui.motion.MotionGlyphIcon
-import com.example.money.ui.motion.moneySheetMotion
-import com.example.money.ui.motion.rememberValidationShake
-import androidx.compose.ui.platform.LocalView
-import com.example.money.ui.util.MoneyHaptic
-import com.example.money.ui.util.moneyHaptic
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -44,37 +22,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.money.R
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.FilterChip
-import com.example.money.ui.components.MoneyFilterChip
-import androidx.compose.material3.MaterialTheme
 import com.example.money.contacts.ContactResolver
 import com.example.money.contacts.PickedContact
+import com.example.money.domain.model.DebtType
+import com.example.money.domain.model.Debtor
+import com.example.money.domain.model.LoanCategory
+import com.example.money.domain.util.Formatters
+import com.example.money.domain.util.MoneyMath
 import com.example.money.messaging.ContactInfoResolver
 import com.example.money.messaging.SmsPermissions
-import com.example.money.domain.model.DebtType
-import com.example.money.domain.model.LoanCategory
-import com.example.money.domain.model.Debtor
-import com.example.money.domain.util.ContactDebtHistoryEngine
-import com.example.money.domain.util.MoneyMath
 import com.example.money.ui.components.AmountKeypad
 import com.example.money.ui.components.AmountValue
 import com.example.money.ui.components.DatePickerField
 import com.example.money.ui.components.DueDateChipRow
 import com.example.money.ui.components.MoneyFormSheet
 import com.example.money.ui.components.MoneyTooltipIconButton
-import com.example.money.ui.motion.MoneyLiquidSwitcher
-import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.applyAmountKey
 import com.example.money.ui.components.hideAmountKeypad
 import com.example.money.ui.components.imeTextField
 import com.example.money.ui.components.rememberTextFocus
-import com.example.money.domain.util.Formatters
+import com.example.money.ui.motion.MoneyLiquidSwitcher
+import com.example.money.ui.motion.rememberValidationShake
 import com.example.money.ui.util.InputValidators
+import com.example.money.ui.util.MoneyHaptic
+import com.example.money.ui.util.moneyHaptic
 
 private fun formatAmountForInput(amount: Double): String {
     if (amount <= 0) return ""
@@ -117,7 +93,6 @@ fun DebtorFormDialog(
         mutableStateOf(existingDebtor?.debtType ?: debtType)
     }
     val resolvedType = selectedType
-    var showDetails by remember(existingDebtor?.id) { mutableStateOf(isEdit) }
 
     var name by remember(existingDebtor?.id, debtType) {
         mutableStateOf(existingDebtor?.name ?: initialName)
@@ -129,24 +104,13 @@ fun DebtorFormDialog(
                 .orEmpty(),
         )
     }
-    var note by remember(existingDebtor?.id, debtType) {
-        mutableStateOf(existingDebtor?.note ?: initialNote)
-    }
-    var affectsBalance by remember(existingDebtor?.id, debtType) {
-        mutableStateOf(existingDebtor?.affectsBalance ?: false)
-    }
     var dateGiven by remember(existingDebtor?.id, debtType) {
         mutableLongStateOf(existingDebtor?.dateGiven ?: System.currentTimeMillis())
     }
     var dateDue by remember(existingDebtor?.id, debtType) {
         mutableLongStateOf(existingDebtor?.dateDue ?: defaultDueDateMillis())
     }
-    var loanCategory by remember(existingDebtor?.id, debtType) {
-        mutableStateOf(existingDebtor?.loanCategory ?: LoanCategory.OTHER)
-    }
-    var currencyCode by remember(existingDebtor?.id) {
-        mutableStateOf(existingDebtor?.currency?.ifBlank { null } ?: com.example.money.domain.util.Formatters.activeRegion.currencyCode)
-    }
+    var pickDueDate by remember { mutableStateOf(false) }
     var pickedContact by remember(existingDebtor?.id, debtType) {
         mutableStateOf(
             existingDebtor?.contactLookupKey?.let { key ->
@@ -167,25 +131,16 @@ fun DebtorFormDialog(
     }
 
     val context = LocalContext.current
-
     var nameError by remember { mutableStateOf<String?>(null) }
     var amountError by remember { mutableStateOf<String?>(null) }
     val shake = rememberValidationShake()
     val hapticView = LocalView.current
     val amountBelowPaidError = stringResource(R.string.error_amount_below_paid)
     var dateError by remember { mutableStateOf<String?>(null) }
-
-    val canSubmit = remember(name, amountText, dateGiven, dateDue, isEdit, existingDebtor) {
-        InputValidators.validateName(name) == null &&
-            InputValidators.validateAmount(amountText) == null &&
-            InputValidators.validateDueDate(dateGiven, dateDue) == null &&
-            if (isEdit) {
-                val amount = InputValidators.parseAmount(amountText)
-                amount == null || amount >= (existingDebtor?.currentAmountCents ?: 0L)
-            } else {
-                true
-            }
-    }
+    val currencyCode = existingDebtor?.currency?.ifBlank { null } ?: Formatters.activeRegion.currencyCode
+    val loanCategory = existingDebtor?.loanCategory ?: LoanCategory.OTHER
+    val note = existingDebtor?.note ?: initialNote
+    val affectsBalance = existingDebtor?.affectsBalance ?: false
 
     var pendingContactUri by remember { mutableStateOf<Uri?>(null) }
 
@@ -229,12 +184,6 @@ fun DebtorFormDialog(
         }
     }
 
-    val existingContactDebtCount = remember(pickedContact?.lookupKey, allDebtors) {
-        pickedContact?.lookupKey?.let { key ->
-            ContactDebtHistoryEngine.countExistingDebts(allDebtors, key)
-        } ?: 0
-    }
-
     val titleRes = when {
         isEdit -> R.string.debtor_edit_title
         resolvedType == DebtType.CREDITOR -> R.string.debt_add_title_owes_me
@@ -268,7 +217,6 @@ fun DebtorFormDialog(
                 }
             }
             if (nameError != null || amountError != null || dateError != null) {
-                if (dateError != null) showDetails = true
                 shake.shake()
                 return@MoneyFormSheet
             }
@@ -294,171 +242,88 @@ fun DebtorFormDialog(
             )
         },
     ) {
-            if (!isEdit) {
-                MoneyLiquidSwitcher(
-                    labels = listOf(
-                        stringResource(R.string.debt_dashboard_owes_me),
-                        stringResource(R.string.debt_dashboard_i_owe),
-                    ),
-                    selectedIndex = if (resolvedType == DebtType.CREDITOR) 0 else 1,
-                    onSelected = { index ->
-                        val type = if (index == 0) DebtType.CREDITOR else DebtType.DEBTOR
-                        selectedType = type
-                        onDebtTypeChange(type)
-                    },
-                )
-            }
-            AmountValue(
-                amountText = amountText,
-                isError = amountError != null,
-                contentDescription = stringResource(R.string.debtor_amount_label),
+        if (!isEdit) {
+            MoneyLiquidSwitcher(
+                labels = listOf(
+                    stringResource(R.string.debt_dashboard_owes_me),
+                    stringResource(R.string.debt_dashboard_i_owe),
+                ),
+                selectedIndex = if (resolvedType == DebtType.CREDITOR) 0 else 1,
+                onSelected = { index ->
+                    val type = if (index == 0) DebtType.CREDITOR else DebtType.DEBTOR
+                    selectedType = type
+                    onDebtTypeChange(type)
+                },
+            )
+        }
+        AmountValue(
+            amountText = amountText,
+            isError = amountError != null,
+            contentDescription = stringResource(R.string.debtor_amount_label),
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .testTag("debt-amount-field"),
+        )
+        amountError?.let { message ->
+            Text(text = message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+        if (!keypadHidden) {
+            AmountKeypad(
+                onKey = { key ->
+                    amountText = applyAmountKey(amountText, key)
+                    amountError = null
+                },
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = {
+                    name = it
+                    nameError = null
+                },
+                label = { Text(stringResource(nameLabelRes)) },
+                isError = nameError != null,
+                supportingText = nameError?.let { { Text(it) } },
+                singleLine = true,
                 modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .testTag("debt-amount-field"),
+                    .weight(1f)
+                    .imeTextField(textFocus),
             )
-            amountError?.let { message ->
-                Text(text = message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = {
-                        name = it
-                        nameError = null
-                    },
-                    label = { Text(stringResource(nameLabelRes)) },
-                    isError = nameError != null,
-                    supportingText = nameError?.let { { Text(it) } },
-                    singleLine = true,
-                    modifier = Modifier
-                        .weight(1f)
-                        .imeTextField(textFocus),
-                )
-                MoneyTooltipIconButton(
-                    tooltip = stringResource(R.string.contact_pick_action),
-                    icon = Icons.Outlined.Contacts,
-                    onClick = { contactPickerLauncher.launch(null) },
-                )
-            }
-            pickedContact?.let { contact ->
-                Text(
-                    text = contact.displayName,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            if (onViewContactHistory != null && existingContactDebtCount > 0) {
-                val lookupKey = pickedContact?.lookupKey
-                TextButton(
-                    onClick = {
-                        if (lookupKey != null) onViewContactHistory(lookupKey, name.trim())
-                    },
-                ) {
-                    Text(stringResource(R.string.contact_history_short, existingContactDebtCount))
-                }
-            }
-            MoneyFilterChip(
-                selected = showDetails,
-                onClick = { showDetails = !showDetails },
-                label = { Text(stringResource(R.string.debt_add_details)) },
+            MoneyTooltipIconButton(
+                tooltip = stringResource(R.string.contact_pick_action),
+                icon = Icons.Outlined.Contacts,
+                onClick = { contactPickerLauncher.launch(null) },
             )
-            AnimatedVisibility(visible = showDetails) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                var pickDueDate by remember { mutableStateOf(false) }
-                DueDateChipRow(
-                    selectedDueMillis = dateDue,
-                    onDueSelected = {
-                        dateDue = it
-                        dateError = null
-                    },
-                    onPickDate = { pickDueDate = true },
-                )
-                if (pickDueDate || dateDue > 0L) {
-                    DatePickerField(
-                        label = stringResource(R.string.debtor_date_due_label),
-                        selectedDateMillis = dateDue,
-                        onDateSelected = {
-                            dateDue = it
-                            dateError = null
-                            pickDueDate = false
-                        },
-                        isError = dateError != null,
-                        supportingText = dateError,
-                    )
-                }
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text(stringResource(R.string.debt_note_label)) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .imeTextField(textFocus),
-                )
-                OutlinedTextField(
-                    value = phone,
-                    onValueChange = { phone = it },
-                    label = { Text(stringResource(R.string.debtor_phone_label)) },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .imeTextField(textFocus),
-                )
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    label = { Text(stringResource(R.string.debtor_email_label)) },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .imeTextField(textFocus),
-                )
-                if (isEdit && existingDebtor.currentAmountCents > 0L) {
-                    Text(
-                        text = stringResource(
-                            R.string.debtor_edit_paid_hint,
-                            com.example.money.domain.util.Formatters.currencyFromCents(
-                                existingDebtor.currentAmountCents,
-                                existingDebtor.currency,
-                                hide = hideAmounts,
-                            ),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("USD", "RUB", "EUR", "UZS", "KZT", "GBP").forEach { code ->
-                        MoneyFilterChip(
-                            selected = currencyCode == code,
-                            onClick = { currencyCode = code },
-                            label = { Text(code) },
-                        )
-                    }
-                }
-                if (resolvedType == DebtType.DEBTOR) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        LoanCategory.entries.forEach { category ->
-                            MoneyFilterChip(
-                                selected = loanCategory == category,
-                                onClick = { loanCategory = category },
-                                label = { Text(loanCategoryLabel(category)) },
-                            )
-                        }
-                    }
-                }
-                }
-            }
-            if (!keypadHidden) {
-                AmountKeypad(
-                    onKey = { key ->
-                        amountText = applyAmountKey(amountText, key)
-                        amountError = null
-                    },
-                )
-            }
+        }
+        DatePickerField(
+            label = stringResource(R.string.debtor_date_due_label),
+            selectedDateMillis = dateDue,
+            onDateSelected = {
+                dateDue = it
+                dateError = null
+                pickDueDate = false
+            },
+            isError = dateError != null,
+            supportingText = dateError,
+        )
+        if (isEdit && existingDebtor.currentAmountCents > 0L) {
+            Text(
+                text = stringResource(
+                    R.string.debtor_edit_paid_hint,
+                    Formatters.currencyFromCents(
+                        existingDebtor.currentAmountCents,
+                        existingDebtor.currency,
+                        hide = hideAmounts,
+                    ),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
 

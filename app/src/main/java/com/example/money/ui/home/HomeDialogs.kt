@@ -110,9 +110,6 @@ internal fun HomeDialogs(
     var remindDebtor by remindDebtorState
     var showDebtPaymentDialog by showDebtPaymentDialogState
     var debtPaymentPrefillCents by debtPaymentPrefillCentsState
-    var overpayment by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf<OverpaymentPrompt?>(null)
-    }
     var showIncomeIdeas by showIncomeIdeasState
     var showTransferDialog by showTransferDialogState
     var showGoalTransferDialog by showGoalTransferDialogState
@@ -241,58 +238,6 @@ internal fun HomeDialogs(
             debtor = debtor,
             settings = personalBranchSettings,
             onDismiss = { remindDebtor = null },
-        )
-    }
-    overpayment?.let { prompt ->
-        val extraLabel = com.example.money.domain.util.Formatters.currencyFromCents(prompt.extraCents, prompt.currency)
-        val remainingLabel = com.example.money.domain.util.Formatters.currencyFromCents(
-            prompt.remainingCents,
-            prompt.currency,
-        )
-        com.example.money.ui.debtors.OverpaymentSheet(
-            extraLabel = extraLabel,
-            remainingLabel = remainingLabel,
-            onSettle = {
-                val request = prompt
-                overpayment = null
-                scope.launch {
-                    val result = debtorsViewModel.resolveOverpaymentSync(
-                        debtorId = request.debtorId,
-                        enteredCents = request.enteredCents,
-                        openCounter = false,
-                    )
-                    showMessage(
-                        context.getString(
-                            if (result is OverpaymentResult.Rejected) {
-                                R.string.error_payment_failed
-                            } else {
-                                R.string.msg_payment_neutral
-                            },
-                        ),
-                    )
-                }
-            },
-            onCounterDebt = {
-                val request = prompt
-                overpayment = null
-                scope.launch {
-                    val result = debtorsViewModel.resolveOverpaymentSync(
-                        debtorId = request.debtorId,
-                        enteredCents = request.enteredCents,
-                        openCounter = true,
-                    )
-                    showMessage(
-                        context.getString(
-                            if (result is OverpaymentResult.Rejected) {
-                                R.string.error_payment_failed
-                            } else {
-                                R.string.msg_payment_neutral
-                            },
-                        ),
-                    )
-                }
-            },
-            onDismiss = { overpayment = null },
         )
     }
     showDebtPaymentDialog?.let { debtor ->
@@ -483,33 +428,6 @@ internal fun HomeDialogs(
             },
         )
     }
-    androidx.compose.animation.AnimatedVisibility(visible = showAddSheet) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            com.example.money.ui.motion.LocalMoneyVisibility provides this,
-        ) {
-        AddActionSheet(
-            highlighted = addHighlight,
-            actions = addSheetActions,
-            onDismiss = { showAddSheet = false },
-            onExpense = { showExpenseDialog = true },
-            onDeposit = { showTransferDialog = true },
-            onDebt = { showAddDebtorDialog = true },
-            onGoalContribution = {
-                val goal = goals.firstOrNull { it.kind == GoalKind.MONEY && !it.isCompleted }
-                if (goal != null) {
-                    showGoalTransferDialog = goal
-                } else {
-                    showAddGoalDialog = true
-                }
-            },
-            onNewGoal = { showAddGoalDialog = true },
-            onPayment = onPaymentFromAddSheet,
-            onNote = { showNoteForm = true },
-            onPhoto = onPhotoFromAddSheet,
-        )
-        }
-    }
-
     if (showAdvisorSheet) {
         val accumulatedCents = goalMetrics.totalAccumulatedCents
         val remainingCents = goalMetrics.totalRemainingToGoalCents

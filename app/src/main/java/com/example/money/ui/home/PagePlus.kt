@@ -2,6 +2,18 @@ package com.example.money.ui.home
 
 import com.example.money.R
 
+/** Actions previously offered by the add sheet. Kept so leftover call sites compile. */
+enum class AddAction {
+    Expense,
+    Deposit,
+    Debt,
+    Payment,
+    GoalContribution,
+    NewGoal,
+    Note,
+    Photo,
+}
+
 /** What the page plus button does. The dock no longer owns this control. */
 internal enum class PagePlusAction {
     AddAnything,

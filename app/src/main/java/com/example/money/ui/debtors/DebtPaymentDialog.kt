@@ -72,8 +72,8 @@ fun DebtPaymentDialog(
         }
         val amountCents = InputValidators.parseAmount(amountText) ?: return
         if (amountCents > debtor.remainingAmountCents) {
+            amountError = context.getString(R.string.error_payment_exceeds_remaining)
             shake.shake()
-            onOverpayment(amountCents)
             return
         }
         haptic(MoneyHaptic.Confirm)

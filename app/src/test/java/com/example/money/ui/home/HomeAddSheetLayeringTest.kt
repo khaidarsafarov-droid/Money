@@ -9,6 +9,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.example.money.domain.model.DebtType
+import com.example.money.ui.debtors.DebtorFormDialog
 import com.example.money.ui.theme.MoneyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -25,8 +27,8 @@ class HomeAddSheetLayeringTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun addSheetReceivesClicksWhenComposedAboveFillMaxHomeContent() {
-        var debts = 0
+    fun addDebtFormReceivesClicksWhenComposedAboveFillMaxHomeContent() {
+        var saved = 0
         var homeClicks = 0
         composeRule.setContent {
             MoneyTheme(dynamicColor = false) {
@@ -37,21 +39,19 @@ class HomeAddSheetLayeringTest {
                             .background(Color.White)
                             .clickable { homeClicks += 1 },
                     )
-                    AddActionSheet(
-                        highlighted = AddAction.Debt,
-                        actions = listOf(AddAction.Debt, AddAction.NewGoal),
+                    DebtorFormDialog(
+                        debtType = DebtType.CREDITOR,
+                        availableBalance = 0L,
                         onDismiss = {},
-                        onExpense = {},
-                        onDeposit = {},
-                        onDebt = { debts += 1 },
-                        onGoalContribution = {},
-                        onNewGoal = {},
+                        onConfirm = { _, _, _, _, _, _, _, _, _, _, _, _, _, _ -> saved += 1 },
                     )
                 }
             }
         }
-        composeRule.onNodeWithText("Долг").performClick()
-        assertEquals(1, debts)
+        composeRule.onNodeWithText("1").performClick()
+        composeRule.onNodeWithText("Имя").performClick()
+        composeRule.onNodeWithText("Сохранить").performClick()
+        assertEquals(0, saved)
         assertEquals(0, homeClicks)
     }
 }

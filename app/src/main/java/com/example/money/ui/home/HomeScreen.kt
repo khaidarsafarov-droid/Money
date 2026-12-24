@@ -915,7 +915,12 @@ fun HomeScreen(
             },
             onAddPayment = { debtor, amountCents, paidAt ->
                 scope.launch {
-                    val paymentId = debtorsViewModel.recordPaymentSync(debtor.id, amountCents, false, paidAt)
+                    val capped = amountCents.coerceAtMost(debtor.remainingAmountCents)
+                    if (capped <= 0L) {
+                        showMessage(paymentFailedMessage)
+                        return@launch
+                    }
+                    val paymentId = debtorsViewModel.recordPaymentSync(debtor.id, capped, false, paidAt)
                     if (paymentId != null) {
                         offerUndo(
                             message = paymentNeutralMessage,
