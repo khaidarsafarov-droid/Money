@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
@@ -76,7 +76,7 @@ internal fun MorePage(
         MoneyTonalCard {
             SettingsDrawerItem(
                 label = stringResource(R.string.more_export_backup),
-                icon = Icons.Outlined.CloudUpload,
+                icon = Icons.Outlined.SaveAlt,
                 onClick = {
                     onOpenBackupSettings()
                     onAfterClick()

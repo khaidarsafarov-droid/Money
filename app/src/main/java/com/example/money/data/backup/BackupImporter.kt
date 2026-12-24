@@ -4,7 +4,6 @@ import com.example.money.data.datastore.PortablePreferencesStorage
 import com.example.money.data.sync.SyncWriteGuard
 import com.example.money.domain.backup.BackupBundle
 import com.example.money.domain.backup.BackupPreferences
-import com.example.money.domain.backup.BackupPreview
 import com.example.money.domain.backup.BackupVisionImage
 import com.example.money.domain.backup.ImportResult
 import com.example.money.domain.backup.ImportWarning
@@ -17,17 +16,8 @@ class BackupImporter(
     private val preferencesStore: PortablePreferencesStorage,
     private val visionImageStorage: VisionImageStorage,
     private val codec: BackupBundleCodec = BackupBundleCodec(),
-    private val crypto: PasswordBackupCrypto = PasswordBackupCrypto(),
     private val postRestoreReconciler: PostRestoreReconciler = PostRestoreReconciler.NO_OP,
 ) {
-
-    fun previewEncrypted(encrypted: ByteArray, password: CharArray): BackupPreview =
-        codec.preview(crypto.decrypt(encrypted, password))
-
-    suspend fun importEncrypted(encrypted: ByteArray, password: CharArray): ImportResult {
-        val validated = codec.decode(crypto.decrypt(encrypted, password))
-        return importValidatedBundle(validated)
-    }
 
     suspend fun importBundle(bundle: BackupBundle): ImportResult =
         importValidatedBundle(codec.canonicalize(bundle))

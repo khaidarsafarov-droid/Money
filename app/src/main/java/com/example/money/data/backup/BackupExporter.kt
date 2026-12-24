@@ -26,17 +26,11 @@ class BackupExporter(
     private val visionImageStorage: VisionImageStorage,
     private val appVersionName: String,
     private val codec: BackupBundleCodec = BackupBundleCodec(),
-    private val crypto: PasswordBackupCrypto = PasswordBackupCrypto(),
     private val currentTimeMillis: () -> Long = System::currentTimeMillis,
 ) {
 
     suspend fun exportBundle(): BackupBundle =
         SyncWriteGuard.withWriteLock { exportBundleLocked() }
-
-    suspend fun exportEncrypted(password: CharArray): ByteArray =
-        SyncWriteGuard.withWriteLock {
-            crypto.encrypt(codec.encode(exportBundleLocked()), password)
-        }
 
     internal suspend fun exportBundleLocked(): BackupBundle {
         val goals = database.savingsGoalDao().getAllGoalsOnce()

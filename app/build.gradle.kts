@@ -143,7 +143,6 @@ dependencies {
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.cio)
     implementation(libs.ktor.client.websockets)
-    implementation(libs.play.services.auth)
     implementation(libs.zxing.core)
     implementation(libs.sqlcipher)
     implementation(libs.tesseract)

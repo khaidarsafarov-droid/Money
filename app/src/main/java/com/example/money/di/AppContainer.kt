@@ -7,10 +7,7 @@ import com.example.money.MoneyApplication
 import com.example.money.autopilot.MicroPaymentScheduler
 import com.example.money.calendar.DebtCalendarReconciler
 import com.example.money.calendar.DebtCalendarSyncService
-import com.example.money.data.backup.AutomaticBackupExecutor
-import com.example.money.data.backup.AutomaticBackupScheduler
 import com.example.money.data.backup.BackupExporter
-import com.example.money.data.backup.BackupCredentialCache
 import com.example.money.data.backup.BackupDeviceStateStore
 import com.example.money.data.backup.BackupImporter
 import com.example.money.data.backup.BackupRepositoryImpl
@@ -19,17 +16,10 @@ import com.example.money.data.backup.BackupStateStore
 import com.example.money.data.backup.DebtReminderRestoreReconciler
 import com.example.money.data.backup.DefaultLocalDataResetter
 import com.example.money.data.backup.DefaultPostRestoreReconciler
-import com.example.money.data.backup.EncryptedBackupCredentialCache
-import com.example.money.data.backup.GoogleDriveAuthorizationManager
-import com.example.money.data.backup.GoogleDriveBackupStorageProvider
-import com.example.money.data.backup.GoogleDriveRestClient
-import com.example.money.data.backup.GoogleDriveStorageProviderFactory
 import com.example.money.data.backup.LocalBackupDocumentGateway
 import com.example.money.data.backup.LocalDataResetter
 import com.example.money.data.backup.PostRestoreReconciler
-import com.example.money.data.backup.UrlConnectionGoogleDriveHttpTransport
 import com.example.money.data.backup.VisionImageStore
-import com.example.money.data.backup.WorkManagerAutomaticBackupScheduler
 import com.example.money.data.datastore.MoneyPreferencesStore
 import com.example.money.data.local.AppDatabase
 import com.example.money.data.locale.AppLanguageStorage
@@ -67,7 +57,6 @@ import com.example.money.notification.WeeklyCheckInScheduler
 import com.example.money.settings.OnboardingPreferences
 import com.example.money.settings.WelcomePreferences
 import com.example.money.voice.VoiceReportScheduler
-import com.google.android.gms.auth.api.identity.Identity
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -241,7 +230,6 @@ class AppContainer(
             preferencesStore = preferencesStore,
             visionImageStorage = visionImageStore,
             backupStateStore = backupStateStore,
-            credentialCache = backupCredentialCache,
             resetAppState = {
                 deviceIdProvider.clear()
                 AppLanguageStorage.clear(application)
@@ -299,44 +287,9 @@ class AppContainer(
         LocalBackupDocumentGateway(application.contentResolver)
     }
 
-    val googleDriveAuthorizationManager: GoogleDriveAuthorizationManager by lazy {
-        GoogleDriveAuthorizationManager(Identity.getAuthorizationClient(application))
-    }
-
     val backupStateStore: BackupStateStore by lazy {
         BackupDeviceStateStore(application)
     }
-
-    val backupCredentialCache: BackupCredentialCache by lazy {
-        EncryptedBackupCredentialCache(application)
-    }
-
-    val automaticBackupScheduler: AutomaticBackupScheduler by lazy {
-        WorkManagerAutomaticBackupScheduler(application)
-    }
-
-    private val googleDriveRestClient: GoogleDriveRestClient by lazy {
-        GoogleDriveRestClient(UrlConnectionGoogleDriveHttpTransport())
-    }
-
-    val googleDriveStorageProviderFactory: GoogleDriveStorageProviderFactory by lazy {
-        GoogleDriveStorageProviderFactory(::googleDriveBackupStorageProvider)
-    }
-
-    val automaticBackupExecutor: AutomaticBackupExecutor by lazy {
-        AutomaticBackupExecutor(
-            backupRepository = backupRepository,
-            stateStore = backupStateStore,
-            credentialCache = backupCredentialCache,
-            authorizer = googleDriveAuthorizationManager,
-            providerFactory = googleDriveStorageProviderFactory,
-        )
-    }
-
-    fun googleDriveBackupStorageProvider(
-        accessToken: String,
-    ): GoogleDriveBackupStorageProvider =
-        GoogleDriveBackupStorageProvider(accessToken, googleDriveRestClient)
 
     val trashStore: TrashStore by lazy {
         TrashStore(

@@ -31,7 +31,6 @@ class DefaultLocalDataResetter(
     private val preferencesStore: MoneyPreferencesStore,
     private val visionImageStorage: VisionImageStorage,
     private val backupStateStore: BackupStateStore,
-    private val credentialCache: BackupCredentialCache,
     private val resetAppState: suspend () -> Unit,
     private val stopPeerSync: suspend () -> Unit,
     private val cleanCalendarLinks: suspend (List<LocalCalendarLink>) -> Unit,
@@ -60,7 +59,6 @@ class DefaultLocalDataResetter(
 
                     LocalDataResetResult(
                         warnings = buildList {
-                            runCleanup("backup_credential", credentialCache::clear)?.let(::add)
                             runCleanup("work_schedules", cancelSchedules)?.let(::add)
                             runCleanup("notifications", cancelNotifications)?.let(::add)
                             runCleanup("calendar") { cleanCalendarLinks(calendarLinks) }?.let(::add)
