@@ -573,6 +573,7 @@ fun HomeScreen(
                 showTopMenu = showTopMenu,
                 onShowTopMenuChange = { showTopMenu = it },
                 onSyncUrlCopied = { scope.launch { showMessage(syncUrlCopiedMessage) } },
+                hideGoalsChromeActions = page == HomeTab.Goals && goals.isEmpty(),
             )
         }
 

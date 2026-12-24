@@ -46,15 +46,24 @@ class GoalViewModel(
         targetAmountCents: Long,
         deadlineMillis: Long? = null,
         kind: GoalKind = GoalKind.MONEY,
+        currentAmountCents: Long = 0L,
     ) {
         viewModelScope.launch {
-            goalRepository.addGoal(
+            val goalId = goalRepository.addGoal(
                 name = name,
                 targetAmountCents = targetAmountCents,
                 deadlineMillis = deadlineMillis,
                 kind = kind,
                 currency = com.example.money.domain.util.Formatters.activeRegion.currencyCode,
             )
+            if (kind == GoalKind.MONEY && currentAmountCents > 0L) {
+                goalRepository.recordProgress(
+                    goalId = goalId,
+                    amountCents = currentAmountCents,
+                    note = "",
+                    occurredAt = System.currentTimeMillis(),
+                )
+            }
         }
     }
 

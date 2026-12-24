@@ -50,6 +50,7 @@ internal fun HomeTopBar(
     showTopMenu: Boolean,
     onShowTopMenuChange: (Boolean) -> Unit,
     onSyncUrlCopied: () -> Unit,
+    hideGoalsChromeActions: Boolean = false,
 ) {
     val context = LocalContext.current
     val haptic = rememberMoneyTextHandleHaptic()
@@ -84,6 +85,7 @@ internal fun HomeTopBar(
         },
         scrollBehavior = scrollBehavior,
         actions = {
+            if (!hideGoalsChromeActions) {
             MoneyTooltipIconButton(
                 tooltip = stringResource(
                     if (hideAmounts) R.string.privacy_toggle_show else R.string.privacy_toggle_hide,
@@ -94,7 +96,8 @@ internal fun HomeTopBar(
                     onToggleHideAmounts()
                 },
             )
-            if (!isTablet) {
+            }
+            if (!isTablet && !hideGoalsChromeActions) {
                 MoneyTooltipIconButton(
                     tooltip = stringResource(R.string.tooltip_search),
                     icon = Icons.Outlined.Search,
