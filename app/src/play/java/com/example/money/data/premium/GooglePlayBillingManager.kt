@@ -16,7 +16,6 @@ import com.android.billingclient.api.QueryPurchasesParams
 import com.android.billingclient.api.acknowledgePurchase
 import com.android.billingclient.api.queryProductDetails
 import com.android.billingclient.api.queryPurchasesAsync
-import com.example.money.domain.premium.EntitlementSource
 import com.example.money.domain.premium.EntitlementState
 import com.example.money.domain.premium.SubscriptionPlan
 import kotlin.coroutines.resume
@@ -34,6 +33,8 @@ class GooglePlayBillingManager(
     private val store: EntitlementStore,
     private val scope: CoroutineScope,
     private val licenseActivator: OfflineLicenseActivator = OfflineLicenseActivator(store),
+    private val purchaseVerifier: PurchaseVerifier = LocalPurchaseVerifier(),
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : BillingGateway, PurchasesUpdatedListener {
 
     private val appContext = context.applicationContext
@@ -91,7 +92,7 @@ class GooglePlayBillingManager(
         val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
             .setProductDetails(details)
         if (plan.isSubscription) {
-            val token = details.subscriptionOfferDetails?.firstOrNull()?.offerToken
+            val token = PlayOfferSelector.select(details.toPlayOffers())?.offerToken
             if (token.isNullOrBlank()) {
                 _events.emit(BillingEvent.Error("offer_unavailable"))
                 return
@@ -114,10 +115,14 @@ class GooglePlayBillingManager(
             _events.emit(BillingEvent.Error("network"))
             return
         }
-        val purchases = mutableListOf<Purchase>()
-        purchases += queryPurchases(BillingClient.ProductType.SUBS)
-        purchases += queryPurchases(BillingClient.ProductType.INAPP)
-        applyPurchases(purchases, restored = true)
+        val subs = queryPurchases(BillingClient.ProductType.SUBS)
+        val inapp = queryPurchases(BillingClient.ProductType.INAPP)
+        val queriesSucceeded = subs.succeeded && inapp.succeeded
+        if (!queriesSucceeded) {
+            _events.emit(BillingEvent.Error("network"))
+            return
+        }
+        applyPurchases(subs.purchases + inapp.purchases, restored = true, queriesSucceeded = true)
     }
 
     override suspend fun activateOfflineLicense(rawKey: String): Boolean =
@@ -126,14 +131,22 @@ class GooglePlayBillingManager(
     override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
         scope.launch {
             when (result.responseCode) {
-                BillingClient.BillingResponseCode.OK -> applyPurchases(purchases.orEmpty(), restored = false)
+                BillingClient.BillingResponseCode.OK -> applyPurchases(
+                    purchases.orEmpty(),
+                    restored = false,
+                    queriesSucceeded = true,
+                )
                 BillingClient.BillingResponseCode.USER_CANCELED -> _events.emit(BillingEvent.Canceled)
                 else -> _events.emit(BillingEvent.Error(result.debugMessage.ifBlank { "purchase_failed" }))
             }
         }
     }
 
-    private suspend fun applyPurchases(purchases: List<Purchase>, restored: Boolean) {
+    private suspend fun applyPurchases(
+        purchases: List<Purchase>,
+        restored: Boolean,
+        queriesSucceeded: Boolean,
+    ) {
         val pending = purchases.any { it.purchaseState == Purchase.PurchaseState.PENDING }
         val owned = purchases.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
         owned.forEach { purchase ->
@@ -145,32 +158,28 @@ class GooglePlayBillingManager(
                 )
             }
         }
-        val plan = owned.flatMap { it.products }
-            .mapNotNull(SubscriptionPlan::fromProductId)
-            .maxByOrNull { planRank(it) }
-        if (plan != null) {
-            val current = store.current()
-            store.saveVerified(
-                EntitlementState(
-                    isPremium = true,
-                    activePlan = plan,
-                    source = EntitlementSource.GOOGLE_PLAY,
-                    expiresAtEpochMillis = if (plan.isSubscription) {
-                        System.currentTimeMillis() + defaultPeriodMs(plan)
-                    } else {
-                        null
-                    },
-                    lastVerifiedAtEpochMillis = System.currentTimeMillis(),
-                    freePdfXlsxExportsUsed = current.freePdfXlsxExportsUsed,
-                    freeReceiptsUsed = current.freeReceiptsUsed,
-                    offlineLicensePayload = current.offlineLicensePayload,
-                ),
+        val current = store.current()
+        when (
+            val action = PlayEntitlementReconciler.reconcile(
+                owned = owned.map { it.toOwnedPurchase() },
+                pending = pending,
+                queriesSucceeded = queriesSucceeded,
+                restored = restored,
+                current = current,
+                verifier = purchaseVerifier,
+                nowEpochMs = clock(),
             )
-            _events.emit(if (restored) BillingEvent.Restored else BillingEvent.Purchased)
-        } else if (pending) {
-            _events.emit(BillingEvent.Pending)
-        } else if (restored) {
-            _events.emit(BillingEvent.Restored)
+        ) {
+            is PlayReconcileAction.Grant -> {
+                store.saveVerified(action.state)
+                _events.emit(if (restored) BillingEvent.Restored else BillingEvent.Purchased)
+            }
+            PlayReconcileAction.ClearGooglePlay -> {
+                store.clearPremiumKeepingCounters()
+                _events.emit(BillingEvent.Restored)
+            }
+            PlayReconcileAction.Pending -> _events.emit(BillingEvent.Pending)
+            PlayReconcileAction.Keep -> if (restored) _events.emit(BillingEvent.Restored)
         }
     }
 
@@ -188,24 +197,32 @@ class GooglePlayBillingManager(
         val result = billingClient.queryProductDetails(params)
         val details = result.productDetailsList.orEmpty().firstOrNull() ?: return emptyList()
         productDetails[plan.productId] = details
+        val selectedOffer = PlayOfferSelector.select(details.toPlayOffers())
         val price = if (plan.isSubscription) {
             details.subscriptionOfferDetails
-                ?.firstOrNull()
+                ?.firstOrNull { it.offerToken == selectedOffer?.offerToken }
                 ?.pricingPhases
                 ?.pricingPhaseList
-                ?.lastOrNull()
+                ?.lastOrNull { it.priceAmountMicros > 0L }
                 ?.formattedPrice
+                ?: details.subscriptionOfferDetails
+                    ?.firstOrNull { it.offerToken == selectedOffer?.offerToken }
+                    ?.pricingPhases
+                    ?.pricingPhaseList
+                    ?.lastOrNull()
+                    ?.formattedPrice
         } else {
             details.oneTimePurchaseOfferDetails?.formattedPrice
         } ?: FallbackBillingCatalog.products().first { it.plan == plan }.formattedPrice
-        return listOf(BillingProduct(plan, details.title, price))
+        return listOf(BillingProduct(plan, details.title, price, selectedOffer?.offerToken))
     }
 
-    private suspend fun queryPurchases(type: String): List<Purchase> {
+    private suspend fun queryPurchases(type: String): QueryPurchasesOutcome {
         val result = billingClient.queryPurchasesAsync(
             QueryPurchasesParams.newBuilder().setProductType(type).build(),
         )
-        return result.purchasesList
+        val succeeded = result.billingResult.responseCode == BillingClient.BillingResponseCode.OK
+        return QueryPurchasesOutcome(succeeded, if (succeeded) result.purchasesList else emptyList())
     }
 
     private suspend fun connect(): Boolean {
@@ -223,15 +240,28 @@ class GooglePlayBillingManager(
         }
     }
 
-    private fun planRank(plan: SubscriptionPlan): Int = when (plan) {
-        SubscriptionPlan.LIFETIME -> 3
-        SubscriptionPlan.YEARLY -> 2
-        SubscriptionPlan.MONTHLY -> 1
+    private data class QueryPurchasesOutcome(
+        val succeeded: Boolean,
+        val purchases: List<Purchase>,
+    )
+}
+
+private fun ProductDetails.toPlayOffers(): List<PlaySubscriptionOffer> =
+    subscriptionOfferDetails.orEmpty().map { offer ->
+        PlaySubscriptionOffer(
+            offerToken = offer.offerToken,
+            offerId = offer.offerId,
+            pricingPhases = offer.pricingPhases.pricingPhaseList.map { phase ->
+                PlayPricingPhase(phase.priceAmountMicros)
+            },
+        )
     }
 
-    private fun defaultPeriodMs(plan: SubscriptionPlan): Long = when (plan) {
-        SubscriptionPlan.MONTHLY -> 31L * 24 * 60 * 60 * 1000
-        SubscriptionPlan.YEARLY -> 366L * 24 * 60 * 60 * 1000
-        SubscriptionPlan.LIFETIME -> 0L
-    }
-}
+private fun Purchase.toOwnedPurchase(): PlayOwnedPurchase = PlayOwnedPurchase(
+    productIds = products,
+    purchaseToken = purchaseToken,
+    purchaseTimeEpochMs = purchaseTime,
+    purchased = purchaseState == Purchase.PurchaseState.PURCHASED,
+    pending = purchaseState == Purchase.PurchaseState.PENDING,
+    acknowledged = isAcknowledged,
+)

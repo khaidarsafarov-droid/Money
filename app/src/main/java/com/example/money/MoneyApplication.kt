@@ -155,6 +155,12 @@ class MoneyApplication : Application() {
                 Log.w(TAG, "Failed to recover staged deletes", exception)
             }
         }
+        if (!com.example.money.data.premium.OfflineLicensePublicKey.isProductionKeyConfigured) {
+            Log.w(
+                TAG,
+                "Using the development Ed25519 license public key. Set MONEY_LICENSE_PUBLIC_KEY for production licenses.",
+            )
+        }
         startWidgetPipeline()
         syncAutopilotSchedule()
         syncWeeklyCheckInSchedule()
@@ -169,7 +175,8 @@ class MoneyApplication : Application() {
         applicationScope.launch {
             preferencesStore.peerSyncEnabled.collect { enabled ->
                 try {
-                    if (enabled) {
+                    val premium = container.premiumFeatureGate.isPremium()
+                    if (enabled && premium) {
                         syncService.start()
                     } else {
                         syncService.stop()

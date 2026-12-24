@@ -67,6 +67,10 @@ class PremiumFeatureGateTest {
         assertTrue(free.canUsePoliteTemplates() is AccessDecision.RequiresPremium)
         assertTrue(free.canSetCreditLimit() is AccessDecision.RequiresPremium)
         assertTrue(free.canUseMultiCurrency() is AccessDecision.RequiresPremium)
+        assertTrue(free.canEnablePeerSync(true) is AccessDecision.RequiresPremium)
+        assertEquals(AccessDecision.Allowed, free.canEnablePeerSync(false))
+        assertTrue(free.canEnableVoiceReports(true) is AccessDecision.RequiresPremium)
+        assertEquals(AccessDecision.Allowed, free.canEnableVoiceReports(false))
     }
 
     @Test

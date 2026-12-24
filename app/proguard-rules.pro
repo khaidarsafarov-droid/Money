@@ -9,3 +9,5 @@
 -keep class com.android.billingclient.** { *; }
 -keep class org.bouncycastle.** { *; }
 -dontwarn org.bouncycastle.**
+-keep class ru.rustore.sdk.** { *; }
+-dontwarn ru.rustore.sdk.**

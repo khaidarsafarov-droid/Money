@@ -54,6 +54,10 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         launchConfigState.value = AppIntents.parseLaunchConfig(intent)
+        (application as MoneyApplication).container.billingGateway.handleStoreIntent(
+            intent,
+            firstCreate = savedInstanceState == null,
+        )
         notificationsEnabledState.value = NotificationPermissions.areEnabled(this)
         enableEdgeToEdge()
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -92,6 +96,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         launchConfigState.value = AppIntents.parseLaunchConfig(intent)
+        (application as MoneyApplication).container.billingGateway.handleStoreIntent(intent)
     }
 
     override fun onResume() {

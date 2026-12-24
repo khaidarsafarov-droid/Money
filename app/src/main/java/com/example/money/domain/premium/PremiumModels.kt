@@ -3,7 +3,6 @@ package com.example.money.domain.premium
 enum class PremiumFeature {
     UNLIMITED_BUSINESS_CLIENTS,
     BULK_DEBT_IMPORT,
-    GOOGLE_DRIVE_BACKUP,
     P2P_SYNC,
     UNLIMITED_PDF_XLSX_EXPORT,
     AUTO_MESSENGER_REMINDERS,
@@ -71,6 +70,7 @@ data class EntitlementState(
     val freeReceiptsUsed: Int = 0,
     val integrityOk: Boolean = true,
     val offlineLicensePayload: String = "",
+    val purchaseToken: String = "",
 )
 
 sealed class AccessDecision {

@@ -936,6 +936,12 @@
     <string name="premium_lock_biometric">Биометрия</string>
     <string name="premium_lock_unlock">Разблокировать</string>
     <string name="premium_lock_wrong_pin">Неверный PIN</string>
+    <string name="premium_lock_pin_required">Сначала задайте PIN-код из 4 и более цифр, затем включите блокировку.</string>
+    <string name="premium_lock_pin_hint">Для блокировки нужен PIN-код минимум из 4 цифр.</string>
+    <string name="premium_fx_locked">Свои курсы USD и RUB доступны в Premium.</string>
+    <string name="premium_sync_title">Синхронизация и голосовые отчёты</string>
+    <string name="premium_sync_toggle">Локальная синхронизация устройств</string>
+    <string name="premium_voice_toggle">Голосовые отчёты</string>
     <string name="paywall_close">Закрыть</string>
     <string name="paywall_title_default">Money Premium</string>
     <string name="paywall_title_clients">Больше клиентов</string>
