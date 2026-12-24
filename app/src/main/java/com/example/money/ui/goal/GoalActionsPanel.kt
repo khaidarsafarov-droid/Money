@@ -90,8 +90,8 @@ fun GoalActionsPanel(
             Text(
                 text = stringResource(
                     R.string.goal_saved_progress,
-                    Formatters.currencyFromCents(goal.currentAmountCents, hide = hideAmounts),
-                    Formatters.currencyFromCents(goal.targetAmountCents, hide = hideAmounts),
+                    Formatters.currencyFromCents(goal.currentAmountCents, goal.currency, hide = hideAmounts),
+                    Formatters.currencyFromCents(goal.targetAmountCents, goal.currency, hide = hideAmounts),
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -188,7 +188,7 @@ fun GoalActionsPanel(
                 Text(
                     text = stringResource(
                         R.string.goal_pace_line,
-                        Formatters.currencyFromCents(daily, hide = hideAmounts),
+                        Formatters.currencyFromCents(daily, goal.currency, hide = hideAmounts),
                         daysLeft,
                     ),
                     style = MaterialTheme.typography.bodySmall,

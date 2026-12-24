@@ -15,10 +15,6 @@ private val avatarPalette = listOf(
     Color(0xFF3BB3C3),
 )
 
-private val genericNameWords = setOf(
-    "магазин", "кафе", "ип", "ооо", "аптека", "пекарня", "shop", "cafe",
-)
-
 private val goalGradients = listOf(
     listOf(Color(0xFF7FD1B9), Color(0xFF2FA884)),
     listOf(Color(0xFF8FE0E8), Color(0xFF3B8FC3)),
@@ -35,15 +31,15 @@ fun moneyInitials(name: String): String {
     val words = name
         .replace('«', ' ')
         .replace('»', ' ')
-        .lowercase()
         .split(Regex("[^\\p{L}\\p{N}]+"))
         .filter { it.isNotBlank() }
     if (words.isEmpty()) return "?"
-    val meaningful = words.firstOrNull { it !in genericNameWords } ?: words.first()
-    val shop = words.any { it in genericNameWords } || meaningful.length > 8
-    val count = if (shop) 2 else 1
-    val slice = meaningful.take(count)
-    return slice.replaceFirstChar { it.titlecase() }
+    val first = words[0].first().uppercaseChar()
+    return if (words.size == 1) {
+        first.toString()
+    } else {
+        "$first${words[1].first().uppercaseChar()}"
+    }
 }
 
 fun moneyGoalBrush(seed: Int): Brush {

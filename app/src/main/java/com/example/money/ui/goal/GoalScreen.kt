@@ -754,7 +754,7 @@ private fun DebtPickDialog(
                             onClick = { onPick(debtor) },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("${debtor.name} · ${Formatters.currencyFromCents(debtor.remainingAmountCents, hide = hideAmounts)}")
+                            Text("${debtor.name} · ${Formatters.currencyFromCents(debtor.remainingAmountCents, debtor.currency, hide = hideAmounts)}")
                         }
                     }
                 }

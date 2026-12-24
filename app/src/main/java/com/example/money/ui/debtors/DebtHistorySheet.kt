@@ -24,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import com.example.money.ui.theme.moneyBalanceBrush
-import com.example.money.ui.theme.moneyInitials
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.NorthEast
@@ -165,8 +164,10 @@ fun DebtHistorySheet(
             )
             Text(
                 text = Formatters.currencyFromCents(debtor.remainingAmountCents, debtor.currency, hide = hideAmounts),
-                style = MaterialTheme.typography.displaySmall,
+                style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier.moneySharedBounds(debtCardSharedKey(debtor.id)),
             )
             var totalsOpen by remember(debtor.id) { mutableStateOf(false) }
@@ -410,9 +411,11 @@ private fun HistoryRow(
             }
             Text(
                 text = signed,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.SemiBold,
                 color = accent,
+                maxLines = 1,
+                softWrap = false,
             )
         }
         if (entry.note.isNotBlank()) {

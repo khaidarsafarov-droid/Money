@@ -508,8 +508,8 @@ fun TabletHomeLayout(
                                 } else {
                                     stringResource(
                                         R.string.tablet_list_goal_subtitle,
-                                        Formatters.currencyFromCents(goal.currentAmountCents, hide = privacySettings.hideAmounts),
-                                        Formatters.currencyFromCents(goal.targetAmountCents, hide = privacySettings.hideAmounts),
+                                        Formatters.currencyFromCents(goal.currentAmountCents, goal.currency, hide = privacySettings.hideAmounts),
+                                        Formatters.currencyFromCents(goal.targetAmountCents, goal.currency, hide = privacySettings.hideAmounts),
                                         goal.progressPercent,
                                     )
                                 }
@@ -518,7 +518,7 @@ fun TabletHomeLayout(
                                     subtitle = if (!goal.isCompleted && pace != null && daysLeft != null) {
                                         baseSubtitle + "\n" + stringResource(
                                             R.string.goal_pace_line,
-                                            Formatters.currencyFromCents(pace, hide = privacySettings.hideAmounts),
+                                            Formatters.currencyFromCents(pace, goal.currency, hide = privacySettings.hideAmounts),
                                             daysLeft,
                                         )
                                     } else {
@@ -613,6 +613,7 @@ fun TabletHomeLayout(
                                             title = group.display.name,
                                             subtitle = Formatters.currencyFromCents(
                                                 group.display.remainingAmountCents,
+                                                group.display.currency,
                                                 hide = privacySettings.hideAmounts,
                                             ),
                                             selected = selection is HomeListSelection.DebtorItem &&
@@ -646,8 +647,8 @@ fun TabletHomeLayout(
                                         title = debtor.name,
                                         subtitle = stringResource(
                                             R.string.tablet_list_debtor_subtitle,
-                                            Formatters.currencyFromCents(debtor.remainingAmountCents, hide = privacySettings.hideAmounts),
-                                            Formatters.currencyFromCents(debtor.targetAmountCents, hide = privacySettings.hideAmounts),
+                                            Formatters.currencyFromCents(debtor.remainingAmountCents, debtor.currency, hide = privacySettings.hideAmounts),
+                                            Formatters.currencyFromCents(debtor.targetAmountCents, debtor.currency, hide = privacySettings.hideAmounts),
                                         ),
                                         selected = selection is HomeListSelection.DebtorItem &&
                                             selection.debtor.id == debtor.id,

@@ -3,14 +3,13 @@ package com.example.money.domain.util
 import android.text.format.DateFormat as AndroidDateFormat
 import com.example.money.settings.CurrencyRegion
 import java.text.DateFormat
-import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 object Formatters {
 
-    const val MASKED_AMOUNT = "•••"
+    const val MASKED_AMOUNT = MoneyFormatters.MASKED_AMOUNT
 
     /** Currency chosen in app settings. Defaults are read on each call. */
     @Volatile
@@ -20,22 +19,19 @@ object Formatters {
         get() = Locale.getDefault()
 
     fun currency(amount: Double, region: CurrencyRegion = activeRegion, hide: Boolean = false): String =
-        if (hide) MASKED_AMOUNT else currencyFormat(region).format(amount)
+        MoneyFormatters.currency(amount, region, hide)
 
-    fun currencyCompact(amount: Double, region: CurrencyRegion = activeRegion, hide: Boolean = false): String {
-        if (hide) return MASKED_AMOUNT
-        val formatted = currency(amount, region)
-        return formatted.replace(".00", "")
-    }
+    fun currencyCompact(amount: Double, region: CurrencyRegion = activeRegion, hide: Boolean = false): String =
+        MoneyFormatters.currency(amount, region, hide)
 
     fun currencyFromCents(
         cents: Long,
         currencyCode: String = activeRegion.currencyCode,
         hide: Boolean = false,
-    ): String = currencyCompact(cents / 100.0, CurrencyRegion.fromCode(currencyCode), hide)
+    ): String = MoneyFormatters.fromCents(cents, currencyCode, hide)
 
     fun currencyFromCents(cents: Long, region: CurrencyRegion, hide: Boolean = false): String =
-        currencyCompact(cents / 100.0, region, hide)
+        MoneyFormatters.fromCents(cents, region, hide)
 
     fun date(millis: Long): String =
         DateFormat.getDateInstance(DateFormat.SHORT, locale).format(Date(millis))
@@ -65,9 +61,4 @@ object Formatters {
             raw.replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
         }
     }
-
-    private fun currencyFormat(region: CurrencyRegion): NumberFormat =
-        NumberFormat.getCurrencyInstance(region.locale).apply {
-            currency = java.util.Currency.getInstance(region.currencyCode)
-        }
 }

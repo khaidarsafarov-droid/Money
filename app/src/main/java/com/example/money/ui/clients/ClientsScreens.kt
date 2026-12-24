@@ -294,7 +294,9 @@ internal fun ClientRow(
         Text(
             text = Formatters.currencyFromCents(client.debtCents, currency),
             fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
             maxLines = 1,
+            softWrap = false,
         )
         if (onQuickPayment != null) {
             TextButton(onClick = onQuickPayment) {
@@ -706,6 +708,9 @@ fun ClientDetailScreen(
                             Text(
                                 Formatters.currencyFromCents(debt.remainingAmountCents, currency),
                                 fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                                maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }

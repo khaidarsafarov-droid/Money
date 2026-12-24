@@ -238,7 +238,7 @@ fun GoalDetailScreen(
                             Text(
                                 text = stringResource(
                                     R.string.goal_over_achieved,
-                                    Formatters.currencyFromCents(goal.surplusAmountCents, hide = hideAmounts),
+                                    Formatters.currencyFromCents(goal.surplusAmountCents, goal.currency, hide = hideAmounts),
                                 ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
@@ -294,7 +294,7 @@ fun GoalDetailScreen(
                             )
                         } else {
                             history.forEach { item ->
-                                GoalHistoryRow(item = item, hideAmounts = hideAmounts)
+                                GoalHistoryRow(item = item, hideAmounts = hideAmounts, currency = goal.currency)
                             }
                         }
                     }
@@ -413,6 +413,7 @@ fun GoalDetailScreen(
 private fun GoalHistoryRow(
     item: GoalHistoryItem,
     hideAmounts: Boolean,
+    currency: String,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -442,8 +443,11 @@ private fun GoalHistoryRow(
         }
         item.amountCents?.let { cents ->
             Text(
-                text = Formatters.currencyFromCents(cents, hide = hideAmounts),
+                text = Formatters.currencyFromCents(cents, currency, hide = hideAmounts),
                 fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                maxLines = 1,
+                softWrap = false,
             )
         }
     }

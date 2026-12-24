@@ -11,7 +11,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.money.R
 
-private const val TabularFigures = "tnum"
+internal const val TabularFigures = "tnum"
+
+fun TextStyle.tabularNumbers(): TextStyle = copy(fontFeatureSettings = TabularFigures)
 
 private fun onest(weight: Int) = Font(
     resId = R.font.onest,

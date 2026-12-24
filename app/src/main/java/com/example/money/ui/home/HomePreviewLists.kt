@@ -66,6 +66,7 @@ fun LazyListScope.homeGoalAndDebtPreview(
             title = debtor.name,
             subtitle = Formatters.currencyFromCents(
                 debtor.remainingAmountCents,
+                debtor.currency,
                 hide = hideAmounts,
             ),
             selected = false,
