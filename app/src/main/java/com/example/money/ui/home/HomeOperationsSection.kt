@@ -72,39 +72,26 @@ internal sealed class AppHistoryEvent {
 }
 
 internal fun buildAppHistory(
-    transfers: List<Transfer>,
-    expenses: List<Expense>,
+    transfers: List<Transfer> = emptyList(),
+    expenses: List<Expense> = emptyList(),
     debtors: List<Debtor>,
-    goals: List<SavingsGoal>,
-    goalActions: List<GoalAction>,
+    goals: List<SavingsGoal> = emptyList(),
+    goalActions: List<GoalAction> = emptyList(),
 ): List<AppHistoryEvent> {
-    val linkedPaymentIds = buildSet {
-        transfers.mapNotNull { it.debtPaymentId }.forEach { add(it) }
-        expenses.mapNotNull { it.debtPaymentId }.forEach { add(it) }
-    }
     return buildList {
-        transfers.forEach { add(AppHistoryEvent.TransferEvent(it)) }
-        expenses.forEach { add(AppHistoryEvent.ExpenseEvent(it)) }
         debtors.forEach { debtor ->
             add(AppHistoryEvent.DebtOpenedEvent(debtor))
             debtor.paymentHistory.forEach { payment ->
-                if (payment.id !in linkedPaymentIds) {
-                    add(AppHistoryEvent.DebtPaymentEvent(debtor, payment))
-                }
+                add(AppHistoryEvent.DebtPaymentEvent(debtor, payment))
             }
-        }
-        goals.forEach { add(AppHistoryEvent.GoalRecordEvent(it)) }
-        goalActions.forEach { action ->
-            val goalName = goals.find { it.id == action.goalId }?.name.orEmpty()
-            add(AppHistoryEvent.GoalNoteEvent(goalName, action))
         }
     }.sortedByDescending { it.sortAt }
 }
 
 fun LazyListScope.homeOperationsSection(
-    transfers: List<Transfer>,
-    expenses: List<Expense>,
-    goals: List<SavingsGoal>,
+    transfers: List<Transfer> = emptyList(),
+    expenses: List<Expense> = emptyList(),
+    goals: List<SavingsGoal> = emptyList(),
     debtors: List<Debtor> = emptyList(),
     goalActions: List<GoalAction> = emptyList(),
     hideAmounts: Boolean = false,
@@ -148,8 +135,8 @@ fun LazyListScope.homeOperationsSection(
                 title = stringResource(R.string.empty_budget),
                 hint = stringResource(R.string.empty_history_hint),
                 icon = Icons.AutoMirrored.Rounded.ReceiptLong,
-                actionLabel = if (onAdd != null) stringResource(R.string.action_add) else null,
-                onAction = onAdd,
+                actionLabel = null,
+                onAction = null,
             )
         }
     } else {

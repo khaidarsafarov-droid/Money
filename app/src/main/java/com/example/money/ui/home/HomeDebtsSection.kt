@@ -99,22 +99,10 @@ fun LazyListScope.homeDebtsSection(
             selectedTab = debtTab,
             onTabSelected = onDebtTabChange,
             onOpenCalendar = { onDebtTabChange(DebtTab.Calendar) },
-            onOpenCheckIn = onOpenCheckIn,
-            onApplyAutopilot = if (autopilotSettings.enabled) onApplyAutopilot else null,
+            onOpenCheckIn = {},
+            onApplyAutopilot = null,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
-    }
-    if (debtTab != DebtTab.Calendar) {
-        if (showCheckIn) {
-            item {
-                DebtCheckInSheet(
-                    debtors = allDebtors,
-                    hideAmounts = privacySettings.hideAmounts,
-                    onDismiss = onDismissCheckIn,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-            }
-        }
     }
     if (debtTab == DebtTab.Calendar) {
         item {
@@ -278,7 +266,7 @@ fun LazyListScope.homeDebtsSection(
                         onPayment = { onAddDebtPayment(debtor) },
                         onRemind = { onRemindDebtor(debtor) },
                         onSettle = { onMarkDebtPaid(debtor) },
-                        swipeEnabled = false,
+                        swipeEnabled = true,
                         modifier = Modifier
                             .listEntrance(debtors.indexOf(debtor).coerceAtLeast(0), listEntranceState)
                             .animateItem(

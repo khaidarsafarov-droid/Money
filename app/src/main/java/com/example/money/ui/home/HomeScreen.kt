@@ -215,9 +215,15 @@ fun HomeScreen(
     val currencyRegion by app.preferencesStore.currencyRegion.collectAsStateWithLifecycle(
         initialValue = CurrencyRegion.US,
     )
-    val appMode by app.preferencesStore.appMode.collectAsStateWithLifecycle(
+    val storedAppMode by app.preferencesStore.appMode.collectAsStateWithLifecycle(
         initialValue = AppMode.PERSONAL,
     )
+    val appMode = AppMode.PERSONAL
+    LaunchedEffect(storedAppMode) {
+        if (storedAppMode != AppMode.PERSONAL) {
+            app.preferencesStore.setAppMode(AppMode.PERSONAL)
+        }
+    }
     SideEffect { Formatters.activeRegion = currencyRegion }
     val goalActions by goalViewModel.actions.collectAsStateWithLifecycle()
     val allDebtors by debtorsViewModel.allDebtorsList.collectAsStateWithLifecycle()
@@ -320,7 +326,7 @@ fun HomeScreen(
     val photoImport = rememberHomeDebtPhotoImport(scope = scope)
     val startDebtCamera = photoImport.startCamera
     val startDebtGallery = photoImport.startGallery
-    val importFromPhoto = appMode == AppMode.PROFESSIONAL
+    val importFromPhoto = false
     var tabletSection by remember {
         mutableStateOf(
             when (launchConfig.initialTab) {
@@ -421,9 +427,7 @@ fun HomeScreen(
         }
 
         if (launchConfig.openExpenseDialog || launchConfig.openQuickAddDialog) {
-            addHighlight = plusHighlight(PagePlusAction.AddAnything)
-            addSheetActions = plusSheetActions(PagePlusAction.AddAnything).orEmpty()
-            showAddSheet = true
+            showAddDebtorDialog = true
         }
 
         val targetDebtorId = launchConfig.openDebtPaymentForDebtorId
@@ -453,7 +457,6 @@ fun HomeScreen(
 
         if (launchConfig.openWeeklyCheckIn) {
             debtListViewModel.setDebtTab(DebtTab.IOwe)
-            debtorsViewModel.openCheckIn()
         }
 
         if (launchConfig.openQuickPaymentPicker) {
@@ -504,9 +507,7 @@ fun HomeScreen(
     }
     LaunchedEffect(appMode) {
         if (launchConfig.highlightDebtorId == null && launchConfig.openDebtPaymentForDebtorId == null) {
-            debtListViewModel.setFilter(
-                if (appMode == AppMode.PROFESSIONAL) DebtorFilter.ALL else DebtorFilter.ACTIVE,
-            )
+            debtListViewModel.setFilter(DebtorFilter.ACTIVE)
         }
     }
     LaunchedEffect(hasCalendarPermissions, calendarSettings.autoSyncEnabled) {
@@ -590,16 +591,12 @@ fun HomeScreen(
                 selectedTab = selectedTab,
                 listState = if (isTablet) tabletListState else listState,
                 goalsListState = goalsListState,
-                importFromPhoto = importFromPhoto,
-                onAddDebtMenu = { showDebtAddMenu = true },
+                importFromPhoto = false,
+                onAddDebtMenu = { showAddDebtorDialog = true },
                 onAddDebtManual = { showAddDebtorDialog = true },
                 onAddGoal = { showAddGoalDialog = true },
-                onAddNote = { showNoteForm = true },
-                onAddAnything = { pagePlus ->
-                    addHighlight = plusHighlight(pagePlus)
-                    addSheetActions = plusSheetActions(pagePlus).orEmpty()
-                    showAddSheet = true
-                },
+                onAddNote = { showAddDebtorDialog = true },
+                onAddAnything = { showAddDebtorDialog = true },
             )
         }
 
@@ -824,10 +821,10 @@ fun HomeScreen(
                 onOpenCalendarSettings = onOpenCalendarSettings,
                 onOpenDebtNotificationSettings = onOpenDebtNotificationSettings,
                 onOpenReminders = onOpenReminders,
-                onOpenBetaTools = { showBetaTools = true },
+                onOpenBetaTools = {},
                 onOpenBackupSettings = onOpenBackupSettings,
                 onOpenSyncSettings = onOpenSyncSettings,
-                onOpenIncomeIdeas = { showIncomeIdeas = true },
+                onOpenIncomeIdeas = {},
                 onOpenCurrency = { showCurrencyPicker = true },
                 notes = notes,
                 noteLines = noteLines,
@@ -871,10 +868,10 @@ fun HomeScreen(
                 onDismissNotificationPrompt = onDismissNotificationPrompt,
                 showCheckIn = showCheckIn,
                 onDismissCheckIn = debtorsViewModel::dismissCheckIn,
-                onOpenCheckIn = debtorsViewModel::openCheckIn,
+                onOpenCheckIn = {},
                 privacySettings = privacySettings,
                 autopilotSettings = autopilotSettings,
-                onOpenAdvisor = { showAdvisorSheet = true },
+                onOpenAdvisor = {},
                 onApplyAutopilot = {
                     scope.launch {
                         val plan = debtorsViewModel.applyMicroPaymentSync()
@@ -895,18 +892,13 @@ fun HomeScreen(
                 },
                 scope = scope,
                 emptyDebtorsTitle = { filter -> emptyDebtorsTitle(filter) },
-                appMode = appMode,
-                onAppModeChange = { mode ->
-                    scope.launch {
-                        app.preferencesStore.setAppMode(mode)
-                        app.rescheduleDebtReminders()
-                    }
-                },
-                onOpenClients = onOpenClients,
-                showClients = showWorkClients,
-                onToggleClients = { showWorkClients = !showWorkClients },
-                onImportCamera = if (importFromPhoto) startDebtCamera else null,
-                onImportGallery = if (importFromPhoto) startDebtGallery else null,
+                appMode = AppMode.PERSONAL,
+                onAppModeChange = {},
+                onOpenClients = {},
+                showClients = false,
+                onToggleClients = {},
+                onImportCamera = null,
+                onImportGallery = null,
                 openDebtSearch = openDebtSearch,
                 onDebtSearchOpened = { openDebtSearch = false },
             )
@@ -1112,29 +1104,8 @@ fun HomeScreen(
         },
     )
 
-    if (showBetaTools) {
-        BetaToolsScreen(
-            onBack = { showBetaTools = false },
-            onOpenNotes = {
-                showBetaTools = false
-                selectedTab = HomeTab.Notes.ordinal
-            },
-            onOpenAdvisor = {
-                showBetaTools = false
-                showAdvisorSheet = true
-            },
-            onOpenIncomeIdeas = {
-                showBetaTools = false
-                showIncomeIdeas = true
-            },
-            onOpenVoiceSettings = onOpenVoiceSettings,
-            onOpenAutopilotSettings = onOpenAutopilotSettings,
-        )
-    }
-
     BackHandler(
-        enabled = showBetaTools ||
-            showAddSheet ||
+        enabled = showAddSheet ||
             showDebtAddMenu ||
             historyDebtorState.value != null ||
             photoImport.getLines() != null,
@@ -1144,7 +1115,6 @@ fun HomeScreen(
             showDebtAddMenu -> showDebtAddMenu = false
             showAddSheet -> showAddSheet = false
             historyDebtorState.value != null -> historyDebtorState.value = null
-            showBetaTools -> showBetaTools = false
         }
     }
     }

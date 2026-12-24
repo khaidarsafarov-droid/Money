@@ -175,9 +175,8 @@ class AndroidUiInteractionRegressionTest {
             }
         }
         composeRule.onNodeWithText("+ Добавить").performClick()
-        composeRule.onNodeWithText("+ Долг").performClick()
         composeRule.onNodeWithContentDescription("Добавить").performClick()
-        assertEquals(2, debtAdds)
+        assertEquals(1, debtAdds)
         assertEquals(1, fabAdds)
     }
 

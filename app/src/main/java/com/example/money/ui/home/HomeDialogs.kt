@@ -296,29 +296,20 @@ internal fun HomeDialogs(
         )
     }
     showDebtPaymentDialog?.let { debtor ->
-        DebtPaymentDialog(
-            debtor = debtor,
-            availableBalance = availableBalanceCents,
-            initialAmountCents = debtPaymentPrefillCents,
-            hideAmounts = privacySettings.hideAmounts,
+        com.example.money.ui.components.QuickPaymentSheet(
+            remainingCents = debtor.remainingAmountCents,
+            currencyRegion = currencyRegion,
             onDismiss = {
                 showDebtPaymentDialog = null
                 debtPaymentPrefillCents = 0L
             },
-            onOverpayment = { entered ->
-                overpayment = OverpaymentPrompt(
-                    debtorId = debtor.id,
-                    enteredCents = entered,
-                    extraCents = entered - debtor.remainingAmountCents,
-                    currency = debtor.currency,
-                    remainingCents = debtor.remainingAmountCents,
-                )
-                showDebtPaymentDialog = null
-                debtPaymentPrefillCents = 0L
-            },
-            onConfirm = { amount, affectsBalance ->
+            onSave = { amount ->
                 scope.launch {
-                    val paymentId = debtorsViewModel.recordPaymentSync(debtor.id, amount, affectsBalance)
+                    val paymentId = debtorsViewModel.recordPaymentSync(
+                        debtor.id,
+                        amount,
+                        debtor.debtType == DebtType.CREDITOR,
+                    )
                     showDebtPaymentDialog = null
                     debtPaymentPrefillCents = 0L
                     if (paymentId != null) {

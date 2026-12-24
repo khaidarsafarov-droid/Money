@@ -300,50 +300,23 @@ internal fun PhoneHomeLayout(
                 },
                 label = "phoneHomeTab",
             ) { tabIndex ->
-            val page = HomeTab.entries[tabIndex]
+            val page = when (val raw = HomeTab.entries[tabIndex]) {
+                HomeTab.Notes -> HomeTab.More
+                else -> raw
+            }
             val goalEntrance = rememberListEntrance("goals")
             val debtEntrance = rememberListEntrance("debts")
             if (page == HomeTab.More) {
                 MorePage(
-                    appMode = appMode,
-                    onAppModeChange = onAppModeChange,
-                    onOpenClients = onOpenClients,
                     onOpenBackupSettings = onOpenBackupSettings,
                     onOpenAppearanceSettings = onOpenAppearanceSettings,
                     onOpenPrivacySettings = onOpenPrivacySettings,
                     onOpenTrash = onOpenTrash,
                     onOpenReminders = onOpenReminders,
-                    onOpenBetaTools = onOpenBetaTools,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
                         .consumeWindowInsets(innerPadding),
-                )
-            } else if (page == HomeTab.Notes) {
-                NotesPage(
-                    notes = notes,
-                    lines = noteLines,
-                    openNoteId = openNoteId,
-                    onOpenNote = onOpenNote,
-                    onCloseNote = onCloseNote,
-                    onUpdateNote = onUpdateNote,
-                    onSetMark = onSetMark,
-                    onSetClosed = onSetClosed,
-                    onDeleteNote = onDeleteNote,
-                    onConvertToDebt = onConvertNoteToDebt,
-                    onAddLine = onAddLine,
-                    onUpdateLine = onUpdateLine,
-                    onDeleteLine = onDeleteLine,
-                    hideAmounts = privacySettings.hideAmounts,
-                    onNoteTitleChange = onNoteTitleChange,
-                    onNoteBodyChange = onNoteBodyChange,
-                    onFlushNoteDraft = onFlushNoteDraft,
-                    noteDraftBlocksRemote = noteDraftBlocksRemote,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .consumeWindowInsets(innerPadding)
-                        .imePadding(),
                 )
             } else LazyColumn(
                 state = when (page) {
@@ -412,9 +385,9 @@ internal fun PhoneHomeLayout(
                         onAddDebt = onAddDebt,
                         onAddGoal = onAddGoal,
                         onExpense = onAddExpense,
-                        onPhotoCamera = onImportCamera,
-                        onPhotoGallery = onImportGallery,
-                        personalMode = appMode == AppMode.PERSONAL,
+                        onPhotoCamera = null,
+                        onPhotoGallery = null,
+                        personalMode = true,
                         onToggleHideAmounts = onToggleHideAmounts,
                         transfers = transfers,
                         expenses = expenses,
@@ -504,7 +477,6 @@ internal fun PhoneHomeLayout(
                             } else {
                                 null
                             },
-                            onExpense = { onExpense(goal) },
                             onLog = { onLogGoal(goal) },
                             hideAmounts = privacySettings.hideAmounts,
                         )
@@ -545,9 +517,9 @@ internal fun PhoneHomeLayout(
                         onSyncCalendar = onSyncCalendar,
                         onRemoveCalendar = onRemoveCalendar,
                         emptyDebtorsTitle = emptyDebtorsTitle,
-                        appMode = appMode,
-                        showClients = showClients,
-                        onToggleClients = onToggleClients,
+                        appMode = AppMode.PERSONAL,
+                        showClients = false,
+                        onToggleClients = {},
                         openSearch = openDebtSearch,
                         onSearchOpened = onDebtSearchOpened,
                         sortMode = debtSortMode,
