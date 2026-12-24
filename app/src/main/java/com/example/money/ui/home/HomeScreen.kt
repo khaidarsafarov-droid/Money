@@ -243,7 +243,9 @@ fun HomeScreen(
         if (pool <= 0L) 0 else ((goalMetrics.totalAccumulatedCents * 100L) / pool).toInt().coerceIn(0, 100)
     }
 
-    var selectedTab by remember { mutableIntStateOf(launchConfig.initialTab.ordinal) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(launchConfig.initialTab.ordinal) }
+    var lastAppliedLaunchSignature by rememberSaveable { mutableStateOf<String?>(null) }
+    var homeSessionInitialized by rememberSaveable { mutableStateOf(false) }
     val showAddDebtorDialogState = remember { mutableStateOf(false) }
     var noteDebtDraft by remember { mutableStateOf<com.example.money.ui.notes.NoteDebtDraft?>(null) }
     var showAddDebtorDialog by showAddDebtorDialogState
@@ -320,7 +322,7 @@ fun HomeScreen(
     var showWorkClients by rememberSaveable { mutableStateOf(false) }
     var lastDebtListTab by rememberSaveable { mutableStateOf(DebtTab.OwesMe) }
     val importFromPhoto = false
-    var tabletSection by remember {
+    var tabletSection by rememberSaveable {
         mutableStateOf(
             when (launchConfig.initialTab) {
                 HomeTab.Home -> HomeSection.Home
@@ -405,6 +407,9 @@ fun HomeScreen(
         launchConfig.openWeeklyCheckIn,
         launchConfig.openQuickPaymentPicker,
     ) {
+        if (!shouldApplyHomeLaunchConfig(launchConfig, lastAppliedLaunchSignature)) {
+            return@LaunchedEffect
+        }
         selectedTab = launchConfig.initialTab.ordinal
         tabletSection = when (launchConfig.initialTab) {
             HomeTab.Home -> HomeSection.Home
@@ -463,6 +468,8 @@ fun HomeScreen(
             }
         }
 
+        lastAppliedLaunchSignature = launchConfig.launchSignature()
+        homeSessionInitialized = true
         onLaunchConfigConsumed()
     }
 
@@ -499,6 +506,7 @@ fun HomeScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(appMode) {
+        if (homeSessionInitialized) return@LaunchedEffect
         if (launchConfig.highlightDebtorId == null && launchConfig.openDebtPaymentForDebtorId == null) {
             debtListViewModel.setFilter(DebtorFilter.ACTIVE)
         }
