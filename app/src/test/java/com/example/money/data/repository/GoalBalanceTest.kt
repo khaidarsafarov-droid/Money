@@ -119,6 +119,15 @@ class GoalBalanceTest {
     }
 
     @Test
+    fun initialSavedAmount_isRecordedAsGoalProgress() = runBlocking {
+        val goalId = goals.addGoal(name = "Cushion", targetAmountCents = 80_000L)
+        val result = goals.recordProgress(goalId, 12_500L, "", 30L)
+
+        assertTrue(result is GoalProgressResult.Saved)
+        assertEquals(12_500L, goals.observeGoal(goalId).first()?.currentAmountCents)
+    }
+
+    @Test
     fun recordProgress_missingGoal_writesNothing() = runBlocking {
         assertTrue(goals.recordProgress(99L, 100L, "Шаг", 1L) is GoalProgressResult.Missing)
         assertTrue(database.goalActionDao().getAllOnce().isEmpty())

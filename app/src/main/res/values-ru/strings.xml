@@ -227,6 +227,7 @@
     <string name="goal_status_completed">Выполнена</string>
     <string name="goal_deadline_passed_short">Просрочена</string>
     <string name="empty_goals_action">Создать цель</string>
+    <string name="empty_goals_cta">+ Новая цель</string>
     <string name="empty_debtors_action">Добавить долг</string>
     <string name="action_more">Ещё</string>
     <string name="debt_search_hint">Поиск</string>
@@ -284,7 +285,24 @@
 
     <!-- Goals -->
     <string name="goal_add_title">Новая цель</string>
-    <string name="goal_edit_title">Изменить — %1$s</string>
+    <string name="goal_edit_title">Редактировать цель</string>
+    <string name="goal_preset_cushion">Подушка</string>
+    <string name="goal_preset_vacation">Отпуск</string>
+    <string name="goal_preset_car">Авто</string>
+    <string name="goal_preset_tech">Техника</string>
+    <string name="goal_preset_debt">Закрыть долг</string>
+    <string name="goal_icon_picker">Выбрать иконку</string>
+    <string name="goal_initial_amount_cta">+ Уже есть часть суммы</string>
+    <string name="goal_initial_amount_hint">Уже накоплено</string>
+    <string name="goal_deadline_none">Без ограничения по дате</string>
+    <string name="goal_deadline_until">До %1$s</string>
+    <string name="goal_deadline_3m">3 мес</string>
+    <string name="goal_deadline_6m">6 мес</string>
+    <string name="goal_deadline_1y">1 год</string>
+    <string name="goal_deadline_2y">2 г</string>
+    <string name="goal_deadline_custom">Дата</string>
+    <string name="goal_monthly_need">Нужно откладывать ≈ %1$s/мес</string>
+    <string name="goal_create_confirm">Создать цель</string>
     <string name="goal_name_label">Цель</string>
     <string name="goal_name_hint">Отпуск</string>
     <string name="goal_purpose_error">Укажите, для чего эта цель</string>
@@ -298,8 +316,8 @@
     <string name="goal_missing">Цель не найдена</string>
     <string name="msg_goal_added">Цель добавлена</string>
     <string name="msg_goal_deleted">Цель удалена</string>
-    <string name="empty_goals_title">Нет целей</string>
-    <string name="empty_goals_hint">Создайте цель и укажите сумму и срок</string>
+    <string name="empty_goals_title">Пока нет целей</string>
+    <string name="empty_goals_hint">Копите на важное в своём темпе</string>
     <string name="empty_goals_filter_hint">В этом фильтре пока ничего нет</string>
     <string name="delete_goal_title">Удалить цель?</string>
     <string name="delete_goal_message">Цель «%1$s» будет удалена без возможности восстановления.</string>

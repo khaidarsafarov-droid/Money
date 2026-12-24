@@ -359,8 +359,8 @@ internal fun HomeDialogs(
     if (showAddGoalDialog) {
         GoalFormDialog(
             onDismiss = { showAddGoalDialog = false },
-            onConfirm = { name, kind, target, _, deadline ->
-                goalViewModel.addGoal(name, target, deadline, kind)
+            onConfirm = { name, kind, target, current, deadline ->
+                goalViewModel.addGoal(name, target, deadline, kind, current)
                 showAddGoalDialog = false
                 scope.launch { showMessage(context.getString(R.string.msg_goal_added)) }
             },
