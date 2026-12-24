@@ -26,6 +26,7 @@ import com.example.money.ui.components.MoneyTextField
 import com.example.money.ui.components.bringIntoViewOnFocus
 import com.example.money.ui.components.scrollAboveIme
 import com.example.money.ui.util.InputValidators
+import com.example.money.ui.util.localizedCategoryLabel
 
 @Composable
 fun AddTransferDialog(
@@ -174,7 +175,7 @@ fun AddExpenseDialog(
                                     category = chip
                                     categoryError = null
                                 },
-                                label = { Text(chip) },
+                                label = { Text(localizedCategoryLabel(chip)) },
                             )
                         }
                     }

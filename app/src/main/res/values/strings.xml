@@ -256,6 +256,11 @@
     <string name="history_title">История</string>
     <string name="history_readonly_hint">Только просмотр</string>
     <string name="history_debt_payment">Оплата · %1$s</string>
+    <string name="action_see_all_arrow">Все →</string>
+    <string name="category_other">Другое</string>
+    <string name="category_food">Еда</string>
+    <string name="category_rent">Аренда</string>
+    <string name="category_debt">Долг</string>
     <string name="history_debt_opened">Долг · %1$s</string>
     <string name="history_goal_note">Запись · %1$s</string>
     <string name="history_goal_record">Цель · %1$s</string>

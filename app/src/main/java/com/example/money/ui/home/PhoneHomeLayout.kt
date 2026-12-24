@@ -250,6 +250,7 @@ internal fun PhoneHomeLayout(
     val homeListState = rememberLazyListState()
     val goalsListState = rememberLazyListState()
     var returnedPicker by remember { mutableStateOf(false) }
+    var historyExpanded by rememberSaveable { mutableStateOf(false) }
     var goalFilter by remember { mutableStateOf(com.example.money.ui.goal.GoalListFilter.ACTIVE) }
     val activeDebts = DebtorSort.sort(allDebtors.filter { !it.isPaid })
 
@@ -434,7 +435,8 @@ internal fun PhoneHomeLayout(
                         transfers = transfers,
                         expenses = expenses,
                         goalActions = goalActions,
-                        onOpenAllOperations = null,
+                        onOpenAllOperations = { historyExpanded = true },
+                        historyLimit = if (historyExpanded) null else 5,
                         showNotificationPrompt = !notificationsEnabled,
                         onEnableNotifications = onRequestNotificationPermission,
                         onDismissNotificationPrompt = onDismissNotificationPrompt,

@@ -246,6 +246,11 @@
     <string name="history_title">History</string>
     <string name="history_readonly_hint">View only</string>
     <string name="history_debt_payment">Payment · %1$s</string>
+    <string name="action_see_all_arrow">All →</string>
+    <string name="category_other">Other</string>
+    <string name="category_food">Food</string>
+    <string name="category_rent">Rent</string>
+    <string name="category_debt">Debt</string>
     <string name="history_debt_opened">Debt · %1$s</string>
     <string name="history_goal_note">Note · %1$s</string>
     <string name="history_goal_record">Goal · %1$s</string>

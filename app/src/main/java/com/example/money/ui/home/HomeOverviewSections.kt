@@ -109,6 +109,7 @@ fun LazyListScope.homeOverviewSections(
     expenses: List<com.example.money.domain.model.Expense> = emptyList(),
     goalActions: List<com.example.money.domain.model.GoalAction> = emptyList(),
     onOpenAllOperations: (() -> Unit)? = null,
+    historyLimit: Int? = 5,
     showNotificationPrompt: Boolean = false,
     onEnableNotifications: () -> Unit = {},
     onDismissNotificationPrompt: () -> Unit = {},
@@ -202,7 +203,8 @@ fun LazyListScope.homeOverviewSections(
         goals = goals,
         debtors = debtors,
         goalActions = goalActions,
-        limit = 5,
+        hideAmounts = hideAmounts,
+        limit = historyLimit,
         onOpenAll = onOpenAllOperations,
     )
     if (closest != null) {

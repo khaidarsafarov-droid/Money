@@ -1,28 +1,31 @@
 package com.example.money.ui.home
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.money.R
 import com.example.money.domain.model.DebtPayment
-import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
 import com.example.money.domain.model.Expense
 import com.example.money.domain.model.GoalAction
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.domain.model.Transfer
 import com.example.money.ui.components.EmptyStateMessage
-import com.example.money.ui.components.FinanceListItem
+import com.example.money.ui.components.HistoryTransactionRow
 import com.example.money.ui.theme.MoneySpacing
+import com.example.money.ui.util.localizedCategoryLabel
 import com.example.money.domain.util.Formatters
 
 /**
@@ -100,34 +103,38 @@ fun LazyListScope.homeOperationsSection(
     goals: List<SavingsGoal>,
     debtors: List<Debtor> = emptyList(),
     goalActions: List<GoalAction> = emptyList(),
+    hideAmounts: Boolean = false,
     limit: Int? = null,
     onOpenAll: (() -> Unit)? = null,
 ) {
-    val operations = buildAppHistory(
+    val allOperations = buildAppHistory(
         transfers = transfers,
         expenses = expenses,
         debtors = debtors,
         goals = goals,
         goalActions = goalActions,
-    ).let { rows -> if (limit != null) rows.take(limit) else rows }
+    )
+    val operations = if (limit != null) allOperations.take(limit) else allOperations
+    val canOpenAll = onOpenAll != null && (limit == null || allOperations.size > limit)
     item {
-        Text(
-            text = stringResource(
-                if (onOpenAll != null) R.string.operations_section_title else R.string.history_title,
-            ),
+        Row(
             modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .then(if (onOpenAll != null) Modifier.clickable(onClick = onOpenAll) else Modifier),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-        if (onOpenAll == null) {
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                text = stringResource(R.string.history_readonly_hint),
-                modifier = Modifier.padding(horizontal = 16.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = stringResource(R.string.history_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
             )
+            if (canOpenAll) {
+                TextButton(onClick = onOpenAll) {
+                    Text(text = stringResource(R.string.action_see_all_arrow))
+                }
+            }
         }
     }
     if (operations.isEmpty()) {
@@ -142,20 +149,20 @@ fun LazyListScope.homeOperationsSection(
         }
     } else {
         items(operations, key = { it.key }, contentType = { "operation" }) { event ->
-            HistoryRow(event = event, goals = goals)
+            HistoryRow(event = event, goals = goals, hideAmounts = hideAmounts)
         }
     }
 }
 
+@Composable
 internal fun historyEventTitle(event: AppHistoryEvent): String = when (event) {
-    is AppHistoryEvent.TransferEvent -> "+${Formatters.currencyFromCents(event.transfer.amountCents)}"
-    is AppHistoryEvent.ExpenseEvent -> "−${Formatters.currencyFromCents(event.expense.amountCents)}"
-    is AppHistoryEvent.DebtPaymentEvent -> {
-        val code = event.payment.currency.ifBlank { event.debtor.currency }
-        val amount = Formatters.currencyFromCents(event.payment.amountCents, code)
-        if (event.debtor.debtType == DebtType.CREDITOR) "+$amount" else "−$amount"
+    is AppHistoryEvent.TransferEvent -> {
+        val goalName = event.transfer.note.takeIf { it.isNotBlank() }
+        goalName ?: stringResource(R.string.operation_deposit)
     }
-    is AppHistoryEvent.GoalNoteEvent -> event.action.title
+    is AppHistoryEvent.ExpenseEvent -> localizedCategoryLabel(event.expense.category)
+    is AppHistoryEvent.DebtPaymentEvent -> event.debtor.name
+    is AppHistoryEvent.GoalNoteEvent -> event.action.title.ifBlank { event.goalName }
     is AppHistoryEvent.DebtOpenedEvent -> event.debtor.name
     is AppHistoryEvent.GoalRecordEvent -> event.goal.name
 }
@@ -165,14 +172,13 @@ internal fun historyEventSubtitle(event: AppHistoryEvent, goals: List<SavingsGoa
     is AppHistoryEvent.TransferEvent -> {
         val transfer = event.transfer
         val goalName = transfer.goalId?.let { goalId -> goals.find { it.id == goalId }?.name }
+        val type = if (goalName != null) {
+            stringResource(R.string.operation_goal_transfer, goalName)
+        } else {
+            stringResource(R.string.operation_deposit)
+        }
         buildString {
-            append(
-                if (goalName != null) {
-                    stringResource(R.string.operation_goal_transfer, goalName)
-                } else {
-                    stringResource(R.string.operation_deposit)
-                },
-            )
+            append(type)
             append(" · ")
             append(Formatters.shortDate(transfer.date))
             if (!transfer.isConfirmed) append(stringResource(R.string.operation_pending_suffix))
@@ -180,28 +186,17 @@ internal fun historyEventSubtitle(event: AppHistoryEvent, goals: List<SavingsGoa
     }
     is AppHistoryEvent.ExpenseEvent -> {
         val expense = event.expense
-        val goalName = expense.goalId?.let { goalId -> goals.find { it.id == goalId }?.name }
         buildString {
-            append(
-                when {
-                    goalName != null -> stringResource(R.string.history_goal_expense, goalName)
-                    expense.goalId != null -> stringResource(R.string.goal_expense_title)
-                    else -> stringResource(R.string.operation_expense)
-                },
-            )
-            append(" · ")
-            append(expense.category)
+            append(stringResource(R.string.operation_expense))
             append(" · ")
             append(Formatters.shortDate(expense.date))
             if (!expense.isConfirmed) append(stringResource(R.string.operation_pending_suffix))
         }
     }
     is AppHistoryEvent.DebtPaymentEvent ->
-        stringResource(R.string.history_debt_payment, event.debtor.name) +
-            " · " + Formatters.shortDate(event.payment.paidAt)
+        stringResource(R.string.history_debt_payment, Formatters.shortDate(event.payment.paidAt))
     is AppHistoryEvent.GoalNoteEvent ->
-        stringResource(R.string.history_goal_note, event.goalName) +
-            " · " + Formatters.shortDate(event.action.occurredAt)
+        stringResource(R.string.history_goal_note, Formatters.shortDate(event.action.occurredAt))
     is AppHistoryEvent.DebtOpenedEvent ->
         stringResource(R.string.history_debt_opened, Formatters.shortDate(event.debtor.dateGiven))
     is AppHistoryEvent.GoalRecordEvent ->
@@ -209,28 +204,16 @@ internal fun historyEventSubtitle(event: AppHistoryEvent, goals: List<SavingsGoa
 }
 
 @Composable
-internal fun historyEventColor(event: AppHistoryEvent): Color = when (event) {
-    is AppHistoryEvent.TransferEvent -> MaterialTheme.colorScheme.primary
-    is AppHistoryEvent.ExpenseEvent -> MaterialTheme.colorScheme.error
-    is AppHistoryEvent.DebtPaymentEvent ->
-        if (event.debtor.debtType == DebtType.CREDITOR) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-    is AppHistoryEvent.GoalNoteEvent -> MaterialTheme.colorScheme.primary
-    is AppHistoryEvent.DebtOpenedEvent -> MaterialTheme.colorScheme.tertiary
-    is AppHistoryEvent.GoalRecordEvent -> MaterialTheme.colorScheme.primary
-}
-
-@Composable
 private fun HistoryRow(
     event: AppHistoryEvent,
     goals: List<SavingsGoal>,
+    hideAmounts: Boolean,
 ) {
-    val title = historyEventTitle(event)
-    val subtitle = historyEventSubtitle(event, goals)
-    val color = historyEventColor(event)
-    FinanceListItem(
-        title = title,
-        subtitle = subtitle,
-        amountColor = color,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    val amount = historyEventAmount(event, hideAmounts)
+    HistoryTransactionRow(
+        title = historyEventTitle(event),
+        subtitle = historyEventSubtitle(event, goals),
+        amount = amount.text,
+        kind = amount.kind,
     )
 }

@@ -61,6 +61,9 @@ import com.example.money.ui.budget.BudgetActionResult
 import com.example.money.ui.budget.BudgetViewModel
 import com.example.money.ui.components.CircleActionButton
 import com.example.money.ui.components.GoalStatusBadge
+import com.example.money.ui.components.HistoryTransactionKind
+import com.example.money.ui.components.HistoryTransactionRow
+import com.example.money.ui.util.localizedCategoryLabel
 import com.example.money.ui.motion.PeakEndCelebration
 import com.example.money.ui.motion.goalSharedKey
 import com.example.money.ui.motion.moneySharedBounds
@@ -415,40 +418,37 @@ private fun GoalHistoryRow(
     hideAmounts: Boolean,
     currency: String,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = item.title.ifBlank {
-                    stringResource(
-                        when (item.kind) {
-                            GoalHistoryKind.TRANSFER -> R.string.goal_action_transfer
-                            GoalHistoryKind.EXPENSE -> R.string.goal_action_expense
-                            GoalHistoryKind.ACTION -> R.string.goal_log_button
-                        },
-                    )
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = Formatters.shortDate(item.at),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        item.amountCents?.let { cents ->
-            Text(
-                text = Formatters.currencyFromCents(cents, currency, hide = hideAmounts),
-                fontWeight = FontWeight.SemiBold,
-                style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
+    val typeLabel = stringResource(
+        when (item.kind) {
+            GoalHistoryKind.TRANSFER -> R.string.goal_action_transfer
+            GoalHistoryKind.EXPENSE -> R.string.goal_action_expense
+            GoalHistoryKind.ACTION -> R.string.goal_log_button
+        },
+    )
+    val title = when (item.kind) {
+        GoalHistoryKind.EXPENSE -> localizedCategoryLabel(item.title).ifBlank { typeLabel }
+        else -> item.title.ifBlank { typeLabel }
     }
+    val formatted = item.amountCents?.let { cents ->
+        Formatters.currencyFromCents(cents, currency, hide = hideAmounts)
+    }
+    val amount = when {
+        formatted == null -> null
+        hideAmounts -> formatted
+        item.kind == GoalHistoryKind.EXPENSE -> "−$formatted"
+        item.kind == GoalHistoryKind.TRANSFER -> "+$formatted"
+        else -> formatted
+    }
+    val kind = when (item.kind) {
+        GoalHistoryKind.TRANSFER -> HistoryTransactionKind.TRANSFER
+        GoalHistoryKind.EXPENSE -> HistoryTransactionKind.EXPENSE
+        GoalHistoryKind.ACTION -> HistoryTransactionKind.GOAL
+    }
+    HistoryTransactionRow(
+        title = title,
+        subtitle = "$typeLabel · ${Formatters.shortDate(item.at)}",
+        amount = amount,
+        kind = kind,
+        horizontalPadding = 0.dp,
+    )
 }
