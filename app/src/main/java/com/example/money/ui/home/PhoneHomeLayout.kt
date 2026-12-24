@@ -193,6 +193,8 @@ internal fun PhoneHomeLayout(
     onOpenAutopilotSettings: () -> Unit,
     onOpenCalendarSettings: () -> Unit,
     onOpenDebtNotificationSettings: () -> Unit,
+    onOpenReminders: () -> Unit = onOpenDebtNotificationSettings,
+    onOpenBetaTools: () -> Unit = {},
     onOpenBackupSettings: () -> Unit,
     onOpenSyncSettings: () -> Unit,
     onOpenIncomeIdeas: () -> Unit,
@@ -305,22 +307,13 @@ internal fun PhoneHomeLayout(
                 MorePage(
                     appMode = appMode,
                     onAppModeChange = onAppModeChange,
-                    onOpenNotes = { onTabSelected(HomeTab.Notes.ordinal) },
                     onOpenClients = onOpenClients,
-                    onOpenAdvisor = onOpenAdvisor,
                     onOpenBackupSettings = onOpenBackupSettings,
-                    onOpenIncomeIdeas = onOpenIncomeIdeas,
-                    onOpenVoiceSettings = onOpenVoiceSettings,
-                    onOpenAutopilotSettings = onOpenAutopilotSettings,
-                    onOpenCurrency = onOpenCurrency,
-                    onOpenAppLanguage = onOpenAppLanguage,
                     onOpenAppearanceSettings = onOpenAppearanceSettings,
-                    onOpenSyncSettings = onOpenSyncSettings,
                     onOpenPrivacySettings = onOpenPrivacySettings,
                     onOpenTrash = onOpenTrash,
-                    onOpenDebtNotificationSettings = onOpenDebtNotificationSettings,
-                    onOpenCalendarSettings = onOpenCalendarSettings,
-                    onOpenGoalHub = onOpenGoalHub,
+                    onOpenReminders = onOpenReminders,
+                    onOpenBetaTools = onOpenBetaTools,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)

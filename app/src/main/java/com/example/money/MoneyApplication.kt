@@ -72,6 +72,7 @@ class MoneyApplication : Application() {
     val budgetRepository: BudgetRepository get() = container.budgetRepository
     val goalRepository: GoalRepository get() = container.goalRepository
     val backupRepository: BackupRepository get() = container.backupRepository
+    val backupStateStore get() = container.backupStateStore
     val localBackupDocumentGateway: LocalBackupDocumentGateway
         get() = container.localBackupDocumentGateway
     val googleDriveAuthorizationManager: GoogleDriveAuthorizationManager

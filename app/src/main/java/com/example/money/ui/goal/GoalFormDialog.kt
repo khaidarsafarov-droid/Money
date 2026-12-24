@@ -152,6 +152,13 @@ fun GoalFormDialog(
                     label = { Text(stringResource(R.string.goal_kind_money)) },
                 )
             }
+            if (kind == GoalKind.ACTION) {
+                Text(
+                    text = stringResource(R.string.goal_kind_action_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             OutlinedTextField(
                 value = name,
                 onValueChange = {

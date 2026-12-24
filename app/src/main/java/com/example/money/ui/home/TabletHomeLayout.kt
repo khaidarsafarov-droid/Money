@@ -141,6 +141,7 @@ fun TabletHomeLayout(
     onOpenAutopilotSettings: () -> Unit = {},
     onOpenCalendarSettings: () -> Unit = {},
     onOpenDebtNotificationSettings: () -> Unit = {},
+    onOpenReminders: () -> Unit = onOpenDebtNotificationSettings,
     onOpenBackupSettings: () -> Unit = {},
     onOpenSyncSettings: () -> Unit = {},
     onOpenVoiceSettings: () -> Unit = {},
@@ -351,17 +352,10 @@ fun TabletHomeLayout(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.debt_notification_settings_title)) },
+                        text = { Text(stringResource(R.string.more_reminders)) },
                         onClick = {
                             showSettingsMenu = false
-                            onOpenDebtNotificationSettings()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.calendar_settings_title)) },
-                        onClick = {
-                            showSettingsMenu = false
-                            onOpenCalendarSettings()
+                            onOpenReminders()
                         },
                     )
                 }

@@ -159,6 +159,8 @@ fun HomeScreen(
     onOpenAutopilotSettings: () -> Unit = {},
     onOpenCalendarSettings: () -> Unit = {},
     onOpenDebtNotificationSettings: () -> Unit = {},
+    onOpenReminders: () -> Unit = onOpenDebtNotificationSettings,
+    onOpenBetaTools: () -> Unit = {},
     onOpenBackupSettings: () -> Unit = {},
     onOpenSyncSettings: () -> Unit = {},
     onOpenGoalHub: () -> Unit = {},
@@ -282,6 +284,7 @@ fun HomeScreen(
     var showAdvisorSheet by showAdvisorSheetState
     val showIncomeIdeasState = remember { mutableStateOf(false) }
     var showIncomeIdeas by showIncomeIdeasState
+    var showBetaTools by rememberSaveable { mutableStateOf(false) }
     val remindDebtorState = remember { mutableStateOf<Debtor?>(null) }
     var remindDebtor by remindDebtorState
 
@@ -681,6 +684,7 @@ fun HomeScreen(
                 onOpenAutopilotSettings = onOpenAutopilotSettings,
                 onOpenCalendarSettings = onOpenCalendarSettings,
                 onOpenDebtNotificationSettings = onOpenDebtNotificationSettings,
+                onOpenReminders = onOpenReminders,
                 onOpenBackupSettings = onOpenBackupSettings,
                 onOpenSyncSettings = onOpenSyncSettings,
                 onOpenVoiceSettings = onOpenVoiceSettings,
@@ -812,6 +816,8 @@ fun HomeScreen(
                 onOpenAutopilotSettings = onOpenAutopilotSettings,
                 onOpenCalendarSettings = onOpenCalendarSettings,
                 onOpenDebtNotificationSettings = onOpenDebtNotificationSettings,
+                onOpenReminders = onOpenReminders,
+                onOpenBetaTools = { showBetaTools = true },
                 onOpenBackupSettings = onOpenBackupSettings,
                 onOpenSyncSettings = onOpenSyncSettings,
                 onOpenIncomeIdeas = { showIncomeIdeas = true },
@@ -1099,8 +1105,29 @@ fun HomeScreen(
         },
     )
 
+    if (showBetaTools) {
+        BetaToolsScreen(
+            onBack = { showBetaTools = false },
+            onOpenNotes = {
+                showBetaTools = false
+                selectedTab = HomeTab.Notes.ordinal
+            },
+            onOpenAdvisor = {
+                showBetaTools = false
+                showAdvisorSheet = true
+            },
+            onOpenIncomeIdeas = {
+                showBetaTools = false
+                showIncomeIdeas = true
+            },
+            onOpenVoiceSettings = onOpenVoiceSettings,
+            onOpenAutopilotSettings = onOpenAutopilotSettings,
+        )
+    }
+
     BackHandler(
-        enabled = showAddSheet ||
+        enabled = showBetaTools ||
+            showAddSheet ||
             showDebtAddMenu ||
             historyDebtorState.value != null ||
             photoImport.getLines() != null,
@@ -1110,6 +1137,7 @@ fun HomeScreen(
             showDebtAddMenu -> showDebtAddMenu = false
             showAddSheet -> showAddSheet = false
             historyDebtorState.value != null -> historyDebtorState.value = null
+            showBetaTools -> showBetaTools = false
         }
     }
     }

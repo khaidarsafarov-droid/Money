@@ -210,6 +210,15 @@
     <string name="drawer_group_settings">Настройки</string>
     <string name="drawer_group_tools">Инструменты</string>
     <string name="drawer_group_extra">Дополнительно</string>
+    <string name="more_group_data_protection">Данные и защита</string>
+    <string name="more_group_app">Приложение</string>
+    <string name="more_export_backup">Экспорт / Бэкап</string>
+    <string name="more_reminders">Напоминания</string>
+    <string name="more_beta_tools">Инструменты (Бета)</string>
+    <string name="more_status_offline">Данные хранятся на устройстве</string>
+    <string name="more_backup_not_configured">Бэкап не настроен</string>
+    <string name="more_backup_last">Последний бэкап: %1$s</string>
+    <string name="more_app_version">Версия %1$s</string>
     <string name="goal_remaining_hint">До цели осталось %1$s</string>
     <string name="goal_status_active">Активна</string>
     <string name="goal_status_completed">Выполнена</string>
@@ -244,7 +253,8 @@
     <string name="goal_action_expense">Расход</string>
     <string name="goal_kind_label">Вид цели</string>
     <string name="goal_kind_money">Финансовая цель</string>
-    <string name="goal_kind_action">Любая цель</string>
+    <string name="goal_kind_action">Своя финансовая цель</string>
+    <string name="goal_kind_action_hint">Укажите целевую сумму и срок</string>
     <string name="goal_actions_title">Шаги к цели</string>
     <string name="goal_action_add">Добавить шаг</string>
     <string name="goal_log_button">Записать</string>

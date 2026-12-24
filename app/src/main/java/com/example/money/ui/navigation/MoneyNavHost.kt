@@ -202,6 +202,8 @@ fun MoneyNavHost(
                 onOpenAutopilotSettings = { navController.navigate(AppRoutes.AUTOPILOT_SETTINGS) },
                 onOpenCalendarSettings = { navController.navigate(AppRoutes.CALENDAR_SETTINGS) },
                 onOpenDebtNotificationSettings = { navController.navigate(AppRoutes.DEBT_NOTIFICATION_SETTINGS) },
+                onOpenReminders = { navController.navigate(AppRoutes.REMINDERS_SETTINGS) },
+                onOpenBetaTools = {},
                 onOpenBackupSettings = { navController.navigate(AppRoutes.BACKUP_SETTINGS) },
                 onOpenSyncSettings = { navController.navigate(AppRoutes.SYNC_SETTINGS) },
                 onOpenGoalHub = { navController.navigate(AppRoutes.GOAL_HUB) },
@@ -238,7 +240,10 @@ fun MoneyNavHost(
         }
         composable(AppRoutes.APPEARANCE_SETTINGS) {
             MoneyDestination(onBack = { navController.popBackStack() }) {
-            AppearanceSettingsScreen(onBack = { navController.popBackStack() })
+            AppearanceSettingsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenAppLanguage = { navController.navigate(AppRoutes.APP_LANGUAGE) },
+            )
             }
         }
         composable(AppRoutes.PRIVACY_SETTINGS) {
@@ -276,6 +281,18 @@ fun MoneyNavHost(
             DebtNotificationSettingsScreen(onBack = { navController.popBackStack() })
             }
         }
+        composable(AppRoutes.REMINDERS_SETTINGS) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
+            com.example.money.ui.settings.RemindersSettingsScreen(
+                onBack = { navController.popBackStack() },
+                onRequestCalendarPermission = {
+                    calendarPermissionLauncher.launch(
+                        arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR),
+                    )
+                },
+            )
+            }
+        }
         composable(AppRoutes.VOICE_SETTINGS) {
             MoneyDestination(onBack = { navController.popBackStack() }) {
             VoiceSettingsScreen(onBack = { navController.popBackStack() })
@@ -283,7 +300,10 @@ fun MoneyNavHost(
         }
         composable(AppRoutes.BACKUP_SETTINGS) {
             MoneyDestination(onBack = { navController.popBackStack() }) {
-            BackupSettingsScreen(onBack = { navController.popBackStack() })
+            BackupSettingsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenSync = { navController.navigate(AppRoutes.SYNC_SETTINGS) },
+            )
             }
         }
         composable(AppRoutes.SYNC_SETTINGS) {

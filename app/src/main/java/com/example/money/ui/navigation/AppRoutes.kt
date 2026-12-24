@@ -11,6 +11,7 @@ object AppRoutes {
     const val AUTOPILOT_SETTINGS = "autopilot_settings"
     const val CALENDAR_SETTINGS = "calendar_settings"
     const val DEBT_NOTIFICATION_SETTINGS = "debt_notification_settings"
+    const val REMINDERS_SETTINGS = "reminders_settings"
     const val BACKUP_SETTINGS = "backup_settings"
     const val SYNC_SETTINGS = "sync_settings"
     const val TRASH = "trash"
