@@ -146,6 +146,7 @@
     <string name="debt_history_payment">Returned %1$s</string>
     <string name="debt_history_empty">No operations yet</string>
     <string name="debt_history_took">Added to debt</string>
+    <string name="debt_history_add_to_debt">Add to debt</string>
     <string name="debt_history_returned">Returned</string>
     <string name="debt_history_pay_all">All remaining</string>
     <string name="debt_advance_amount_label">Amount</string>
@@ -880,8 +881,8 @@
     <string name="debt_status_no_due">No due date</string>
     <string name="debt_status_overdue_days">Overdue %1$d d</string>
     <string name="debt_add_details">+ Due date and details</string>
-    <string name="debt_history_remaining">Left to return</string>
     <string name="debt_history_totals_chip">Total: %1$s · Paid: %2$s</string>
+    <string name="debt_history_repayment_progress">Repayment progress</string>
     <string name="debt_history_pdf_tooltip">Send PDF report</string>
     <string name="debt_history_remind_tooltip">Remind</string>
     <string name="debt_history_payment_tooltip">Add payment</string>

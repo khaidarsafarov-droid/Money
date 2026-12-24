@@ -135,6 +135,7 @@
     <string name="debt_history_payment">Вернул %1$s</string>
     <string name="debt_history_empty">Пока нет операций</string>
     <string name="debt_history_took">Добавил к долгу</string>
+    <string name="debt_history_add_to_debt">Добавить к долгу</string>
     <string name="debt_history_returned">Вернул</string>
     <string name="debt_history_pay_all">Весь остаток</string>
     <string name="debt_advance_amount_label">Сумма</string>
@@ -887,8 +888,8 @@
     <string name="debt_status_no_due">Без срока</string>
     <string name="debt_status_overdue_days">Просрочено %1$d дн.</string>
     <string name="debt_add_details">+ Срок и детали</string>
-    <string name="debt_history_remaining">Осталось вернуть</string>
     <string name="debt_history_totals_chip">Всего: %1$s · Оплачено: %2$s</string>
+    <string name="debt_history_repayment_progress">Прогресс погашения</string>
     <string name="debt_history_pdf_tooltip">Отправить PDF-отчёт</string>
     <string name="debt_history_remind_tooltip">Напомнить</string>
     <string name="debt_history_payment_tooltip">Внести платёж</string>

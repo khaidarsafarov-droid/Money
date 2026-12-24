@@ -7,40 +7,43 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import com.example.money.ui.components.HistoryTransactionKind
 import com.example.money.ui.components.HistoryTransactionRow
-import com.example.money.ui.theme.moneyBalanceBrush
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
 import com.example.money.ui.components.MoneyTooltipBox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -58,7 +61,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -69,22 +71,21 @@ import com.example.money.ui.motion.MoneyInWindowSheet
 import com.example.money.ui.motion.MotionGlyph
 import com.example.money.ui.motion.MotionGlyphIcon
 import com.example.money.ui.motion.debtCardSharedKey
-import com.example.money.ui.motion.debtorAvatarSharedKey
 import com.example.money.ui.motion.moneySharedBounds
 import com.example.money.ui.motion.moneySheetMotion
 import com.example.money.ui.motion.moneyValidationShake
 import com.example.money.ui.motion.rememberValidationShake
+import com.example.money.ui.theme.LocalMoneyExtraColors
 import com.example.money.ui.theme.MoneyMotion
 import com.example.money.ui.util.MoneyHaptic
 import com.example.money.ui.util.moneyHaptic
 import com.example.money.ui.util.rememberMoneyTextHandleHaptic
 import com.example.money.ui.util.systemMotionEnabled
-import com.example.money.ui.util.vibrateLight
 import com.example.money.R
 import com.example.money.data.sync.DebtAdvanceIds
 import com.example.money.domain.model.DebtAdvance
+import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
-import com.example.money.domain.util.MoneyMath
 import com.example.money.export.DebtHistoryShare
 import com.example.money.ui.components.AmountKeypad
 import com.example.money.ui.components.AmountValue
@@ -143,8 +144,17 @@ fun DebtHistorySheet(
                 .fillMaxWidth()
                 .imePadding()
                 .fillMaxHeight(if (inWindow) 1f else 0.96f)
+                .then(if (inWindow) Modifier.statusBarsPadding() else Modifier)
                 .then(if (inWindow) Modifier else Modifier.moneySheetMotion(onDismiss)),
         ) {
+        if (inWindow) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                BottomSheetDefaults.DragHandle()
+            }
+        }
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -152,20 +162,34 @@ fun DebtHistorySheet(
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = debtor.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.action_close),
+                    )
+                }
+            }
             Text(
-                text = debtor.name,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = stringResource(R.string.debt_history_remaining),
+                text = stringResource(debtHistoryStatusLabelRes(debtor.debtType)),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = Formatters.currencyFromCents(debtor.remainingAmountCents, debtor.currency, hide = hideAmounts),
                 style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
-                color = if (debtor.dueStatus() == DebtDueStatus.OVERDUE) {
+                color = if (debtHistoryRemainingIsError(debtor.debtType, debtor.dueStatus())) {
                     MaterialTheme.colorScheme.error
                 } else {
                     MaterialTheme.colorScheme.onSurface
@@ -188,6 +212,18 @@ fun DebtHistorySheet(
                         ) + if (totalsOpen) " ▴" else " ▾",
                     )
                 },
+            )
+            val progressLabel = stringResource(R.string.debt_history_repayment_progress)
+            LinearProgressIndicator(
+                progress = progress.coerceIn(0f, 1f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .semantics { contentDescription = progressLabel },
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                strokeCap = StrokeCap.Round,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
             )
             DebtHistoryActionRow(
                 debtor = debtor,
@@ -216,10 +252,8 @@ fun DebtHistorySheet(
             } else {
                 val ordered = entries.sortedByDescending { it.at }
                 var previousMonth = ""
-                var previousDay = ""
-                ordered.forEachIndexed { index, entry ->
+                ordered.forEach { entry ->
                     val month = Formatters.monthYear(entry.at)
-                    val day = Formatters.dueDateCompact(entry.at)
                     if (month != previousMonth) {
                         Text(
                             text = month,
@@ -228,15 +262,6 @@ fun DebtHistorySheet(
                             modifier = Modifier.padding(top = 8.dp),
                         )
                         previousMonth = month
-                        previousDay = ""
-                    }
-                    if (day != previousDay) {
-                        Text(
-                            text = day,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        previousDay = day
                     }
                     HistoryRow(
                         entry = entry,
@@ -253,15 +278,13 @@ fun DebtHistorySheet(
                             }
                         },
                     )
-                    val nextDay = ordered.getOrNull(index + 1)?.let { Formatters.dueDateCompact(it.at) }
-                    if (nextDay == day) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
                 }
             }
         }
             Column(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                modifier = Modifier
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                    .navigationBarsPadding(),
             ) {
             AnimatedContent(
                 targetState = form,
@@ -347,8 +370,18 @@ fun DebtHistorySheet(
                             )
                         }
                     }
-                    HistoryForm.None -> TextButton(onClick = { form = HistoryForm.Advance }) {
-                        Text(stringResource(R.string.debt_history_took))
+                    HistoryForm.None -> FilledTonalButton(
+                        onClick = { form = HistoryForm.Advance },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.debt_history_add_to_debt))
                     }
                 }
             }
@@ -374,35 +407,41 @@ private fun HistoryRow(
     onClick: () -> Unit = {},
 ) {
     val took = entry.kind == DebtHistoryKind.Advance
-    val scheme = MaterialTheme.colorScheme
+    val extra = LocalMoneyExtraColors.current
     val formatted = Formatters.currencyFromCents(entry.amountCents, currency, hide = hideAmounts)
     val signed = signedHistoryAmount(formatted, took = took, hidden = hideAmounts)
     val title = stringResource(if (took) R.string.debt_history_took else R.string.debt_history_returned)
     val date = Formatters.dueDateCompact(entry.at)
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        HistoryTransactionRow(
-            title = title,
-            subtitle = "$title · $date",
-            amount = if (took) formatted else signed,
-            kind = if (took) HistoryTransactionKind.DEBT else HistoryTransactionKind.PAYMENT,
-            onClick = onClick,
-            horizontalPadding = 0.dp,
-        )
-        if (entry.note.isNotBlank()) {
-            Text(
-                text = entry.note,
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 52.dp),
-            )
-        }
-    }
+    HistoryTransactionRow(
+        title = title,
+        subtitle = historyOperationSubtitle(date, entry.note),
+        amount = signed,
+        kind = if (took) HistoryTransactionKind.DEBT else HistoryTransactionKind.PAYMENT,
+        onClick = onClick,
+        amountColor = if (took) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            extra.positive
+        },
+        horizontalPadding = 0.dp,
+    )
 }
 
 internal fun signedHistoryAmount(formatted: String, took: Boolean, hidden: Boolean): String {
     if (hidden) return formatted
-    return if (took) "− $formatted" else "+ $formatted"
+    return if (took) "+$formatted" else "−$formatted"
 }
+
+internal fun historyOperationSubtitle(date: String, note: String): String {
+    val trimmed = note.trim()
+    return if (trimmed.isEmpty()) date else "$date · $trimmed"
+}
+
+internal fun debtHistoryStatusLabelRes(debtType: DebtType): Int =
+    if (debtType == DebtType.DEBTOR) R.string.debt_tab_i_owe else R.string.debt_tab_owes_me
+
+internal fun debtHistoryRemainingIsError(debtType: DebtType, dueStatus: DebtDueStatus): Boolean =
+    dueStatus == DebtDueStatus.OVERDUE || debtType == DebtType.DEBTOR
 
 private sealed class HistoryForm {
     data object None : HistoryForm()
@@ -688,6 +727,7 @@ internal fun DebtHistoryActionRow(
             tooltip = stringResource(R.string.debt_history_payment_tooltip),
             icon = Icons.Outlined.Payments,
             enabled = !debtor.isPaid,
+            emphasized = true,
             onClick = { onPayment?.invoke() },
         )
         HistoryCircleAction(
@@ -721,13 +761,21 @@ private fun HistoryCircleAction(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     enabled: Boolean,
     onClick: () -> Unit,
+    emphasized: Boolean = false,
 ) {
+    val scheme = MaterialTheme.colorScheme
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         MoneyTooltipBox(tooltip = tooltip) {
             FilledTonalIconButton(
                 onClick = onClick,
                 enabled = enabled,
                 modifier = Modifier.size(48.dp),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = if (emphasized) scheme.primaryContainer else scheme.surfaceContainerHigh,
+                    contentColor = if (emphasized) scheme.onPrimaryContainer else scheme.onSurface,
+                    disabledContainerColor = scheme.surfaceContainerHigh.copy(alpha = 0.38f),
+                    disabledContentColor = scheme.onSurface.copy(alpha = 0.38f),
+                ),
             ) {
                 Icon(icon, contentDescription = tooltip)
             }

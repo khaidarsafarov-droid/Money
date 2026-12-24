@@ -127,8 +127,8 @@ private fun historyTransactionVisual(kind: HistoryTransactionKind): HistoryTrans
         )
         HistoryTransactionKind.DEBT -> HistoryTransactionVisual(
             icon = Icons.Rounded.NorthEast,
-            container = scheme.primaryContainer,
-            iconTint = scheme.onPrimaryContainer,
+            container = extra.warningContainer,
+            iconTint = extra.warning,
             amountColor = scheme.onSurface,
         )
         HistoryTransactionKind.EXPENSE -> HistoryTransactionVisual(
