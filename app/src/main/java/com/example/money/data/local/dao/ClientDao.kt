@@ -20,6 +20,7 @@ data class ClientListRow(
     val note: String,
     val createdAt: Long,
     val debtCents: Long,
+    val creditLimitCents: Long?,
 )
 
 @Dao
@@ -36,6 +37,7 @@ interface ClientDao {
                client.last_meeting_at AS lastMeetingAt,
                client.note AS note,
                client.created_at AS createdAt,
+               client.credit_limit_cents AS creditLimitCents,
                COALESCE(SUM(
                    CASE
                        WHEN debtor.status != 'COMPLETED'
@@ -60,6 +62,12 @@ interface ClientDao {
 
     @Query("SELECT * FROM client WHERE id = :id AND mode = :mode LIMIT 1")
     suspend fun getById(id: Long, mode: String): ClientEntity?
+
+    @Query("SELECT COUNT(*) FROM client WHERE mode = :mode AND deleted = 0")
+    suspend fun countActive(mode: String): Int
+
+    @Query("SELECT * FROM client WHERE mode = :mode AND deleted = 0 AND LOWER(name) = LOWER(:name) LIMIT 1")
+    suspend fun findByName(mode: String, name: String): ClientEntity?
 
     @Query("SELECT * FROM client WHERE sync_id = :syncId LIMIT 1")
     suspend fun getBySyncId(syncId: String): ClientEntity?

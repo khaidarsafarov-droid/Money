@@ -165,6 +165,8 @@ fun HomeScreen(
     onOpenClients: () -> Unit = {},
     onOpenGoalDetail: (Long) -> Unit = {},
     onLaunchConfigConsumed: () -> Unit = {},
+    onOpenPaywall: (com.example.money.domain.premium.PaywallSource) -> Unit = {},
+    onOpenPremiumSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -184,7 +186,7 @@ fun HomeScreen(
     val app = context.applicationContext as MoneyApplication
 
     val goalViewModel: GoalViewModel = viewModel(
-        factory = GoalViewModel.Factory(app.goalRepository),
+        factory = GoalViewModel.Factory(app.goalRepository, app.container.premiumFeatureGate),
     )
     val budgetViewModel: BudgetViewModel = viewModel(
         factory = BudgetViewModel.Factory(app.budgetRepository),
@@ -193,7 +195,7 @@ fun HomeScreen(
         factory = DebtListViewModel.Factory(app.debtorRepository, app.preferencesStore),
     )
     val noteViewModel: NoteViewModel = viewModel(
-        factory = NoteViewModel.Factory(app.noteRepository, app.applicationScope),
+        factory = NoteViewModel.Factory(app.noteRepository, app.applicationScope, app.container.premiumFeatureGate),
     )
     val debtorsViewModel: DebtorsViewModel = viewModel(
         factory = DebtorsViewModel.Factory(
@@ -202,6 +204,8 @@ fun HomeScreen(
             app.preferencesStore,
             app.debtCalendarSyncService,
             app.personalDebtMessageScheduler,
+            app.container.premiumFeatureGate,
+            app.clientRepository,
         ),
     )
 
@@ -339,7 +343,43 @@ fun HomeScreen(
         contactHistoryTarget = lookupKey to displayName
     }
     val shareDebtHistory: (Debtor) -> Unit = { debtor ->
-        runCatching { DebtHistoryShare.sharePersonHistory(context, allDebtors, debtor) }
+        scope.launch {
+            val store = app.container.entitlementStore
+            val gate = app.container.premiumFeatureGate
+            val used = store.current().freePdfXlsxExportsUsed
+            when (gate.canExportPdfOrXlsx(used)) {
+                is com.example.money.domain.premium.AccessDecision.RequiresPremium ->
+                    onOpenPaywall(com.example.money.domain.premium.PaywallSource.PDF_XLSX_EXPORT)
+                else -> {
+                    if (!gate.isPremium()) store.incrementPdfXlsxExports()
+                    runCatching { DebtHistoryShare.sharePersonHistory(context, allDebtors, debtor) }
+                }
+            }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(debtorsViewModel, goalViewModel, noteViewModel) {
+        launch {
+            debtorsViewModel.accessDecision.collect { decision ->
+                if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
+                    onOpenPaywall(decision.source)
+                    debtorsViewModel.consumeAccessDecision()
+                }
+            }
+        }
+        launch {
+            goalViewModel.accessEvents.collect { decision ->
+                if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
+                    onOpenPaywall(decision.source)
+                }
+            }
+        }
+        launch {
+            noteViewModel.accessEvents.collect { decision ->
+                if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
+                    onOpenPaywall(decision.source)
+                }
+            }
+        }
     }
 
     suspend fun showMessage(message: String) {
@@ -689,6 +729,7 @@ fun HomeScreen(
                 onOpenCalendarSettings = onOpenCalendarSettings,
                 onOpenDebtNotificationSettings = onOpenDebtNotificationSettings,
                 onOpenReminders = onOpenReminders,
+                onOpenPremiumSettings = onOpenPremiumSettings,
                 onOpenBackupSettings = onOpenBackupSettings,
                 onOpenSyncSettings = onOpenSyncSettings,
                 onOpenVoiceSettings = onOpenVoiceSettings,
@@ -822,6 +863,7 @@ fun HomeScreen(
                 onOpenCalendarSettings = onOpenCalendarSettings,
                 onOpenDebtNotificationSettings = onOpenDebtNotificationSettings,
                 onOpenReminders = onOpenReminders,
+                onOpenPremiumSettings = onOpenPremiumSettings,
                 onOpenBetaTools = {},
                 onOpenBackupSettings = onOpenBackupSettings,
                 onOpenSyncSettings = onOpenSyncSettings,

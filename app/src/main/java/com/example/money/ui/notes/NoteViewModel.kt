@@ -34,7 +34,13 @@ private data class NoteTextDraft(
 class NoteViewModel(
     private val noteRepository: NoteRepository,
     private val saveScope: CoroutineScope? = null,
+    private val premiumFeatureGate: com.example.money.domain.premium.PremiumFeatureGate? = null,
 ) : ViewModel() {
+
+    private val _accessEvents = kotlinx.coroutines.flow.MutableSharedFlow<com.example.money.domain.premium.AccessDecision>(
+        extraBufferCapacity = 4,
+    )
+    val accessEvents = _accessEvents
 
     val notes: StateFlow<List<FinanceNote>> = noteRepository.observeNotes()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -120,6 +126,14 @@ class NoteViewModel(
 
     fun addNote(title: String, kind: NoteKind, onCreated: (Long) -> Unit = {}) {
         viewModelScope.launch {
+            val gate = premiumFeatureGate
+            if (gate != null) {
+                val decision = gate.canCreateNote(notes.value.size)
+                if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
+                    _accessEvents.emit(decision)
+                    return@launch
+                }
+            }
             val id = noteRepository.addNote(title, kind)
             onCreated(id)
         }
@@ -194,10 +208,11 @@ class NoteViewModel(
     class Factory(
         private val noteRepository: NoteRepository,
         private val saveScope: CoroutineScope,
+        private val premiumFeatureGate: com.example.money.domain.premium.PremiumFeatureGate? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return NoteViewModel(noteRepository, saveScope) as T
+            return NoteViewModel(noteRepository, saveScope, premiumFeatureGate) as T
         }
     }
 }

@@ -32,7 +32,13 @@ class ClientsViewModel(
     private val debtorRepository: DebtorRepository,
     private val preferencesStore: MoneyPreferencesStore? = null,
     private val debtCalendarSyncService: DebtCalendarSyncService? = null,
+    private val premiumFeatureGate: com.example.money.domain.premium.PremiumFeatureGate? = null,
 ) : ViewModel() {
+
+    private val _accessEvents = kotlinx.coroutines.flow.MutableSharedFlow<com.example.money.domain.premium.AccessDecision>(
+        extraBufferCapacity = 4,
+    )
+    val accessEvents = _accessEvents
 
     private val searchQuery = MutableStateFlow("")
     private val sort = MutableStateFlow(ClientSort.NAME)
@@ -68,6 +74,19 @@ class ClientsViewModel(
 
     fun save(client: Client, onSaved: (Long) -> Unit) {
         viewModelScope.launch {
+            val gate = premiumFeatureGate
+            if (gate != null && client.id == 0L) {
+                val count = clientRepository.observeClients("").first().size
+                val decision = gate.canCreateBusinessClient(
+                    appMode = AppMode.PROFESSIONAL,
+                    isNewClient = true,
+                    activeClientCount = count,
+                )
+                if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
+                    _accessEvents.emit(decision)
+                    return@launch
+                }
+            }
             onSaved(clientRepository.save(client))
         }
     }
@@ -158,6 +177,7 @@ class ClientsViewModel(
             debtorRepository: DebtorRepository,
             preferencesStore: MoneyPreferencesStore? = null,
             debtCalendarSyncService: DebtCalendarSyncService? = null,
+            premiumFeatureGate: com.example.money.domain.premium.PremiumFeatureGate? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
@@ -166,6 +186,7 @@ class ClientsViewModel(
                     debtorRepository,
                     preferencesStore,
                     debtCalendarSyncService,
+                    premiumFeatureGate,
                 ) as T
         }
     }

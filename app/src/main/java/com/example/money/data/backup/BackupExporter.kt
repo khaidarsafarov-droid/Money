@@ -249,6 +249,7 @@ class BackupExporter(
                         syncUpdatedAtEpochMillis = client.syncUpdatedAt,
                         deleted = client.deleted,
                         mode = client.mode,
+                        creditLimitCents = client.creditLimitCents,
                     )
                 },
                 preferences = preferencesStore.exportPortable(),

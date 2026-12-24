@@ -88,6 +88,28 @@ class AppContainer(
         MoneyPreferencesStore(application, syncQueueRecorder)
     }
 
+    val entitlementStore: com.example.money.data.premium.EntitlementStore by lazy {
+        com.example.money.data.premium.EntitlementStore(application)
+    }
+
+    val premiumFeatureGate: com.example.money.domain.premium.PremiumFeatureGate by lazy {
+        com.example.money.domain.premium.PremiumFeatureGate(
+            entitlementProvider = { entitlementStore.current() },
+        )
+    }
+
+    val billingGateway: com.example.money.data.premium.BillingGateway by lazy {
+        com.example.money.data.premium.BillingGatewayFactory.create(
+            application,
+            entitlementStore,
+            applicationScope,
+        )
+    }
+
+    val appLockStore: com.example.money.data.premium.AppLockStore by lazy {
+        com.example.money.data.premium.AppLockStore(application)
+    }
+
     val financeSnapshotRepository: FinanceSnapshotRepository by lazy {
         FinanceSnapshotRepositoryImpl(database, preferencesStore, deviceIdProvider)
     }

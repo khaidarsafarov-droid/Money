@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.money.MoneyApplication
@@ -37,6 +38,8 @@ fun PrivacySettingsScreen(
     )
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val writeError by viewModel.writeError.collectAsStateWithLifecycle()
+    val openPaywall = com.example.money.ui.premium.LocalOpenPaywall.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     MoneyScreenScaffold(
         title = stringResource(R.string.privacy_settings_title),
@@ -58,7 +61,20 @@ fun PrivacySettingsScreen(
             PrivacyToggleCard(
                 title = stringResource(R.string.privacy_hide_widget),
                 checked = settings.hideOnWidget,
-                onCheckedChange = { checked -> viewModel.update { it.copy(hideOnWidget = checked) } },
+                onCheckedChange = { checked ->
+                    if (checked) {
+                        scope.launch {
+                            val decision = app.container.premiumFeatureGate.canEnableWidgetHideAmounts(true)
+                            if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
+                                openPaywall(decision.source)
+                            } else {
+                                viewModel.update { it.copy(hideOnWidget = true) }
+                            }
+                        }
+                    } else {
+                        viewModel.update { it.copy(hideOnWidget = false) }
+                    }
+                },
             )
             Text(
                 text = stringResource(R.string.privacy_mask_note),

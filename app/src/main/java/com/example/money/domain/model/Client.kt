@@ -12,4 +12,5 @@ data class Client(
     val createdAt: Long = 0L,
     val syncUpdatedAt: Long = 0L,
     val debtCents: Long = 0L,
+    val creditLimitCents: Long? = null,
 )

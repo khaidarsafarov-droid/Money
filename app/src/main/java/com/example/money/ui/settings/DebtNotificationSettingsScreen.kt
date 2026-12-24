@@ -43,6 +43,7 @@ import com.example.money.MoneyApplication
 import com.example.money.R
 import com.example.money.ui.util.withLightHaptic
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,16 +59,11 @@ fun DebtNotificationSettingsScreen(
     )
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     var showTimePicker by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(settings.debtAutoMessageEnabled, settings.debtAutoMessageSms) {
-        if (settings.debtAutoMessageEnabled || settings.debtAutoMessageSms) {
-            viewModel.update {
-                it.copy(
-                    debtAutoMessageEnabled = false,
-                    debtAutoMessageSms = false,
-                    debtAutoMessageWhatsapp = false,
-                    debtAutoMessageTelegram = false,
-                    debtAutoMessageEmail = false,
-                )
+    androidx.compose.runtime.LaunchedEffect(settings.debtAutoMessageEnabled) {
+        if (settings.debtAutoMessageEnabled) {
+            val decision = app.container.premiumFeatureGate.canEnableAutoMessenger(true)
+            if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
+                viewModel.update { it.copy(debtAutoMessageEnabled = false) }
             }
         }
     }
@@ -126,6 +122,26 @@ fun DebtNotificationSettingsScreen(
                 checked = settings.debtAdvanceRemind1Day,
                 onCheckedChange = { enabled ->
                     viewModel.update { it.copy(debtAdvanceRemind1Day = enabled) }
+                },
+            )
+            val openPaywall = com.example.money.ui.premium.LocalOpenPaywall.current
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            SettingsToggle(
+                label = stringResource(R.string.debt_auto_message_toggle),
+                checked = settings.debtAutoMessageEnabled,
+                onCheckedChange = { enabled ->
+                    if (enabled) {
+                        scope.launch {
+                            val decision = app.container.premiumFeatureGate.canEnableAutoMessenger(true)
+                            if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
+                                openPaywall(decision.source)
+                            } else {
+                                viewModel.update { it.copy(debtAutoMessageEnabled = true) }
+                            }
+                        }
+                    } else {
+                        viewModel.update { it.copy(debtAutoMessageEnabled = false) }
+                    }
                 },
             )
             Row(

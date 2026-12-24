@@ -381,6 +381,7 @@ private fun encodeClient(client: BackupClient): JSONObject =
         put(BackupBundleKeys.KEY_SYNC_UPDATED_AT, client.syncUpdatedAtEpochMillis)
         put(BackupBundleKeys.KEY_DELETED, client.deleted)
         put(BackupBundleKeys.KEY_MODE, client.mode)
+        putOptional(BackupBundleKeys.KEY_CREDIT_LIMIT_CENTS, client.creditLimitCents)
     }
 
 

@@ -117,4 +117,7 @@ object MoneyPreferenceKeys {
     val PERSONAL_DEBT_REMINDER_HOUR = intPreferencesKey("personal_debt_reminder_hour")
     val PERSONAL_DEBT_REMINDER_MINUTE = intPreferencesKey("personal_debt_reminder_minute")
     val PERSONAL_DEBT_AUTO_MSG_DEDUP_JSON = stringPreferencesKey("personal_debt_auto_msg_dedup_json")
+    val BUSINESS_DISPLAY_NAME = stringPreferencesKey("business_display_name")
+    val FX_USD_TO_TJS = doublePreferencesKey("fx_usd_to_tjs")
+    val FX_RUB_TO_TJS = doublePreferencesKey("fx_rub_to_tjs")
 }

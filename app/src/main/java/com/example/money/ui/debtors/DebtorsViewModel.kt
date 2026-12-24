@@ -60,7 +60,23 @@ class DebtorsViewModel(
     private val preferencesStore: MoneyPreferencesStore,
     private val debtCalendarSyncService: DebtCalendarSyncService,
     private val personalDebtMessageScheduler: PersonalDebtMessageScheduler? = null,
+    private val premiumFeatureGate: com.example.money.domain.premium.PremiumFeatureGate? = null,
+    private val clientRepository: com.example.money.domain.repository.ClientRepository? = null,
 ) : ViewModel() {
+
+    private val _accessEvents = MutableStateFlow<com.example.money.domain.premium.AccessDecision?>(null)
+    val accessDecision: StateFlow<com.example.money.domain.premium.AccessDecision?> = _accessEvents.asStateFlow()
+
+    fun consumeAccessDecision() {
+        _accessEvents.value = null
+    }
+
+    private val _creditLimitWarning = MutableStateFlow<String?>(null)
+    val creditLimitWarning: StateFlow<String?> = _creditLimitWarning.asStateFlow()
+
+    fun dismissCreditLimitWarning() {
+        _creditLimitWarning.value = null
+    }
 
     private val _advisorMessages = MutableStateFlow<List<AdvisorChatMessage>>(emptyList())
     val advisorMessages: StateFlow<List<AdvisorChatMessage>> = _advisorMessages.asStateFlow()
@@ -289,6 +305,14 @@ class DebtorsViewModel(
     /** Work mode only. Matching names or phones become a history entry on the existing debtor. */
     suspend fun importDebts(rows: List<ImportedDebt>, currency: String, debtType: DebtType): Int {
         if (preferencesStore.appMode.first() != AppMode.PROFESSIONAL) return 0
+        val gate = premiumFeatureGate
+        if (gate != null) {
+            val decision = gate.canBulkImport(AppMode.PROFESSIONAL)
+            if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
+                _accessEvents.value = decision
+                return 0
+            }
+        }
         val givenAt = System.currentTimeMillis()
         var saved = 0
         for (row in rows) {
@@ -325,7 +349,8 @@ class DebtorsViewModel(
         email: String = "",
     ): Boolean {
         if (amountCents <= 0L || name.isBlank()) return false
-        if (preferencesStore.appMode.first() == AppMode.PROFESSIONAL) {
+        val mode = preferencesStore.appMode.first()
+        if (mode == AppMode.PROFESSIONAL) {
             val match = ClientIdentity.findMatch(
                 debtorRepository.getAllDebtors().first(),
                 name,
@@ -333,8 +358,23 @@ class DebtorsViewModel(
                 debtType,
             )
             if (match != null) {
+                maybeWarnCreditLimit(name, match.remainingAmountCents + amountCents)
                 return mergeDebt(match, amountCents, dateGiven, dateDue, note, phone)
             }
+            val gate = premiumFeatureGate
+            if (gate != null) {
+                val activeCount = debtorRepository.getActiveDebtors().first().size
+                val decision = gate.canCreateBusinessDebt(
+                    appMode = mode,
+                    isNewDistinctDebt = true,
+                    activeBusinessDebtCount = activeCount,
+                )
+                if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
+                    _accessEvents.value = decision
+                    return false
+                }
+            }
+            maybeWarnCreditLimit(name, amountCents)
         }
         return try {
             val id = debtorRepository.addDebtor(
@@ -455,8 +495,24 @@ class DebtorsViewModel(
         if (saved && debtor != null && !debtor.isPaid) {
             scheduleDebtReminders(debtor)
             syncDebtToCalendar(debtor, force = true)
+            if (debtor.mode == AppMode.PROFESSIONAL) {
+                maybeWarnCreditLimit(debtor.name, debtor.remainingAmountCents)
+            }
         }
         return saved
+    }
+
+    private suspend fun maybeWarnCreditLimit(clientName: String, projectedDebtCents: Long) {
+        val gate = premiumFeatureGate ?: return
+        if (!gate.isPremium()) return
+        val repo = clientRepository ?: return
+        val client = repo.observeClients(clientName).first()
+            .firstOrNull { it.name.equals(clientName, ignoreCase = true) }
+            ?: return
+        val limit = client.creditLimitCents ?: return
+        if (projectedDebtCents > limit) {
+            _creditLimitWarning.value = clientName
+        }
     }
 
     suspend fun resolveOverpaymentSync(
@@ -789,6 +845,8 @@ class DebtorsViewModel(
         private val preferencesStore: MoneyPreferencesStore,
         private val debtCalendarSyncService: DebtCalendarSyncService,
         private val personalDebtMessageScheduler: PersonalDebtMessageScheduler? = null,
+        private val premiumFeatureGate: com.example.money.domain.premium.PremiumFeatureGate? = null,
+        private val clientRepository: com.example.money.domain.repository.ClientRepository? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -799,6 +857,8 @@ class DebtorsViewModel(
                     preferencesStore,
                     debtCalendarSyncService,
                     personalDebtMessageScheduler,
+                    premiumFeatureGate,
+                    clientRepository,
                 ) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")

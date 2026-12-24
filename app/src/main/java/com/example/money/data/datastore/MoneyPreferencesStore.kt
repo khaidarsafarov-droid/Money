@@ -100,6 +100,34 @@ class MoneyPreferencesStore(
             )
         }
 
+    val businessDisplayName: Flow<String> =
+        context.moneyPreferencesDataStore.data.map { prefs ->
+            prefs[MoneyPreferenceKeys.BUSINESS_DISPLAY_NAME].orEmpty()
+        }.distinctUntilChanged()
+
+    val usdToTjsRate: Flow<Double> =
+        context.moneyPreferencesDataStore.data.map { prefs ->
+            prefs[MoneyPreferenceKeys.FX_USD_TO_TJS] ?: 10.80
+        }.distinctUntilChanged()
+
+    val rubToTjsRate: Flow<Double> =
+        context.moneyPreferencesDataStore.data.map { prefs ->
+            prefs[MoneyPreferenceKeys.FX_RUB_TO_TJS] ?: 0.12
+        }.distinctUntilChanged()
+
+    suspend fun setBusinessDisplayName(name: String) {
+        context.moneyPreferencesDataStore.edit { prefs ->
+            prefs[MoneyPreferenceKeys.BUSINESS_DISPLAY_NAME] = name.trim()
+        }
+    }
+
+    suspend fun setOfflineFxRates(usdToTjs: Double, rubToTjs: Double) {
+        context.moneyPreferencesDataStore.edit { prefs ->
+            prefs[MoneyPreferenceKeys.FX_USD_TO_TJS] = usdToTjs
+            prefs[MoneyPreferenceKeys.FX_RUB_TO_TJS] = rubToTjs
+        }
+    }
+
     val currencyRegion: Flow<CurrencyRegion> =
         context.moneyPreferencesDataStore.data.map { prefs ->
             CurrencyRegion.fromCode(

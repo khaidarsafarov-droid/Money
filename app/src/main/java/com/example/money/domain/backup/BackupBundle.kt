@@ -84,6 +84,7 @@ data class BackupClient(
     val syncUpdatedAtEpochMillis: Long,
     val deleted: Boolean = false,
     val mode: String = "PROFESSIONAL",
+    val creditLimitCents: Long? = null,
 )
 
 data class BackupDebtAdvance(

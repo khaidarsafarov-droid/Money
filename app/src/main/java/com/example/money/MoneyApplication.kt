@@ -160,6 +160,9 @@ class MoneyApplication : Application() {
         syncWeeklyCheckInSchedule()
         syncVoiceReportSchedule()
         startPeerSync()
+        applicationScope.launch {
+            runCatching { container.billingGateway.restorePurchases() }
+        }
     }
 
     private fun startPeerSync() {

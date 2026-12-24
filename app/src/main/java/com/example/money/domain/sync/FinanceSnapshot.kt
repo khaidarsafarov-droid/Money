@@ -118,6 +118,7 @@ data class SnapshotClient(
     val mode: String = "PROFESSIONAL",
     override val syncUpdatedAt: Long,
     override val deleted: Boolean = false,
+    val creditLimitCents: Long? = null,
 ) : LwwRecord
 
 data class SnapshotNoteLine(

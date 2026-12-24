@@ -143,6 +143,7 @@ fun TabletHomeLayout(
     onOpenCalendarSettings: () -> Unit = {},
     onOpenDebtNotificationSettings: () -> Unit = {},
     onOpenReminders: () -> Unit = onOpenDebtNotificationSettings,
+    onOpenPremiumSettings: () -> Unit = {},
     onOpenBackupSettings: () -> Unit = {},
     onOpenSyncSettings: () -> Unit = {},
     onOpenVoiceSettings: () -> Unit = {},
@@ -281,6 +282,13 @@ fun TabletHomeLayout(
                         onClick = {
                             showSettingsMenu = false
                             onOpenReminders()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.premium_settings_title)) },
+                        onClick = {
+                            showSettingsMenu = false
+                            onOpenPremiumSettings()
                         },
                     )
                     DropdownMenuItem(
