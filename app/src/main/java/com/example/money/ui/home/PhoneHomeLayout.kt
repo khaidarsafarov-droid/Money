@@ -310,6 +310,8 @@ internal fun PhoneHomeLayout(
                     onOpenPrivacySettings = onOpenPrivacySettings,
                     onOpenTrash = onOpenTrash,
                     onOpenReminders = onOpenReminders,
+                    appMode = appMode,
+                    onAppModeChange = onAppModeChange,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
@@ -512,9 +514,9 @@ internal fun PhoneHomeLayout(
                         onSyncCalendar = onSyncCalendar,
                         onRemoveCalendar = onRemoveCalendar,
                         emptyDebtorsTitle = emptyDebtorsTitle,
-                        appMode = AppMode.PERSONAL,
-                        showClients = false,
-                        onToggleClients = {},
+                        appMode = appMode,
+                        showClients = showClients,
+                        onToggleClients = onToggleClients,
                         openSearch = openDebtSearch,
                         onSearchOpened = onDebtSearchOpened,
                         sortMode = debtSortMode,

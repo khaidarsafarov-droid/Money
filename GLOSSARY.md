@@ -16,8 +16,8 @@ Canonical product and domain terms for Money, plus naming rules.
 | Home | Главная / «Финансы» | Main screen |
 | Calendar | Календарь | Debt due-date calendar tab |
 | Backup | Резервные копии | Local PDF, TXT, or Excel file the user can open and read |
-| Mode: `PERSONAL` | Личный | Default mode (`AppMode`) |
-| Mode: `PROFESSIONAL` | Профессиональный / «Работа» | Client work mode |
+| Mode: `PERSONAL` | Персональный | Default mode (`AppMode`) |
+| Mode: `PROFESSIONAL` | Бизнес | Client / work debts mode |
 | `Finora` | — | Legacy name; do not use for new code |
 
 ## Naming rules

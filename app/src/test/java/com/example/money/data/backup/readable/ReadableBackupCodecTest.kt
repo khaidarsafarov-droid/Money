@@ -64,6 +64,23 @@ class ReadableBackupCodecTest {
     }
 
     @Test
+    fun txtRoundTripKeepsBusinessDebtMode() {
+        val source = sampleBundle().let { bundle ->
+            bundle.copy(
+                debtors = bundle.debtors.map { it.copy(mode = "PROFESSIONAL", name = "Клиент Магазин") },
+            )
+        }
+        val encoded = codec.encode(source, ReadableBackupFormat.TXT)
+        val text = encoded.toString(Charsets.UTF_8)
+        assertTrue(text.contains("Клиент Магазин"))
+        assertTrue(text.contains("Режим: Бизнес"))
+
+        val decoded = codec.decode(encoded, "backup.txt")
+        assertEquals("PROFESSIONAL", decoded.debtors.single().mode)
+        assertEquals("Клиент Магазин", decoded.debtors.single().name)
+    }
+
+    @Test
     fun previewCountsMatchDecodedBundle() {
         val source = sampleBundle()
         val preview = codec.preview(codec.encode(source, ReadableBackupFormat.TXT), "copy.txt")

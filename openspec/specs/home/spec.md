@@ -74,7 +74,7 @@ When there are no unpaid debts and no incomplete goal, phone home SHALL replace 
 - AND tapping «+ Добавить» opens add debt
 
 ### Requirement: Phone home quick actions
-Below the nearest debts, phone home SHALL show quick actions «+ Долг», «Платёж», and «+ Цель». In personal mode the fourth action MUST be «Расход». In professional mode the fourth action MUST be «Фото».
+Below the nearest debts, phone home SHALL show quick actions «+ Долг», «Платёж», and «+ Цель». In personal mode the fourth action MUST be «Расход». In business mode the fourth action MUST be «Фото» when photo import is available; otherwise the personal fourth action MAY remain. Home debt totals MUST include only debts of the active mode.
 
 #### Scenario: Personal mode actions
 - GIVEN the app is in personal mode

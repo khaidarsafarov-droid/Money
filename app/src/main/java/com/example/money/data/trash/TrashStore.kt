@@ -5,9 +5,11 @@ import com.example.money.data.local.dao.SavingsGoalDao
 import com.example.money.data.mapper.toDomain
 import com.example.money.domain.repository.DebtorRepository
 import com.example.money.domain.repository.GoalRepository
+import com.example.money.settings.AppMode
 import com.example.money.staged.StagedDeleteKind
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 
 data class TrashItem(
     val kind: StagedDeleteKind,
@@ -24,15 +26,26 @@ class TrashStore(
     private val goalDao: SavingsGoalDao,
     private val debtorRepository: DebtorRepository,
     private val goalRepository: GoalRepository,
+    private val appMode: Flow<AppMode>,
 ) {
     fun observe(): Flow<List<TrashItem>> = combine(
         debtorDao.observeDeleted(),
         goalDao.observeDeleted(),
-    ) { debts, goals ->
-        toItems(debts, goals)
+        appMode,
+    ) { debts, goals, mode ->
+        toItems(
+            debts.filter { it.mode == mode.name },
+            goals.filter { it.mode == mode.name },
+        )
     }
 
-    suspend fun items(): List<TrashItem> = toItems(debtorDao.getDeleted(), goalDao.getDeleted())
+    suspend fun items(): List<TrashItem> {
+        val mode = appMode.first()
+        return toItems(
+            debtorDao.getDeleted().filter { it.mode == mode.name },
+            goalDao.getDeleted().filter { it.mode == mode.name },
+        )
+    }
 
     private fun toItems(
         debts: List<com.example.money.data.local.entity.DebtorEntity>,

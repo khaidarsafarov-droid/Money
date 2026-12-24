@@ -68,6 +68,7 @@ fun DebtorFormDialog(
     initialAmountCents: Long = 0L,
     initialNote: String = "",
     hideAmounts: Boolean = false,
+    businessMode: Boolean = false,
     onDismiss: () -> Unit,
     onViewContactHistory: ((String, String) -> Unit)? = null,
     onDebtTypeChange: (DebtType) -> Unit = {},
@@ -186,12 +187,14 @@ fun DebtorFormDialog(
 
     val titleRes = when {
         isEdit -> R.string.debtor_edit_title
+        businessMode -> R.string.debt_add_title_client
         resolvedType == DebtType.CREDITOR -> R.string.debt_add_title_owes_me
         else -> R.string.debt_add_title_i_owe
     }
-    val nameLabelRes = when (resolvedType) {
-        DebtType.CREDITOR -> R.string.debtor_name_label
-        DebtType.DEBTOR -> R.string.debt_creditor_name_label
+    val nameLabelRes = when {
+        businessMode -> R.string.debt_client_name_label
+        resolvedType == DebtType.CREDITOR -> R.string.debtor_name_label
+        else -> R.string.debt_creditor_name_label
     }
     val textFocus = rememberTextFocus()
     val keypadHidden = hideAmountKeypad(textFocus.focused)

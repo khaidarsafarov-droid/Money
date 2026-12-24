@@ -17,11 +17,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -78,7 +77,7 @@ internal fun PhoneDockBar(
                 DockItem(PhoneDockTab.Home, selected, stringResource(R.string.nav_home), Icons.Outlined.Home, Icons.Filled.Home, onHome)
                 DockItem(PhoneDockTab.Debts, selected, stringResource(R.string.tab_debts), Icons.Outlined.Handshake, Icons.Filled.Handshake, onDebts)
                 DockItem(PhoneDockTab.Goals, selected, stringResource(R.string.section_goals), Icons.Outlined.Flag, Icons.Filled.Flag, onGoals)
-                DockItem(PhoneDockTab.More, selected, stringResource(R.string.nav_more), Icons.Outlined.MoreHoriz, Icons.Filled.MoreHoriz, onMore)
+                DockItem(PhoneDockTab.More, selected, stringResource(R.string.nav_more), Icons.Rounded.Menu, Icons.Rounded.Menu, onMore)
             }
         }
     }

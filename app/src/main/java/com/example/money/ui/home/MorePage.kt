@@ -24,7 +24,9 @@ import com.example.money.BuildConfig
 import com.example.money.MoneyApplication
 import com.example.money.R
 import com.example.money.data.backup.BackupDeviceState
+import com.example.money.settings.AppMode
 import com.example.money.ui.components.MoneyTonalCard
+import com.example.money.ui.motion.MoneyLiquidSwitcher
 import com.example.money.ui.theme.MoneySpacing
 import java.text.DateFormat
 import java.util.Date
@@ -37,6 +39,8 @@ internal fun MorePage(
     onOpenTrash: () -> Unit = {},
     onOpenReminders: () -> Unit,
     onAfterClick: () -> Unit = {},
+    appMode: AppMode = AppMode.PERSONAL,
+    onAppModeChange: (AppMode) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -48,6 +52,30 @@ internal fun MorePage(
             .padding(horizontal = MoneySpacing.lg, vertical = MoneySpacing.lg),
         verticalArrangement = Arrangement.spacedBy(MoneySpacing.md),
     ) {
+        DrawerGroupLabel(stringResource(R.string.more_group_mode))
+        MoneyTonalCard {
+            Text(
+                text = stringResource(R.string.more_mode_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = stringResource(R.string.more_mode_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = MoneySpacing.sm, bottom = MoneySpacing.md),
+            )
+            MoneyLiquidSwitcher(
+                labels = listOf(
+                    stringResource(R.string.mode_personal),
+                    stringResource(R.string.mode_professional),
+                ),
+                selectedIndex = if (appMode == AppMode.PROFESSIONAL) 1 else 0,
+                onSelected = { index ->
+                    onAppModeChange(if (index == 1) AppMode.PROFESSIONAL else AppMode.PERSONAL)
+                },
+            )
+        }
         MoneyTonalCard {
             Text(
                 text = stringResource(R.string.home_brand),
