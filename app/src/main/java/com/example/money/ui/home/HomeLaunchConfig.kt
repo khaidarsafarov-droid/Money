@@ -23,7 +23,29 @@ data class HomeLaunchConfig(
         openWeeklyCheckIn = false,
         openQuickPaymentPicker = false,
     )
+
+    fun launchSignature(): String = listOf(
+        openExpenseDialog,
+        openQuickAddDialog,
+        openAddDebtDialog,
+        initialTab.name,
+        initialDebtTab.name,
+        highlightDebtorId,
+        openDebtPaymentForDebtorId,
+        openWeeklyCheckIn,
+        openQuickPaymentPicker,
+    ).joinToString("|")
 }
+
+/**
+ * Home leaves composition while a nested destination is visible. Re-applying the
+ * launch config on every remount would reset the selected tab to Home and hide
+ * the screen the user actually came from.
+ */
+internal fun shouldApplyHomeLaunchConfig(
+    launchConfig: HomeLaunchConfig,
+    lastAppliedSignature: String?,
+): Boolean = lastAppliedSignature != launchConfig.launchSignature()
 
 enum class HomeTab(val titleRes: Int) {
     Home(R.string.nav_home),
