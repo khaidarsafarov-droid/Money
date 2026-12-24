@@ -28,8 +28,9 @@ fun Modifier.moneyPredictiveBack(
             events.collect { event -> back.snapTo(event.progress) }
             back.snapTo(0f)
             currentOnBack()
-        } catch (_: CancellationException) {
+        } catch (cancelled: CancellationException) {
             back.animateTo(0f)
+            throw cancelled
         }
     }
     return this.graphicsLayer {

@@ -9,7 +9,7 @@ Short snapshot of where the Money project stands. Update it when a milestone or 
 - **Completed**: Batch 1 merged on `master` (PR #102, `9b9c6fb`). **Active branch**: `fix/architecture-audit-p2` — Batch 2 of the architecture audit fixes.
 
 ## Confirmed decisions
-- **applicationId**: `com.finhome.money` (Kotlin `namespace` stays `com.example.money`).
+- **applicationId**: release/Play uses `com.finhome.money`; debug installs keep `com.example.money` so local Debug builds update the existing phone app. Kotlin `namespace` stays `com.example.money`.
 - **Play-restricted permissions removed**: `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` and `SCHEDULE_EXACT_ALARM`. Debt reminders use **WorkManager** only.
 - **Web↔Android P2P sync removed** completely. Web is standalone; Android backup/export and Android↔Android local P2P are unchanged.
 - **Layering enforced by CI test**: `ArchitectureLayerTest` fails if `domain`, `data`, or `di` imports `com.example.money.ui.*`.

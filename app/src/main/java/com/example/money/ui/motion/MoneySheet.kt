@@ -39,8 +39,9 @@ fun Modifier.moneySheetMotion(onDismiss: () -> Unit): Modifier {
             events.collect { event -> back.snapTo(event.progress) }
             back.snapTo(0f)
             onDismiss()
-        } catch (_: CancellationException) {
+        } catch (cancelled: CancellationException) {
             back.snapTo(0f)
+            throw cancelled
         }
     }
     return this
@@ -72,8 +73,9 @@ fun MoneyInWindowSheet(
             events.collect { event -> back.snapTo(event.progress) }
             back.snapTo(0f)
             onDismiss()
-        } catch (_: CancellationException) {
+        } catch (cancelled: CancellationException) {
             back.snapTo(0f)
+            throw cancelled
         }
     }
     val dismissInteraction = remember { MutableInteractionSource() }
