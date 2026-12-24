@@ -215,7 +215,7 @@ fun DebtHistorySheet(
             )
             val progressLabel = stringResource(R.string.debt_history_repayment_progress)
             LinearProgressIndicator(
-                progress = progress.coerceIn(0f, 1f),
+                progress = { progress.coerceIn(0f, 1f) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(4.dp)
