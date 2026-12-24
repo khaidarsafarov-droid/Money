@@ -3,7 +3,11 @@ package com.example.money.ui.home
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
@@ -17,16 +21,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.example.money.R
 import com.example.money.domain.model.DebtTab
+import com.example.money.settings.AppMode
 import com.example.money.ui.components.MoneyDropdownMenu
 import com.example.money.ui.components.MoneyTooltipIconButton
 import com.example.money.ui.util.rememberMoneyTextHandleHaptic
@@ -51,14 +60,17 @@ internal fun HomeTopBar(
     onShowTopMenuChange: (Boolean) -> Unit,
     onSyncUrlCopied: () -> Unit,
     hideGoalsChromeActions: Boolean = false,
+    appMode: AppMode = AppMode.PERSONAL,
 ) {
     val context = LocalContext.current
     val haptic = rememberMoneyTextHandleHaptic()
+    val businessMode = appMode == AppMode.PROFESSIONAL
     val title = when {
         openNoteId != null -> stringResource(R.string.tab_notes)
         page == HomeTab.Notes -> stringResource(R.string.tab_notes)
         page == HomeTab.Debts && showWorkClients -> stringResource(R.string.clients_title)
         page == HomeTab.Debts && debtTab == DebtTab.Calendar -> stringResource(R.string.debt_tab_calendar)
+        page == HomeTab.Debts && businessMode -> stringResource(R.string.debts_clients_title)
         page == HomeTab.Debts -> stringResource(R.string.tab_debts)
         page == HomeTab.Goals -> stringResource(R.string.section_goals)
         page == HomeTab.More -> stringResource(R.string.nav_more)
@@ -66,12 +78,32 @@ internal fun HomeTopBar(
     }
     LargeTopAppBar(
         title = {
-            Text(
-                text = title,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = title,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (businessMode) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.mode_professional),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+            }
         },
         navigationIcon = {
             if (homeShowsBackButton(backTarget)) {

@@ -211,15 +211,9 @@ fun HomeScreen(
     val currencyRegion by app.preferencesStore.currencyRegion.collectAsStateWithLifecycle(
         initialValue = CurrencyRegion.US,
     )
-    val storedAppMode by app.preferencesStore.appMode.collectAsStateWithLifecycle(
+    val appMode by app.preferencesStore.appMode.collectAsStateWithLifecycle(
         initialValue = AppMode.PERSONAL,
     )
-    val appMode = AppMode.PERSONAL
-    LaunchedEffect(storedAppMode) {
-        if (storedAppMode != AppMode.PERSONAL) {
-            app.preferencesStore.setAppMode(AppMode.PERSONAL)
-        }
-    }
     SideEffect { Formatters.activeRegion = currencyRegion }
     val goalActions by goalViewModel.actions.collectAsStateWithLifecycle()
     val allDebtors by debtorsViewModel.allDebtorsList.collectAsStateWithLifecycle()
@@ -317,6 +311,9 @@ fun HomeScreen(
     val tabletListState = rememberLazyListState()
     var openDebtSearch by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val onAppModeChange: (AppMode) -> Unit = { mode ->
+        scope.launch { app.preferencesStore.setAppMode(mode) }
+    }
     var showWorkClients by rememberSaveable { mutableStateOf(false) }
     var lastDebtListTab by rememberSaveable { mutableStateOf(DebtTab.OwesMe) }
     val importFromPhoto = false
@@ -499,6 +496,7 @@ fun HomeScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     LaunchedEffect(appMode) {
+        showWorkClients = false
         if (launchConfig.highlightDebtorId == null && launchConfig.openDebtPaymentForDebtorId == null) {
             debtListViewModel.setFilter(DebtorFilter.ACTIVE)
         }
@@ -574,6 +572,7 @@ fun HomeScreen(
                 onShowTopMenuChange = { showTopMenu = it },
                 onSyncUrlCopied = { scope.launch { showMessage(syncUrlCopiedMessage) } },
                 hideGoalsChromeActions = page == HomeTab.Goals && goals.isEmpty(),
+                appMode = appMode,
             )
         }
 
@@ -733,6 +732,7 @@ fun HomeScreen(
                 onAddDebt = { showAddDebtorDialog = true },
                 emptyDebtorsTitle = { filter -> emptyDebtorsTitle(filter) },
                 appMode = appMode,
+                onAppModeChange = onAppModeChange,
                 onOpenClients = onOpenClients,
                 showClients = showWorkClients,
                 onToggleClients = { showWorkClients = !showWorkClients },
@@ -885,11 +885,11 @@ fun HomeScreen(
                 },
                 scope = scope,
                 emptyDebtorsTitle = { filter -> emptyDebtorsTitle(filter) },
-                appMode = AppMode.PERSONAL,
-                onAppModeChange = {},
-                onOpenClients = {},
-                showClients = false,
-                onToggleClients = {},
+                appMode = appMode,
+                onAppModeChange = onAppModeChange,
+                onOpenClients = onOpenClients,
+                showClients = showWorkClients,
+                onToggleClients = { showWorkClients = !showWorkClients },
                 onImportCamera = null,
                 onImportGallery = null,
                 openDebtSearch = openDebtSearch,
@@ -1084,6 +1084,7 @@ fun HomeScreen(
         onPhotoFromAddSheet = {
             if (importFromPhoto) showDebtAddMenu = true else showAddDebtorDialog = true
         },
+        appMode = appMode,
     )
 
     BackHandler(

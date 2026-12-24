@@ -32,6 +32,9 @@ internal object ReadableBackupHumanText {
                 appendLine("   Остаток: ${formatMoney(remainingCents(debtor), debtor.currency)}")
                 appendLine("   Валюта: ${debtor.currency}")
                 appendLine("   Статус: ${debtor.status}")
+                if (debtor.mode == "PROFESSIONAL") {
+                    appendLine("   Режим: Бизнес")
+                }
                 appendLine("   Выдано: ${formatDate(debtor.dateGivenEpochMillis)}")
                 appendLine("   Срок: ${formatDate(debtor.dateDueEpochMillis)}")
                 if (debtor.phone.isNotBlank()) appendLine("   Телефон: ${debtor.phone}")

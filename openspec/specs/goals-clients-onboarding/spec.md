@@ -63,16 +63,17 @@ Until the user changes it, the app mode SHALL be personal. Missing or unknown st
 - WHEN the home shell loads
 - THEN the mode is personal
 
-### Requirement: Advanced tools stay under More
-«Ещё» SHALL keep work mode, Autopilot, and «Моя цель» inside «Дополнительные инструменты». The clients entry MUST appear there only while professional/work mode is on. Notes, advisor, income ideas, and voice stay in the tools group above that section.
+### Requirement: Personal and business mode switcher on More
+«Ещё» SHALL show a «Режим» section at the top, above «Данные и защита», with «Персональный» and «Бизнес». Personal mode is the default. Switching mode MUST persist across restarts. In business mode the debts surfaces MUST show only client debts, and new debts MUST be stored as business/client debts.
 
 #### Scenario: Personal mode More page
 - GIVEN personal mode
 - WHEN the user opens «Ещё»
-- THEN «Дополнительные инструменты» contains the work-mode switcher, Autopilot, and «Моя цель»
-- AND the clients entry is hidden
+- THEN the «Режим» switcher is visible at the top
+- AND «Персональный» is selected
 
-#### Scenario: Work mode reveals clients
-- GIVEN the user turns on work mode from «Дополнительные инструменты»
-- WHEN «Ещё» is shown
-- THEN the clients entry is visible in that same group
+#### Scenario: Business mode isolates client debts
+- GIVEN the user switches to «Бизнес» from «Ещё»
+- WHEN home, debts, search, totals, and trash are shown
+- THEN only business/client debts appear
+- AND switching back to «Персональный» shows only personal debts

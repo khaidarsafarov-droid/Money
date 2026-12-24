@@ -705,9 +705,15 @@
     <string name="sync_pair_rejected">That code was not recognized.</string>
     <string name="action_back">Back</string>
     <string name="mode_personal">Personal</string>
-    <string name="mode_professional">Professional</string>
+    <string name="mode_professional">Business</string>
     <string name="mode_personal_short">Personal</string>
-    <string name="mode_professional_short">Work</string>
+    <string name="mode_professional_short">Business</string>
+    <string name="more_group_mode">Mode</string>
+    <string name="more_mode_title">Business</string>
+    <string name="more_mode_hint">Personal debts and client debts stay separate.</string>
+    <string name="debts_clients_title">Client debts</string>
+    <string name="debt_add_title_client">New client debt</string>
+    <string name="debt_client_name_label">Client</string>
     <string name="clients_title">Clients</string>
     <string name="clients_search">Search</string>
     <string name="clients_sort_name">Name</string>

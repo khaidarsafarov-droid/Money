@@ -26,8 +26,8 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Work
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -176,6 +176,7 @@ fun TabletHomeLayout(
     onRemoveCalendar: (Debtor) -> Unit = {},
     emptyDebtorsTitle: @Composable (DebtorFilter) -> String,
     appMode: AppMode = AppMode.PERSONAL,
+    onAppModeChange: (AppMode) -> Unit = {},
     onOpenClients: () -> Unit = {},
     showClients: Boolean = false,
     onToggleClients: () -> Unit = {},
@@ -243,8 +244,8 @@ fun TabletHomeLayout(
                     onClick = { showSettingsMenu = true },
                     icon = {
                         Icon(
-                            imageVector = Icons.Outlined.Settings,
-                            contentDescription = stringResource(R.string.settings_open),
+                            imageVector = Icons.Rounded.Menu,
+                            contentDescription = stringResource(R.string.nav_more),
                         )
                     },
                     label = { Text(stringResource(R.string.nav_more)) },
@@ -254,6 +255,20 @@ fun TabletHomeLayout(
                     expanded = showSettingsMenu,
                     onDismissRequest = { showSettingsMenu = false },
                 ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.mode_personal)) },
+                        onClick = {
+                            showSettingsMenu = false
+                            onAppModeChange(AppMode.PERSONAL)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.mode_professional)) },
+                        onClick = {
+                            showSettingsMenu = false
+                            onAppModeChange(AppMode.PROFESSIONAL)
+                        },
+                    )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.more_export_backup)) },
                         onClick = {

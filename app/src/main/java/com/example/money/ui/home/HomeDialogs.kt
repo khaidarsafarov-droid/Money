@@ -24,6 +24,7 @@ import com.example.money.domain.model.GoalKind
 import com.example.money.domain.model.GoalProgressResult
 import com.example.money.domain.model.OverpaymentResult
 import com.example.money.domain.model.SavingsGoal
+import com.example.money.settings.AppMode
 import com.example.money.settings.CurrencyRegion
 import com.example.money.settings.PersonalBranchSettings
 import com.example.money.settings.PrivacySettings
@@ -99,6 +100,7 @@ internal fun HomeDialogs(
     onDebtWithDueDateSaved: () -> Unit = {},
     onPaymentFromAddSheet: () -> Unit = {},
     onPhotoFromAddSheet: () -> Unit = {},
+    appMode: AppMode = AppMode.PERSONAL,
 ) {
     var showAddDebtorDialog by showAddDebtorDialogState
     var chosenDebtType by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<DebtType?>(null) }
@@ -154,6 +156,7 @@ internal fun HomeDialogs(
             initialAmountCents = noteDebtDraft?.amountCents ?: 0L,
             initialNote = noteDebtDraft?.note.orEmpty(),
             hideAmounts = privacySettings.hideAmounts,
+            businessMode = appMode == AppMode.PROFESSIONAL,
             onViewContactHistory = openContactHistory,
             onDismiss = {
                 showAddDebtorDialog = false
@@ -191,6 +194,7 @@ internal fun HomeDialogs(
             availableBalance = availableBalanceCents,
             allDebtors = allDebtors,
             hideAmounts = privacySettings.hideAmounts,
+            businessMode = appMode == AppMode.PROFESSIONAL,
             onViewContactHistory = openContactHistory,
             onDismiss = { editDebtor = null },
             onConfirm = { name, amount, dateGiven, dateDue, affectsBalance, note, loanCategory, interestRateBps, contactLookupKey, contactUri, contactPhotoUri, phone, email, currencyCode ->

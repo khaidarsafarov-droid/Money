@@ -297,6 +297,7 @@ class AppContainer(
             goalDao = database.savingsGoalDao(),
             debtorRepository = debtorRepository,
             goalRepository = goalRepository,
+            appMode = preferencesStore.appMode,
         )
     }
 
