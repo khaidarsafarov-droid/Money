@@ -33,4 +33,6 @@ data class ClientEntity(
     val deleted: Boolean = false,
     @ColumnInfo(name = "mode", defaultValue = "PROFESSIONAL")
     val mode: String = AppMode.PROFESSIONAL.name,
+    @ColumnInfo(name = "credit_limit_cents")
+    val creditLimitCents: Long? = null,
 )

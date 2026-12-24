@@ -377,6 +377,7 @@ internal fun decodeClient(json: JSONObject): BackupClient =
         syncUpdatedAtEpochMillis = json.getLong(BackupBundleKeys.KEY_SYNC_UPDATED_AT),
         deleted = json.optBoolean(BackupBundleKeys.KEY_DELETED, false),
         mode = json.optMode(default = BackupBundleKeys.MODE_PROFESSIONAL),
+        creditLimitCents = json.optionalLong(BackupBundleKeys.KEY_CREDIT_LIMIT_CENTS),
     )
 
 

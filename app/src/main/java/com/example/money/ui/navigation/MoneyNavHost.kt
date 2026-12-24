@@ -13,6 +13,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import com.example.money.domain.premium.PaywallSource
+import com.example.money.ui.premium.LocalOpenPaywall
+import com.example.money.ui.premium.PaywallScreen
+import com.example.money.ui.premium.PremiumSettingsScreen
 import com.example.money.ui.motion.LocalMoneySharedTransition
 import com.example.money.ui.motion.LocalMoneyVisibility
 import com.example.money.ui.motion.MoneySheetDepthHost
@@ -160,6 +166,9 @@ fun MoneyNavHost(
     MoneySheetDepthHost(modifier = modifier.fillMaxSize()) {
     SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
     CompositionLocalProvider(LocalMoneySharedTransition provides this) {
+    CompositionLocalProvider(
+        LocalOpenPaywall provides { source -> navController.navigate(AppRoutes.paywall(source.name)) },
+    ) {
     NavHost(
         navController = navController,
         startDestination = AppRoutes.HOME,
@@ -202,6 +211,8 @@ fun MoneyNavHost(
                 onOpenGoalHub = {},
                 onOpenClients = {},
                 onOpenGoalDetail = { id -> navController.navigate(AppRoutes.goalDetail(id)) },
+                onOpenPaywall = { source -> navController.navigate(AppRoutes.paywall(source.name)) },
+                onOpenPremiumSettings = { navController.navigate(AppRoutes.PREMIUM_SETTINGS) },
             )
             }
         }
@@ -277,6 +288,29 @@ fun MoneyNavHost(
             )
             }
         }
+        composable(AppRoutes.PREMIUM_SETTINGS) {
+            MoneyDestination(onBack = { navController.popBackStack() }) {
+            PremiumSettingsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenPaywall = { source -> navController.navigate(AppRoutes.paywall(source.name)) },
+            )
+            }
+        }
+        composable(
+            route = AppRoutes.PAYWALL,
+            arguments = listOf(navArgument("source") { type = NavType.StringType }),
+        ) { entry ->
+            val source = entry.arguments?.getString("source")
+                ?.let { name -> PaywallSource.entries.firstOrNull { it.name == name } }
+                ?: PaywallSource.SETTINGS
+            MoneyDestination(onBack = { navController.popBackStack() }) {
+            PaywallScreen(
+                source = source,
+                onClose = { navController.popBackStack() },
+            )
+            }
+        }
+    }
     }
     }
     }

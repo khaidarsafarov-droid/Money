@@ -48,6 +48,7 @@ import com.example.money.ui.goal.GoalViewModel
 import com.example.money.ui.notes.NoteViewModel
 import com.example.money.ui.settings.CurrencyPickerDialog
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
@@ -162,6 +163,22 @@ internal fun HomeDialogs(
                 showAddDebtorDialog = false
                 onNoteDebtDraftConsumed()
             },
+            onCreditLimitCents = { clientName, limit ->
+                if (limit != null && appMode == AppMode.PROFESSIONAL) {
+                    scope.launch {
+                        val decision = app.container.premiumFeatureGate.canSetCreditLimit()
+                        if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
+                            return@launch
+                        }
+                        val existing = app.clientRepository.observeClients(clientName).first()
+                            .firstOrNull { it.name.equals(clientName, ignoreCase = true) }
+                        app.clientRepository.save(
+                            (existing ?: com.example.money.domain.model.Client(name = clientName))
+                                .copy(creditLimitCents = limit),
+                        )
+                    }
+                }
+            },
             onConfirm = { name, amount, dateGiven, dateDue, affectsBalance, note, loanCategory, interestRateBps, contactLookupKey, contactUri, contactPhotoUri, phone, email, currencyCode ->
                 debtorsViewModel.addDebtor(
                     name = name,
@@ -245,6 +262,7 @@ internal fun HomeDialogs(
         com.example.money.ui.components.QuickPaymentSheet(
             remainingCents = debtor.remainingAmountCents,
             currencyRegion = currencyRegion,
+            debtCurrency = debtor.currency,
             onDismiss = {
                 showDebtPaymentDialog = null
                 debtPaymentPrefillCents = 0L

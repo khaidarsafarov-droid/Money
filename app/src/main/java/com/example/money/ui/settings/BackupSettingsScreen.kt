@@ -43,6 +43,7 @@ import com.example.money.data.backup.readable.ReadableBackupFormat
 import com.example.money.data.locale.AppLanguageManager
 import com.example.money.export.ReadableBackupShare
 import com.example.money.util.findActivity
+import kotlinx.coroutines.launch
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,6 +62,8 @@ fun BackupSettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingFormat by remember { mutableStateOf<ReadableBackupFormat?>(null) }
     var showDeleteAllLocalDataDialog by remember { mutableStateOf(false) }
+    val openPaywall = com.example.money.ui.premium.LocalOpenPaywall.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     val createPdf = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument(ReadableBackupFormat.PDF.mimeType),
@@ -166,13 +169,21 @@ fun BackupSettingsScreen(
                 ) {
                     Button(
                         onClick = {
-                            pendingFormat = ReadableBackupFormat.PDF
-                            createPdf.launch(
-                                BackupSettingsViewModel.defaultFileName(
-                                    ReadableBackupFormat.PDF,
-                                    System.currentTimeMillis(),
-                                ),
-                            )
+                            scope.launch {
+                                com.example.money.ui.premium.exportBackupGated(
+                                    context = context,
+                                    isTxt = false,
+                                    onPaywall = openPaywall,
+                                ) {
+                                    pendingFormat = ReadableBackupFormat.PDF
+                                    createPdf.launch(
+                                        BackupSettingsViewModel.defaultFileName(
+                                            ReadableBackupFormat.PDF,
+                                            System.currentTimeMillis(),
+                                        ),
+                                    )
+                                }
+                            }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !state.isBusy,
@@ -196,13 +207,21 @@ fun BackupSettingsScreen(
                     }
                     OutlinedButton(
                         onClick = {
-                            pendingFormat = ReadableBackupFormat.XLSX
-                            createXlsx.launch(
-                                BackupSettingsViewModel.defaultFileName(
-                                    ReadableBackupFormat.XLSX,
-                                    System.currentTimeMillis(),
-                                ),
-                            )
+                            scope.launch {
+                                com.example.money.ui.premium.exportBackupGated(
+                                    context = context,
+                                    isTxt = false,
+                                    onPaywall = openPaywall,
+                                ) {
+                                    pendingFormat = ReadableBackupFormat.XLSX
+                                    createXlsx.launch(
+                                        BackupSettingsViewModel.defaultFileName(
+                                            ReadableBackupFormat.XLSX,
+                                            System.currentTimeMillis(),
+                                        ),
+                                    )
+                                }
+                            }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !state.isBusy,

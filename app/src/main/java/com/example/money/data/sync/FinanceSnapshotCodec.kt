@@ -770,6 +770,7 @@ object FinanceSnapshotCodec {
             mode = entity.mode,
             syncUpdatedAt = entity.syncUpdatedAt,
             deleted = entity.deleted,
+            creditLimitCents = entity.creditLimitCents,
         )
 
     fun toSnapshotNoteLine(entity: FinanceNoteLineEntity, noteSyncId: String): SnapshotNoteLine =
@@ -913,6 +914,7 @@ object FinanceSnapshotCodec {
             put("mode", client.mode)
             put("syncUpdatedAt", client.syncUpdatedAt)
             put("deleted", client.deleted)
+            client.creditLimitCents?.let { put("creditLimitCents", it) }
         }
 
     private fun decodeClients(array: JSONArray): List<SnapshotClient> =
@@ -936,6 +938,11 @@ object FinanceSnapshotCodec {
                         mode = item.optMode(default = MODE_PROFESSIONAL),
                         syncUpdatedAt = item.getLong("syncUpdatedAt"),
                         deleted = item.optBoolean("deleted", false),
+                        creditLimitCents = if (item.has("creditLimitCents") && !item.isNull("creditLimitCents")) {
+                            item.getLong("creditLimitCents")
+                        } else {
+                            null
+                        },
                     ),
                 )
             }

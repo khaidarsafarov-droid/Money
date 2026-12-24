@@ -40,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.money.MoneyApplication
 import com.example.money.ui.util.withLightHaptic
 import com.example.money.R
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,6 +60,8 @@ fun CalendarSettingsScreen(
         mutableStateOf(app.debtCalendarSyncService.hasPermissions())
     }
     var pendingEnable by remember { mutableStateOf(false) }
+    val openPaywall = com.example.money.ui.premium.LocalOpenPaywall.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -67,7 +70,14 @@ fun CalendarSettingsScreen(
                 hasCalendarPermissions = granted
                 if (granted && pendingEnable) {
                     pendingEnable = false
-                    viewModel.update { it.copy(autoSyncEnabled = true) }
+                    scope.launch {
+                        val decision = app.container.premiumFeatureGate.canEnableCalendarAutoSync(true)
+                        if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
+                            openPaywall(decision.source)
+                        } else {
+                            viewModel.update { it.copy(autoSyncEnabled = true) }
+                        }
+                    }
                 } else if (granted && settings.autoSyncEnabled) {
                     viewModel.syncMissingDebtEvents()
                 }
@@ -106,7 +116,18 @@ fun CalendarSettingsScreen(
                                 onRequestPermission()
                             } else {
                                 pendingEnable = false
-                                viewModel.update { it.copy(autoSyncEnabled = enabled) }
+                                if (enabled) {
+                                    scope.launch {
+                                        val decision = app.container.premiumFeatureGate.canEnableCalendarAutoSync(true)
+                                        if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
+                                            openPaywall(decision.source)
+                                        } else {
+                                            viewModel.update { it.copy(autoSyncEnabled = true) }
+                                        }
+                                    }
+                                } else {
+                                    viewModel.update { it.copy(autoSyncEnabled = false) }
+                                }
                             }
                         },
                     )

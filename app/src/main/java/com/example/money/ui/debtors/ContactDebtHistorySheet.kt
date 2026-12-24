@@ -33,6 +33,7 @@ import com.example.money.domain.model.Debtor
 import com.example.money.domain.util.ContactDebtHistoryEngine
 import com.example.money.export.DebtHistoryShare
 import com.example.money.domain.util.Formatters
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,6 +49,8 @@ fun ContactDebtHistorySheet(
     val history = remember(lookupKey, allDebtors) {
         ContactDebtHistoryEngine.aggregate(allDebtors, lookupKey, displayName)
     }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val openPaywall = com.example.money.ui.premium.LocalOpenPaywall.current
     val summaryCurrency = history.debts.map { it.currency }.filter { it.isNotBlank() }.distinct()
         .singleOrNull() ?: Formatters.activeRegion.currencyCode
     val context = LocalContext.current
@@ -77,12 +80,14 @@ fun ContactDebtHistorySheet(
                 )
                 IconButton(
                     onClick = {
-                        runCatching {
-                            DebtHistoryShare.shareContactHistory(
-                                context,
-                                allDebtors,
-                                lookupKey,
-                                displayName,
+                        scope.launch {
+                            com.example.money.ui.premium.sharePdfHistoryGated(
+                                context = context,
+                                allDebts = allDebtors,
+                                selected = allDebtors.firstOrNull() ?: return@launch,
+                                contactLookupKey = lookupKey,
+                                contactDisplayName = displayName,
+                                onPaywall = openPaywall,
                             )
                         }
                     },

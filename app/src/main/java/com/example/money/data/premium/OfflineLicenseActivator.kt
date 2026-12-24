@@ -1,0 +1,33 @@
+package com.example.money.data.premium
+
+import com.example.money.domain.premium.EntitlementSource
+import com.example.money.domain.premium.EntitlementState
+import com.example.money.domain.premium.OfflineLicenseResult
+
+class OfflineLicenseActivator(
+    private val store: EntitlementStore,
+    private val verifier: OfflineLicenseVerifier = OfflineLicenseVerifier(),
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    suspend fun activate(rawKey: String): Boolean {
+        return when (val result = verifier.verify(rawKey)) {
+            is OfflineLicenseResult.Invalid -> false
+            is OfflineLicenseResult.Valid -> {
+                val current = store.current()
+                store.saveVerified(
+                    EntitlementState(
+                        isPremium = true,
+                        activePlan = result.payload.plan,
+                        source = EntitlementSource.OFFLINE_LICENSE,
+                        expiresAtEpochMillis = result.payload.expiresAtEpochMillis,
+                        lastVerifiedAtEpochMillis = clock(),
+                        freePdfXlsxExportsUsed = current.freePdfXlsxExportsUsed,
+                        freeReceiptsUsed = current.freeReceiptsUsed,
+                        offlineLicensePayload = rawKey.trim(),
+                    ),
+                )
+                true
+            }
+        }
+    }
+}

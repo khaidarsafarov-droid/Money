@@ -38,6 +38,7 @@ internal fun MorePage(
     onOpenPrivacySettings: () -> Unit,
     onOpenTrash: () -> Unit = {},
     onOpenReminders: () -> Unit,
+    onOpenPremiumSettings: () -> Unit = {},
     onAfterClick: () -> Unit = {},
     appMode: AppMode = AppMode.PERSONAL,
     onAppModeChange: (AppMode) -> Unit = {},
@@ -100,6 +101,7 @@ internal fun MorePage(
                 modifier = Modifier.padding(top = MoneySpacing.xs),
             )
         }
+        com.example.money.ui.premium.PremiumBanner(onClick = onOpenPremiumSettings)
         DrawerGroupLabel(stringResource(R.string.more_group_data_protection))
         MoneyTonalCard {
             SettingsDrawerItem(

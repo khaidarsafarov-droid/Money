@@ -29,6 +29,7 @@ internal object BackupBundleKeys {
     const val KEY_MODE = "mode"
     const val KEY_CLIENT_SYNC_ID = "clientSyncId"
     const val KEY_COMPANY = "company"
+    const val KEY_CREDIT_LIMIT_CENTS = "creditLimitCents"
     const val KEY_LAST_MEETING_AT = "lastMeetingAtEpochMillis"
     const val KEY_SYNC_UPDATED_AT = "syncUpdatedAtEpochMillis"
     const val KEY_DELETED = "deleted"

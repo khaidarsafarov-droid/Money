@@ -3,4 +3,5 @@
     <cache-path name="debt_photos" path="debt_photos/" />
     <cache-path name="debt_statements" path="debt_statements/" />
     <cache-path name="readable_backups" path="readable_backups/" />
+    <cache-path name="reconciliation_receipts" path="reconciliation_receipts/" />
 </paths>

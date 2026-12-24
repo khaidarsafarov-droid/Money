@@ -433,6 +433,7 @@ class BackupRoomApplier(
                         syncUpdatedAt = client.syncUpdatedAtEpochMillis,
                         deleted = false,
                         mode = client.mode,
+                        creditLimitCents = client.creditLimitCents,
                     ),
                 )
                 put(client.syncId, localId)

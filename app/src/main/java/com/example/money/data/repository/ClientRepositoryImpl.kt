@@ -38,6 +38,7 @@ class ClientRepositoryImpl(
                             note = row.note,
                             createdAt = row.createdAt,
                             debtCents = row.debtCents,
+                            creditLimitCents = row.creditLimitCents,
                         )
                     }
                 }
@@ -62,6 +63,7 @@ class ClientRepositoryImpl(
                             note = row.note,
                             createdAt = row.createdAt,
                             debtCents = row.debtCents,
+                            creditLimitCents = row.creditLimitCents,
                         )
                     }
                 }
@@ -91,6 +93,7 @@ class ClientRepositoryImpl(
             syncUpdatedAt = now,
             deleted = false,
             mode = AppMode.PROFESSIONAL.name,
+            creditLimitCents = client.creditLimitCents,
         )
         return if (existing == null) {
             clientDao.insert(entity)

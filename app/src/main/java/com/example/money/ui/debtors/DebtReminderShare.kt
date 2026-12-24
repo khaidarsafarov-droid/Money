@@ -52,11 +52,12 @@ object DebtReminderShare {
         debtor: Debtor,
         channel: MessagingChannel,
         useDirectSms: Boolean = false,
+        overrideBody: String? = null,
     ): Boolean {
         val contact = resolveContact(context, debtor)
         val payload = MessagePayload(
             subject = buildSubject(context, debtor),
-            body = buildMessage(context, debtor),
+            body = overrideBody ?: buildMessage(context, debtor),
         )
         if (!UniversalMessageSender.canSend(channel, contact, context)) return false
         return UniversalMessageSender.send(context, channel, contact, payload, useDirectSms) !=

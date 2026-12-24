@@ -99,6 +99,7 @@ import com.example.money.ui.components.hideAmountKeypad
 import com.example.money.ui.components.imeTextField
 import com.example.money.ui.components.rememberTextFocus
 import com.example.money.ui.util.InputValidators
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -121,6 +122,8 @@ fun DebtHistorySheet(
     onDeleteAdvance: (advanceId: Long) -> Unit = {},
 ) {
     var form by remember(debtor.id) { mutableStateOf<HistoryForm>(HistoryForm.None) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val openPaywall = com.example.money.ui.premium.LocalOpenPaywall.current
     val entries = remember(debtor.id, debtor.advances, debtor.paymentHistory, debtor.targetAmountCents, debtor.dateGiven) {
         historyEntries(debtor)
     }
@@ -230,11 +233,12 @@ fun DebtHistorySheet(
                 onPayment = { form = HistoryForm.Payment },
                 onRemind = onRemind,
                 onSharePdf = {
-                    runCatching {
-                        DebtHistoryShare.sharePersonHistory(
-                            context,
-                            allDebtors.ifEmpty { listOf(debtor) },
-                            debtor,
+                    scope.launch {
+                        com.example.money.ui.premium.sharePdfHistoryGated(
+                            context = context,
+                            allDebts = allDebtors.ifEmpty { listOf(debtor) },
+                            selected = debtor,
+                            onPaywall = openPaywall,
                         )
                     }
                 },
@@ -243,6 +247,15 @@ fun DebtHistorySheet(
                 onViewContactHistory = onViewContactHistory,
                 onDelete = onDeleteDebtor,
             )
+            androidx.compose.material3.TextButton(
+                onClick = {
+                    scope.launch {
+                        com.example.money.ui.premium.shareReceiptGated(context, debtor, openPaywall)
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.receipt_share_title))
+            }
             if (entries.isEmpty()) {
                 Text(
                     text = stringResource(R.string.debt_history_empty),

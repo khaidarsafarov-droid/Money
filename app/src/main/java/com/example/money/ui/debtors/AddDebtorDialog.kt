@@ -88,6 +88,7 @@ fun DebtorFormDialog(
         email: String,
         currencyCode: String,
     ) -> Unit,
+    onCreditLimitCents: (String, Long?) -> Unit = { _, _ -> },
 ) {
     val isEdit = existingDebtor != null
     var selectedType by remember(existingDebtor?.id, debtType) {
@@ -98,6 +99,7 @@ fun DebtorFormDialog(
     var name by remember(existingDebtor?.id, debtType) {
         mutableStateOf(existingDebtor?.name ?: initialName)
     }
+    var creditLimitText by remember(existingDebtor?.id) { mutableStateOf("") }
     var amountText by remember(existingDebtor?.id, debtType) {
         mutableStateOf(
             existingDebtor?.let { formatAmountForInput(MoneyMath.fromCents(it.targetAmountCents)) }
@@ -227,6 +229,10 @@ fun DebtorFormDialog(
             val interestRateBps = existingDebtor?.interestRateBps ?: 0
             onDebtTypeChange(resolvedType)
             hapticView.moneyHaptic(MoneyHaptic.Confirm)
+            if (businessMode) {
+                val limit = InputValidators.parseAmount(creditLimitText)
+                onCreditLimitCents(name.trim(), limit)
+            }
             onConfirm(
                 name.trim(),
                 amount,
@@ -314,6 +320,15 @@ fun DebtorFormDialog(
             isError = dateError != null,
             supportingText = dateError,
         )
+        if (businessMode && !isEdit) {
+            OutlinedTextField(
+                value = creditLimitText,
+                onValueChange = { creditLimitText = it },
+                label = { Text(stringResource(R.string.credit_limit_label)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         if (isEdit && existingDebtor.currentAmountCents > 0L) {
             Text(
                 text = stringResource(

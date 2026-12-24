@@ -17,7 +17,13 @@ import kotlinx.coroutines.launch
 
 class GoalViewModel(
     private val goalRepository: GoalRepository,
+    private val premiumFeatureGate: com.example.money.domain.premium.PremiumFeatureGate? = null,
 ) : ViewModel() {
+
+    private val _accessEvents = kotlinx.coroutines.flow.MutableSharedFlow<com.example.money.domain.premium.AccessDecision>(
+        extraBufferCapacity = 4,
+    )
+    val accessEvents = _accessEvents
 
     val goals: StateFlow<List<SavingsGoal>> = goalRepository.observeAllGoals()
         .stateIn(
@@ -49,6 +55,15 @@ class GoalViewModel(
         currentAmountCents: Long = 0L,
     ) {
         viewModelScope.launch {
+            val gate = premiumFeatureGate
+            if (gate != null) {
+                val activeCount = goals.value.count { !it.isCompleted }
+                val decision = gate.canCreateGoal(isNewGoal = true, activeGoalCount = activeCount)
+                if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
+                    _accessEvents.emit(decision)
+                    return@launch
+                }
+            }
             val goalId = goalRepository.addGoal(
                 name = name,
                 targetAmountCents = targetAmountCents,
@@ -159,11 +174,12 @@ class GoalViewModel(
 
     class Factory(
         private val goalRepository: GoalRepository,
+        private val premiumFeatureGate: com.example.money.domain.premium.PremiumFeatureGate? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(GoalViewModel::class.java)) {
-                return GoalViewModel(goalRepository) as T
+                return GoalViewModel(goalRepository, premiumFeatureGate) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
         }

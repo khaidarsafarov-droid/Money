@@ -72,6 +72,7 @@ class MainActivity : AppCompatActivity() {
                     darkTheme = darkTheme,
                     dynamicColor = appearance.dynamicColor,
                 ) {
+                    com.example.money.ui.premium.AppLockGate {
                     MoneyNavHost(
                         launchConfig = launchConfigState.value,
                         notificationsEnabled = notificationsEnabledState.value,
@@ -81,6 +82,7 @@ class MainActivity : AppCompatActivity() {
                         },
                         modifier = Modifier.fillMaxSize(),
                     )
+                    }
                 }
             }
         }

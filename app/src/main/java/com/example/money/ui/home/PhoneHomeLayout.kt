@@ -191,6 +191,7 @@ internal fun PhoneHomeLayout(
     onOpenCalendarSettings: () -> Unit,
     onOpenDebtNotificationSettings: () -> Unit,
     onOpenReminders: () -> Unit = onOpenDebtNotificationSettings,
+    onOpenPremiumSettings: () -> Unit = {},
     onOpenBetaTools: () -> Unit = {},
     onOpenBackupSettings: () -> Unit,
     onOpenSyncSettings: () -> Unit,
@@ -310,6 +311,7 @@ internal fun PhoneHomeLayout(
                     onOpenPrivacySettings = onOpenPrivacySettings,
                     onOpenTrash = onOpenTrash,
                     onOpenReminders = onOpenReminders,
+                    onOpenPremiumSettings = onOpenPremiumSettings,
                     appMode = appMode,
                     onAppModeChange = onAppModeChange,
                     modifier = Modifier

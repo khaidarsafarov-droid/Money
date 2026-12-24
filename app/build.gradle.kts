@@ -39,6 +39,26 @@ android {
         versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "BILLING_STORE", "\"play\"")
+        buildConfigField("String", "RUSTORE_CONSOLE_APP_ID", "\"\"")
+        buildConfigField("String", "RUSTORE_PAY_SCHEME", "\"money-rustore\"")
+    }
+
+    flavorDimensions += "store"
+    productFlavors {
+        create("play") {
+            dimension = "store"
+            isDefault = true
+            buildConfigField("String", "BILLING_STORE", "\"play\"")
+        }
+        create("rustore") {
+            dimension = "store"
+            buildConfigField("String", "BILLING_STORE", "\"rustore\"")
+            val rustoreAppId = providers.environmentVariable("MONEY_RUSTORE_CONSOLE_APP_ID").orNull
+                ?: providers.gradleProperty("money.rustoreConsoleAppId").orNull
+                ?: ""
+            buildConfigField("String", "RUSTORE_CONSOLE_APP_ID", "\"$rustoreAppId\"")
+        }
     }
 
     signingConfigs {
@@ -147,6 +167,10 @@ dependencies {
     implementation(libs.sqlcipher)
     implementation(libs.tesseract)
     implementation(libs.androidx.profileinstaller)
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.security.crypto)
+    implementation(libs.bouncycastle.bcprov)
+    "playImplementation"(libs.billing.ktx)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)

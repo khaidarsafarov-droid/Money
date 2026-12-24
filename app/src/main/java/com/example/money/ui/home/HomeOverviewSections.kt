@@ -129,6 +129,12 @@ fun LazyListScope.homeOverviewSections(
             modifier = Modifier.padding(horizontal = MoneySpacing.lg, vertical = MoneySpacing.xs),
         )
     }
+    item {
+        com.example.money.ui.premium.MultiCurrencySummary(
+            debtors = debtors,
+            hideAmounts = hideAmounts,
+        )
+    }
     val nearest = DebtorSort.sort(debtors.filter { !it.isPaid }).take(3)
     val closest = HomeDebtStatusEngine.closestGoal(goals)
     val firstRunEmpty = nearest.isEmpty() && closest == null

@@ -26,7 +26,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.money.domain.premium.AccessDecision
+import com.example.money.domain.premium.OfflineFx
+import com.example.money.domain.premium.OfflineFxRates
+import com.example.money.ui.premium.LocalOpenPaywall
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
@@ -52,7 +59,14 @@ fun QuickPaymentSheet(
     currencyRegion: CurrencyRegion,
     onDismiss: () -> Unit,
     onSave: (Long) -> Unit,
+    debtCurrency: String = currencyRegion.currencyCode,
 ) {
+    val app = LocalContext.current.applicationContext as com.example.money.MoneyApplication
+    var payCurrency by remember { mutableStateOf(debtCurrency) }
+    val usdRate by app.preferencesStore.usdToTjsRate.collectAsStateWithLifecycle(10.80)
+    val rubRate by app.preferencesStore.rubToTjsRate.collectAsStateWithLifecycle(0.12)
+    val openPaywall = LocalOpenPaywall.current
+    val scope = rememberCoroutineScope()
     var amountText by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
     val focusRequester = remember { FocusRequester() }
@@ -70,7 +84,17 @@ fun QuickPaymentSheet(
             shake.shake()
             return
         }
-        val cents = InputValidators.parseAmount(amountText) ?: return
+        val entered = InputValidators.parseAmount(amountText) ?: return
+        val cents = if (payCurrency.equals(debtCurrency, ignoreCase = true)) {
+            entered
+        } else {
+            OfflineFx.convert(
+                amountCents = entered,
+                fromCurrency = payCurrency,
+                toCurrency = debtCurrency,
+                rates = OfflineFxRates(usdToTjs = usdRate, rubToTjs = rubRate),
+            )
+        }
         if (cents > remainingCents) {
             errorText = exceedsRemaining
             shake.shake()
@@ -115,6 +139,27 @@ fun QuickPaymentSheet(
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(debtCurrency, "TJS", "USD", "RUB").distinct().forEach { code ->
+                            AssistChip(
+                                onClick = {
+                                    if (code.equals(debtCurrency, true)) {
+                                        payCurrency = code
+                                    } else {
+                                        scope.launch {
+                                            val decision = app.container.premiumFeatureGate.canUseMultiCurrency()
+                                            if (decision is AccessDecision.RequiresPremium) {
+                                                openPaywall(decision.source)
+                                            } else {
+                                                payCurrency = code
+                                            }
+                                        }
+                                    }
+                                },
+                                label = { Text(code) },
+                            )
+                        }
+                    }
                     MoneyTextField(
                         value = amountText,
                         onValueChange = {

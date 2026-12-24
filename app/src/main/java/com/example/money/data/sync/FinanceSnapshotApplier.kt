@@ -114,6 +114,7 @@ class FinanceSnapshotApplier(
                 syncUpdatedAt = client.syncUpdatedAt,
                 deleted = false,
                 mode = client.mode,
+                creditLimitCents = client.creditLimitCents,
             )
             if (existing == null) {
                 dao.insert(entity)

@@ -12,6 +12,10 @@ object AppRoutes {
     const val BACKUP_SETTINGS = "backup_settings"
     const val TRASH = "trash"
     const val GOAL_DETAIL = "goals/{goalId}"
+    const val PREMIUM_SETTINGS = "premium_settings"
+    const val PAYWALL = "paywall/{source}"
 
     fun goalDetail(id: Long): String = "goals/$id"
+
+    fun paywall(source: String): String = "paywall/$source"
 }

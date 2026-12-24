@@ -5,3 +5,7 @@
 # Room and Kotlin metadata are kept by the libraries' own rules.
 -dontwarn org.slf4j.**
 -dontwarn org.conscrypt.**
+
+-keep class com.android.billingclient.** { *; }
+-keep class org.bouncycastle.** { *; }
+-dontwarn org.bouncycastle.**
