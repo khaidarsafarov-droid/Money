@@ -28,8 +28,6 @@ import com.example.money.domain.model.SavingsGoal
 import com.example.money.ui.components.MoneyExtendedFab
 import com.example.money.ui.debtors.DebtorFormDialog
 import com.example.money.ui.goal.GoalTopUpSheet
-import com.example.money.ui.home.AddAction
-import com.example.money.ui.home.AddActionSheet
 import com.example.money.ui.home.HomeEmptyOnboardingCard
 import com.example.money.ui.home.homeOverviewSections
 import com.example.money.ui.motion.LocalMoneySharedTransition
@@ -91,8 +89,6 @@ class AndroidUiInteractionRegressionTest {
                 )
             }
         }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithText("+ Срок и детали").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Сохранить").assertIsDisplayed()
     }
@@ -175,9 +171,8 @@ class AndroidUiInteractionRegressionTest {
             }
         }
         composeRule.onNodeWithText("+ Добавить").performClick()
-        composeRule.onNodeWithText("+ Долг").performClick()
         composeRule.onNodeWithContentDescription("Добавить").performClick()
-        assertEquals(2, debtAdds)
+        assertEquals(1, debtAdds)
         assertEquals(1, fabAdds)
     }
 
@@ -209,8 +204,7 @@ class AndroidUiInteractionRegressionTest {
     }
 
     @Test
-    fun addActionSheetActionsAreVisibleAndClickableWithSharedFabBounds() {
-        var debts = 0
+    fun addDebtFormSaveIsVisibleWithSharedFabBounds() {
         composeRule.setContent {
             MoneyTheme(dynamicColor = false) {
                 SharedTransitionLayout(Modifier.fillMaxSize()) {
@@ -219,25 +213,15 @@ class AndroidUiInteractionRegressionTest {
                             CompositionLocalProvider(LocalMoneyVisibility provides this) {
                                 Box(Modifier.fillMaxSize()) {
                                     MoneyExtendedFab(
-                                        text = "Добавить",
+                                        text = "Добавить долг",
                                         icon = Icons.Default.Add,
                                         onClick = {},
                                     )
-                                    AddActionSheet(
-                                        highlighted = AddAction.Debt,
-                                        actions = listOf(
-                                            AddAction.Debt,
-                                            AddAction.Payment,
-                                            AddAction.NewGoal,
-                                            AddAction.Note,
-                                            AddAction.Photo,
-                                        ),
+                                    DebtorFormDialog(
+                                        debtType = DebtType.CREDITOR,
+                                        availableBalance = 0L,
                                         onDismiss = {},
-                                        onExpense = {},
-                                        onDeposit = {},
-                                        onDebt = { debts += 1 },
-                                        onGoalContribution = {},
-                                        onNewGoal = {},
+                                        onConfirm = { _, _, _, _, _, _, _, _, _, _, _, _, _, _ -> },
                                     )
                                 }
                             }
@@ -247,9 +231,7 @@ class AndroidUiInteractionRegressionTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Долг").assertIsDisplayed().performClick()
-        assertEquals(1, debts)
-        composeRule.onNodeWithText("Отмена").assertIsDisplayed()
+        composeRule.onNodeWithText("Сохранить").assertIsDisplayed()
     }
 
     @Test

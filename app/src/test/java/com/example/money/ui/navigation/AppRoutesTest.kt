@@ -13,8 +13,7 @@ class AppRoutesTest {
     }
 
     @Test
-    fun clientAndGoalDetailStayOnSeparatePages() {
-        assertEquals("clients/7", AppRoutes.clientDetail(7))
+    fun goalDetailStaysOnItsOwnPage() {
         assertEquals("goals/7", AppRoutes.goalDetail(7))
     }
 }

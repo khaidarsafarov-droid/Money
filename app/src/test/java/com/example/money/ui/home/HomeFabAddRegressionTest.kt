@@ -31,7 +31,8 @@ class HomeFabAddRegressionTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun homeTabDoesNotShowTheDuplicateAddFab() {
+    fun homeTabShowsAddDebtFab() {
+        var debtAdds = 0
         composeRule.setContent {
             MoneyTheme(dynamicColor = false) {
                 HomeFab(
@@ -41,7 +42,7 @@ class HomeFabAddRegressionTest {
                     listState = rememberLazyListState(),
                     importFromPhoto = false,
                     onAddDebtMenu = {},
-                    onAddDebtManual = {},
+                    onAddDebtManual = { debtAdds += 1 },
                     onAddGoal = {},
                     onAddNote = {},
                     onAddAnything = {},
@@ -49,7 +50,8 @@ class HomeFabAddRegressionTest {
             }
         }
 
-        composeRule.onAllNodesWithContentDescription("Добавить").assertCountEquals(0)
+        composeRule.onNodeWithContentDescription("Добавить долг").performClick()
+        assertEquals(1, debtAdds)
     }
 
     @Test
@@ -99,8 +101,7 @@ class HomeFabAddRegressionTest {
     }
 
     @Test
-    fun notesFabOpensNoteAdd() {
-        var noteAdds = 0
+    fun notesTabDoesNotShowAFab() {
         composeRule.setContent {
             MoneyTheme(dynamicColor = false) {
                 HomeFab(
@@ -112,12 +113,12 @@ class HomeFabAddRegressionTest {
                     onAddDebtMenu = {},
                     onAddDebtManual = {},
                     onAddGoal = {},
-                    onAddNote = { noteAdds += 1 },
+                    onAddNote = {},
                     onAddAnything = {},
                 )
             }
         }
-        composeRule.onNodeWithContentDescription("Новая заметка").performClick()
-        assertEquals(1, noteAdds)
+        composeRule.onAllNodesWithContentDescription("Добавить долг").assertCountEquals(0)
+        composeRule.onAllNodesWithContentDescription("Новая заметка").assertCountEquals(0)
     }
 }

@@ -30,9 +30,9 @@ internal fun HomeFab(
         plusActionFor(HomeTab.entries[selectedTab])
     }
     val showFab = if (isTablet) {
-        tabletSection == HomeSection.Debts ||
-            tabletSection == HomeSection.Goals ||
-            tabletSection == HomeSection.Notes
+        tabletSection == HomeSection.Home ||
+            tabletSection == HomeSection.Debts ||
+            tabletSection == HomeSection.Goals
     } else {
         showsPageFab(HomeTab.entries.getOrElse(selectedTab) { HomeTab.Home }, tablet = false)
     }
@@ -53,10 +53,9 @@ internal fun HomeFab(
             expanded = fabExpanded,
             onClick = {
                 when (pagePlus) {
-                    PagePlusAction.AddDebt -> if (importFromPhoto) onAddDebtMenu() else onAddDebtManual()
+                    PagePlusAction.AddDebt, PagePlusAction.AddAnything -> onAddDebtManual()
                     PagePlusAction.AddGoal -> onAddGoal()
                     PagePlusAction.AddNote -> onAddNote()
-                    PagePlusAction.AddAnything -> onAddAnything(pagePlus)
                 }
             },
         )

@@ -35,7 +35,6 @@ import com.example.money.ui.components.DebtorListItem
 import com.example.money.ui.components.DebtorSwipeRow
 import com.example.money.ui.components.MoneyEmptyState
 import com.example.money.ui.debtors.DebtCalendarTab
-import com.example.money.ui.debtors.DebtCheckInSheet
 import com.example.money.ui.debtors.DebtContactActions
 import com.example.money.ui.debtors.DebtFilterAndSearch
 import com.example.money.domain.model.DebtTab
@@ -99,22 +98,10 @@ fun LazyListScope.homeDebtsSection(
             selectedTab = debtTab,
             onTabSelected = onDebtTabChange,
             onOpenCalendar = { onDebtTabChange(DebtTab.Calendar) },
-            onOpenCheckIn = onOpenCheckIn,
-            onApplyAutopilot = if (autopilotSettings.enabled) onApplyAutopilot else null,
+            onOpenCheckIn = {},
+            onApplyAutopilot = null,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
-    }
-    if (debtTab != DebtTab.Calendar) {
-        if (showCheckIn) {
-            item {
-                DebtCheckInSheet(
-                    debtors = allDebtors,
-                    hideAmounts = privacySettings.hideAmounts,
-                    onDismiss = onDismissCheckIn,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-            }
-        }
     }
     if (debtTab == DebtTab.Calendar) {
         item {
@@ -278,7 +265,7 @@ fun LazyListScope.homeDebtsSection(
                         onPayment = { onAddDebtPayment(debtor) },
                         onRemind = { onRemindDebtor(debtor) },
                         onSettle = { onMarkDebtPaid(debtor) },
-                        swipeEnabled = false,
+                        swipeEnabled = true,
                         modifier = Modifier
                             .listEntrance(debtors.indexOf(debtor).coerceAtLeast(0), listEntranceState)
                             .animateItem(

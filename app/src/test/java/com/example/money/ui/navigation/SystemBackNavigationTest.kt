@@ -20,8 +20,6 @@ import androidx.compose.ui.test.performClick
 import com.example.money.domain.model.DebtTab
 import com.example.money.domain.model.DebtorFilter
 import com.example.money.ui.debtors.DebtFilterAndSearch
-import com.example.money.ui.home.AddAction
-import com.example.money.ui.home.AddActionSheet
 import com.example.money.ui.motion.MoneyInWindowSheet
 import com.example.money.ui.motion.moneyPredictiveBack
 import com.example.money.ui.theme.MoneyTheme
@@ -48,19 +46,12 @@ class SystemBackNavigationTest {
             MoneyTheme(dynamicColor = false) {
                 var visible by remember { mutableStateOf(true) }
                 if (visible) {
-                    AddActionSheet(
-                        highlighted = AddAction.Debt,
-                        actions = listOf(AddAction.Debt),
-                        onDismiss = {
-                            dismissed += 1
-                            visible = false
-                        },
-                        onExpense = {},
-                        onDeposit = {},
-                        onDebt = {},
-                        onGoalContribution = {},
-                        onNewGoal = {},
-                    )
+                    MoneyInWindowSheet(onDismiss = {
+                        dismissed += 1
+                        visible = false
+                    }) {
+                        androidx.compose.material3.Text("Долг")
+                    }
                 }
             }
         }

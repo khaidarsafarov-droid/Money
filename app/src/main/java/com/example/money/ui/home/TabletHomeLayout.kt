@@ -70,7 +70,6 @@ import androidx.compose.material.icons.rounded.People
 import com.example.money.ui.components.MoneyEmptyState
 import com.example.money.ui.theme.MoneyMotion
 import com.example.money.ui.util.systemMotionEnabled
-import com.example.money.ui.notes.NotesPage
 import com.example.money.ui.components.GoalsSectionSummary
 import com.example.money.ui.components.HomePreviewCards
 import com.example.money.ui.components.SyncStatusIndicator
@@ -80,7 +79,6 @@ import com.example.money.settings.AppMode
 import com.example.money.settings.AutopilotSettings
 import com.example.money.settings.PrivacySettings
 import com.example.money.ui.debtors.DebtCalendarTab
-import com.example.money.ui.debtors.DebtCheckInSheet
 import com.example.money.ui.debtors.DebtFilterAndSearch
 import com.example.money.ui.debtors.DebtTabRow
 import com.example.money.domain.model.DebtorFilter
@@ -216,7 +214,7 @@ fun TabletHomeLayout(
                     modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
                 )
                 val railContext = LocalContext.current
-                listOf(HomeSection.Home, HomeSection.Goals, HomeSection.Debts, HomeSection.Notes).forEach { item ->
+                listOf(HomeSection.Home, HomeSection.Debts, HomeSection.Goals).forEach { item ->
                     val selectedItem = section == item
                     NavigationRailItem(
                         selected = selectedItem,
@@ -231,26 +229,12 @@ fun TabletHomeLayout(
                                     HomeSection.Home -> if (selectedItem) Icons.Filled.Home else Icons.Outlined.Home
                                     HomeSection.Goals -> if (selectedItem) Icons.Filled.Flag else Icons.Outlined.Flag
                                     HomeSection.Debts -> if (selectedItem) Icons.Filled.People else Icons.Outlined.People
-                                    HomeSection.Notes -> if (selectedItem) Icons.Filled.EditNote else Icons.Outlined.EditNote
+                                    HomeSection.Notes -> if (selectedItem) Icons.Filled.People else Icons.Outlined.People
                                 },
                                 contentDescription = stringResource(item.titleRes),
                             )
                         },
                         label = { Text(stringResource(item.titleRes)) },
-                        colors = railColors,
-                    )
-                }
-                if (appMode == AppMode.PROFESSIONAL) {
-                    NavigationRailItem(
-                        selected = false,
-                        onClick = onOpenClients,
-                        icon = {
-                            Icon(
-                                Icons.Outlined.Work,
-                                contentDescription = stringResource(R.string.clients_title),
-                            )
-                        },
-                        label = { Text(stringResource(R.string.clients_title)) },
                         colors = railColors,
                     )
                 }
@@ -271,80 +255,17 @@ fun TabletHomeLayout(
                     onDismissRequest = { showSettingsMenu = false },
                 ) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.advisor_open)) },
-                        onClick = {
-                            showSettingsMenu = false
-                            onOpenAdvisor()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.section_goals)) },
-                        onClick = {
-                            showSettingsMenu = false
-                            onSectionChange(HomeSection.Goals)
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.backup_settings_title)) },
+                        text = { Text(stringResource(R.string.more_export_backup)) },
                         onClick = {
                             showSettingsMenu = false
                             onOpenBackupSettings()
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.income_ideas_title)) },
+                        text = { Text(stringResource(R.string.more_reminders)) },
                         onClick = {
                             showSettingsMenu = false
-                            onOpenIncomeIdeas()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.voice_settings_menu)) },
-                        onClick = {
-                            showSettingsMenu = false
-                            onOpenVoiceSettings()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.autopilot_settings_title)) },
-                        onClick = {
-                            showSettingsMenu = false
-                            onOpenAutopilotSettings()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.currency_settings_title)) },
-                        onClick = {
-                            showSettingsMenu = false
-                            onOpenCurrency()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.app_language_title)) },
-                        onClick = {
-                            showSettingsMenu = false
-                            onOpenAppLanguage()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.appearance_settings_title)) },
-                        onClick = {
-                            showSettingsMenu = false
-                            onOpenAppearanceSettings()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.sync_settings_title)) },
-                        onClick = {
-                            showSettingsMenu = false
-                            onOpenSyncSettings()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.trash_title)) },
-                        onClick = {
-                            showSettingsMenu = false
-                            onOpenTrash()
+                            onOpenReminders()
                         },
                     )
                     DropdownMenuItem(
@@ -355,43 +276,23 @@ fun TabletHomeLayout(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.more_reminders)) },
+                        text = { Text(stringResource(R.string.appearance_settings_title)) },
                         onClick = {
                             showSettingsMenu = false
-                            onOpenReminders()
+                            onOpenAppearanceSettings()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.trash_title)) },
+                        onClick = {
+                            showSettingsMenu = false
+                            onOpenTrash()
                         },
                     )
                 }
             }
 
-            if (section == HomeSection.Notes) {
-                NotesPage(
-                    notes = notes,
-                    lines = noteLines,
-                    openNoteId = openNoteId,
-                    onOpenNote = onOpenNote,
-                    onCloseNote = onCloseNote,
-                    onUpdateNote = onUpdateNote,
-                    onSetMark = onSetMark,
-                    onSetClosed = onSetClosed,
-                    onDeleteNote = onDeleteNote,
-                    onConvertToDebt = onConvertNoteToDebt,
-                    onAddLine = onAddLine,
-                    onUpdateLine = onUpdateLine,
-                    onDeleteLine = onDeleteLine,
-                    hideAmounts = privacySettings.hideAmounts,
-                    onNoteTitleChange = onNoteTitleChange,
-                    onNoteBodyChange = onNoteBodyChange,
-                    onFlushNoteDraft = onFlushNoteDraft,
-                    noteDraftBlocksRemote = noteDraftBlocksRemote,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .padding(top = safeTop, bottom = safeBottom, end = safeEnd)
-                        .consumeWindowInsets(innerPadding)
-                        .imePadding(),
-                )
-            } else {
+            run {
             val goalEntrance = rememberListEntrance("tablet-goals")
             val debtEntrance = rememberListEntrance("tablet-debts")
             LazyColumn(
@@ -410,41 +311,41 @@ fun TabletHomeLayout(
             ) {
                 when (section) {
                     HomeSection.Home -> {
-                        item {
-                            HomePreviewCards(
-                                goalMetrics = goalMetrics,
-                                debtMetrics = debtMetrics,
-                                hideAmounts = privacySettings.hideAmounts,
-                                progressPercent = planProgressPercent,
-                                onOwesMeClick = {
-                                    onDebtTabChange(DebtTab.OwesMe)
-                                    onSectionChange(HomeSection.Debts)
-                                },
-                                onIOweClick = {
-                                    onDebtTabChange(DebtTab.IOwe)
-                                    onSectionChange(HomeSection.Debts)
-                                },
-                                onAccumulatedClick = { onSectionChange(HomeSection.Goals) },
-                                onRemainingClick = { onSectionChange(HomeSection.Goals) },
-                                modifier = Modifier.padding(bottom = 8.dp),
-                            )
-                        }
-                        homeGoalAndDebtPreview(
+                        homeOverviewSections(
                             goals = goals,
                             debtors = allDebtors,
+                            owedToMeCents = debtMetrics.owedToMeCents,
+                            iOweCents = debtMetrics.iOweCents,
+                            owedToMeCount = debtMetrics.owedToMeActiveCount,
+                            iOweCount = debtMetrics.iOweActiveCount,
                             hideAmounts = privacySettings.hideAmounts,
-                            horizontalPadding = PaddingValues(),
+                            onOwesMe = {
+                                onDebtTabChange(DebtTab.OwesMe)
+                                onSectionChange(HomeSection.Debts)
+                            },
+                            onIOwe = {
+                                onDebtTabChange(DebtTab.IOwe)
+                                onSectionChange(HomeSection.Debts)
+                            },
                             onOpenGoals = { onSectionChange(HomeSection.Goals) },
                             onOpenGoal = { goal ->
                                 onSectionChange(HomeSection.Goals)
                                 onOpenGoal(goal)
                             },
-                            onEditGoal = onEditGoal,
-                            onDeleteGoal = onDeleteGoal,
-                            onGoalTransfer = onGoalTransfer,
-                            onExpense = onExpense,
-                            onLogGoal = onLogGoal,
                             onOpenDebts = { onSectionChange(HomeSection.Debts) },
+                            onOpenOverdue = {
+                                onDebtorFilterChange(DebtorFilter.OVERDUE)
+                                onSectionChange(HomeSection.Debts)
+                            },
+                            onOpenDueSoon = {
+                                onDebtorFilterChange(DebtorFilter.DUE_SOON)
+                                onSectionChange(HomeSection.Debts)
+                            },
+                            onOpenDebtor = onOpenDebtor,
+                            onReturned = {},
+                            onAddDebt = onAddDebt,
+                            onPhotoCamera = null,
+                            onPhotoGallery = null,
                         )
                     }
                     HomeSection.Goals -> {
@@ -552,8 +453,8 @@ fun TabletHomeLayout(
                                 selectedTab = debtTab,
                                 onTabSelected = onDebtTabChange,
                                 onOpenCalendar = { onDebtTabChange(DebtTab.Calendar) },
-                                onOpenCheckIn = onOpenCheckIn,
-                                onApplyAutopilot = if (autopilotSettings.enabled) onApplyAutopilot else null,
+                                onOpenCheckIn = {},
+                                onApplyAutopilot = null,
                                 modifier = Modifier.padding(vertical = 8.dp),
                             )
                         }
@@ -571,16 +472,6 @@ fun TabletHomeLayout(
                                 )
                             }
                         } else {
-                            if (showCheckIn) {
-                                item {
-                                    DebtCheckInSheet(
-                                        debtors = allDebtors,
-                                        hideAmounts = privacySettings.hideAmounts,
-                                        onDismiss = onDismissCheckIn,
-                                        modifier = Modifier.padding(vertical = 4.dp),
-                                    )
-                                }
-                            }
                             item {
                                 DebtFilterAndSearch(
                                     debtTab = debtTab,
@@ -589,8 +480,8 @@ fun TabletHomeLayout(
                                     onDebtorFilterChange = onDebtorFilterChange,
                                     debtSearchQuery = debtSearchQuery,
                                     onDebtSearchQueryChange = onDebtSearchQueryChange,
-                                    showClients = showClients && appMode == AppMode.PROFESSIONAL,
-                                    onToggleClients = if (appMode == AppMode.PROFESSIONAL) onToggleClients else null,
+                                    showClients = false,
+                                    onToggleClients = null,
                                     sortMode = debtSortMode,
                                     onSortModeChange = onDebtSortModeChange,
                                     modifier = Modifier.padding(vertical = 8.dp),
@@ -663,6 +554,13 @@ fun TabletHomeLayout(
                                     key = { "tablet-debtor-${it.syncId.ifBlank { "id-${it.id}" }}" },
                                     contentType = { "debtor" },
                                 ) { debtor ->
+                                    com.example.money.ui.components.DebtorSwipeRow(
+                                        debtor = debtor,
+                                        onPayment = { onAddDebtPayment(debtor) },
+                                        onRemind = { onRemindDebtor(debtor) },
+                                        onSettle = { onMarkDebtPaid(debtor) },
+                                        swipeEnabled = true,
+                                    ) {
                                     HomeListCompactRow(
                                         title = debtor.name,
                                         subtitle = stringResource(
@@ -685,6 +583,7 @@ fun TabletHomeLayout(
                                             )
                                             .padding(vertical = 4.dp),
                                     )
+                                    }
                                 }
                             }
                         }

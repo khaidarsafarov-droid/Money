@@ -33,7 +33,6 @@ import com.example.money.ui.goal.GoalTopUpSheet
 import com.example.money.ui.budget.BudgetActionResult
 import com.example.money.ui.budget.BudgetViewModel
 import com.example.money.ui.debtors.ContactDebtHistorySheet
-import com.example.money.ui.debtors.DebtAdvisorBottomSheet
 import com.example.money.ui.debtors.DebtCelebrationDialog
 import com.example.money.ui.debtors.DebtMessageChannelSheet
 import com.example.money.ui.debtors.DebtHistorySheet
@@ -42,11 +41,9 @@ import com.example.money.domain.model.DebtTab
 import com.example.money.ui.debtors.DebtorFormDialog
 import com.example.money.ui.debtors.DebtorsViewModel
 import com.example.money.ui.debtors.AdvisorChatMessage
-import com.example.money.ui.debtors.IncomeIdeasDialog
 import com.example.money.ui.goal.GoalFormDialog
 import com.example.money.ui.goal.GoalProgressLogDialog
 import com.example.money.ui.goal.GoalViewModel
-import com.example.money.ui.notes.NoteFormDialog
 import com.example.money.ui.notes.NoteViewModel
 import com.example.money.ui.settings.CurrencyPickerDialog
 import kotlinx.coroutines.CoroutineScope
@@ -110,9 +107,6 @@ internal fun HomeDialogs(
     var remindDebtor by remindDebtorState
     var showDebtPaymentDialog by showDebtPaymentDialogState
     var debtPaymentPrefillCents by debtPaymentPrefillCentsState
-    var overpayment by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf<OverpaymentPrompt?>(null)
-    }
     var showIncomeIdeas by showIncomeIdeasState
     var showTransferDialog by showTransferDialogState
     var showGoalTransferDialog by showGoalTransferDialogState
@@ -243,82 +237,21 @@ internal fun HomeDialogs(
             onDismiss = { remindDebtor = null },
         )
     }
-    overpayment?.let { prompt ->
-        val extraLabel = com.example.money.domain.util.Formatters.currencyFromCents(prompt.extraCents, prompt.currency)
-        val remainingLabel = com.example.money.domain.util.Formatters.currencyFromCents(
-            prompt.remainingCents,
-            prompt.currency,
-        )
-        com.example.money.ui.debtors.OverpaymentSheet(
-            extraLabel = extraLabel,
-            remainingLabel = remainingLabel,
-            onSettle = {
-                val request = prompt
-                overpayment = null
-                scope.launch {
-                    val result = debtorsViewModel.resolveOverpaymentSync(
-                        debtorId = request.debtorId,
-                        enteredCents = request.enteredCents,
-                        openCounter = false,
-                    )
-                    showMessage(
-                        context.getString(
-                            if (result is OverpaymentResult.Rejected) {
-                                R.string.error_payment_failed
-                            } else {
-                                R.string.msg_payment_neutral
-                            },
-                        ),
-                    )
-                }
-            },
-            onCounterDebt = {
-                val request = prompt
-                overpayment = null
-                scope.launch {
-                    val result = debtorsViewModel.resolveOverpaymentSync(
-                        debtorId = request.debtorId,
-                        enteredCents = request.enteredCents,
-                        openCounter = true,
-                    )
-                    showMessage(
-                        context.getString(
-                            if (result is OverpaymentResult.Rejected) {
-                                R.string.error_payment_failed
-                            } else {
-                                R.string.msg_payment_neutral
-                            },
-                        ),
-                    )
-                }
-            },
-            onDismiss = { overpayment = null },
-        )
-    }
     showDebtPaymentDialog?.let { debtor ->
-        DebtPaymentDialog(
-            debtor = debtor,
-            availableBalance = availableBalanceCents,
-            initialAmountCents = debtPaymentPrefillCents,
-            hideAmounts = privacySettings.hideAmounts,
+        com.example.money.ui.components.QuickPaymentSheet(
+            remainingCents = debtor.remainingAmountCents,
+            currencyRegion = currencyRegion,
             onDismiss = {
                 showDebtPaymentDialog = null
                 debtPaymentPrefillCents = 0L
             },
-            onOverpayment = { entered ->
-                overpayment = OverpaymentPrompt(
-                    debtorId = debtor.id,
-                    enteredCents = entered,
-                    extraCents = entered - debtor.remainingAmountCents,
-                    currency = debtor.currency,
-                    remainingCents = debtor.remainingAmountCents,
-                )
-                showDebtPaymentDialog = null
-                debtPaymentPrefillCents = 0L
-            },
-            onConfirm = { amount, affectsBalance ->
+            onSave = { amount ->
                 scope.launch {
-                    val paymentId = debtorsViewModel.recordPaymentSync(debtor.id, amount, affectsBalance)
+                    val paymentId = debtorsViewModel.recordPaymentSync(
+                        debtor.id,
+                        amount,
+                        debtor.debtType == DebtType.CREDITOR,
+                    )
                     showDebtPaymentDialog = null
                     debtPaymentPrefillCents = 0L
                     if (paymentId != null) {
@@ -343,13 +276,6 @@ internal fun HomeDialogs(
                 onDismiss = debtorsViewModel::dismissCelebration,
             )
         }
-    }
-    if (showIncomeIdeas) {
-        IncomeIdeasDialog(
-            debtors = allDebtors,
-            hideAmounts = privacySettings.hideAmounts,
-            onDismiss = { showIncomeIdeas = false },
-        )
     }
     val recentCategories = budgetViewModel.monthCategorySpend.collectAsStateWithLifecycle().value
         .map { it.category }
@@ -473,15 +399,6 @@ internal fun HomeDialogs(
             },
         )
     }
-    if (showNoteForm) {
-        NoteFormDialog(
-            onDismiss = { showNoteForm = false },
-            onConfirm = { title, kind ->
-                showNoteForm = false
-                noteViewModel.addNote(title, kind) { id -> openNoteId = id }
-            },
-        )
-    }
     if (showCurrencyPicker) {
         CurrencyPickerDialog(
             selected = currencyRegion,
@@ -490,57 +407,6 @@ internal fun HomeDialogs(
                 showCurrencyPicker = false
                 scope.launch { app.preferencesStore.setCurrencyRegion(region) }
             },
-        )
-    }
-    androidx.compose.animation.AnimatedVisibility(visible = showAddSheet) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            com.example.money.ui.motion.LocalMoneyVisibility provides this,
-        ) {
-        AddActionSheet(
-            highlighted = addHighlight,
-            actions = addSheetActions,
-            onDismiss = { showAddSheet = false },
-            onExpense = { showExpenseDialog = true },
-            onDeposit = { showTransferDialog = true },
-            onDebt = { showAddDebtorDialog = true },
-            onGoalContribution = {
-                val goal = goals.firstOrNull { it.kind == GoalKind.MONEY && !it.isCompleted }
-                if (goal != null) {
-                    showGoalTransferDialog = goal
-                } else {
-                    showAddGoalDialog = true
-                }
-            },
-            onNewGoal = { showAddGoalDialog = true },
-            onPayment = onPaymentFromAddSheet,
-            onNote = { showNoteForm = true },
-            onPhoto = onPhotoFromAddSheet,
-        )
-        }
-    }
-
-    if (showAdvisorSheet) {
-        val accumulatedCents = goalMetrics.totalAccumulatedCents
-        val remainingCents = goalMetrics.totalRemainingToGoalCents
-        DebtAdvisorBottomSheet(
-            debts = allDebtors,
-            messages = advisorMessages,
-            onPromptSelected = { promptId ->
-                debtorsViewModel.askAdvisor(
-                    promptId = promptId,
-                    totalAccumulatedCents = accumulatedCents,
-                    remainingToGoalCents = remainingCents,
-                )
-            },
-            onFreeText = { text ->
-                debtorsViewModel.askAdvisorFreeText(
-                    text = text,
-                    totalAccumulatedCents = accumulatedCents,
-                    remainingToGoalCents = remainingCents,
-                )
-            },
-            onClearHistory = debtorsViewModel::clearAdvisorHistory,
-            onDismiss = { showAdvisorSheet = false },
         )
     }
 }

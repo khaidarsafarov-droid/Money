@@ -58,6 +58,19 @@ fun DebtNotificationSettingsScreen(
     )
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     var showTimePicker by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(settings.debtAutoMessageEnabled, settings.debtAutoMessageSms) {
+        if (settings.debtAutoMessageEnabled || settings.debtAutoMessageSms) {
+            viewModel.update {
+                it.copy(
+                    debtAutoMessageEnabled = false,
+                    debtAutoMessageSms = false,
+                    debtAutoMessageWhatsapp = false,
+                    debtAutoMessageTelegram = false,
+                    debtAutoMessageEmail = false,
+                )
+            }
+        }
+    }
 
     if (showTimePicker) {
         val pickerState = rememberTimePickerState(
@@ -102,13 +115,6 @@ fun DebtNotificationSettingsScreen(
                 },
             )
             SettingsToggle(
-                label = stringResource(R.string.debt_notification_clients),
-                checked = settings.clientNotificationsEnabled,
-                onCheckedChange = { enabled ->
-                    viewModel.update { it.copy(clientNotificationsEnabled = enabled) }
-                },
-            )
-            SettingsToggle(
                 label = stringResource(R.string.debt_notification_advance_3d),
                 checked = settings.debtAdvanceRemind3Days,
                 onCheckedChange = { enabled ->
@@ -136,52 +142,6 @@ fun DebtNotificationSettingsScreen(
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            Text(
-                text = stringResource(R.string.debt_auto_message_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            SettingsToggle(
-                label = stringResource(R.string.debt_auto_message_enabled),
-                checked = settings.debtAutoMessageEnabled,
-                onCheckedChange = { enabled ->
-                    viewModel.update { it.copy(debtAutoMessageEnabled = enabled) }
-                },
-            )
-            val channelsEnabled = settings.debtAutoMessageEnabled
-            SettingsToggle(
-                label = stringResource(R.string.debt_auto_message_sms),
-                checked = settings.debtAutoMessageSms,
-                enabled = channelsEnabled,
-                onCheckedChange = { enabled ->
-                    viewModel.update { it.copy(debtAutoMessageSms = enabled) }
-                },
-            )
-            SettingsToggle(
-                label = stringResource(R.string.debt_auto_message_whatsapp),
-                checked = settings.debtAutoMessageWhatsapp,
-                enabled = channelsEnabled,
-                onCheckedChange = { enabled ->
-                    viewModel.update { it.copy(debtAutoMessageWhatsapp = enabled) }
-                },
-            )
-            SettingsToggle(
-                label = stringResource(R.string.debt_auto_message_telegram),
-                checked = settings.debtAutoMessageTelegram,
-                enabled = channelsEnabled,
-                onCheckedChange = { enabled ->
-                    viewModel.update { it.copy(debtAutoMessageTelegram = enabled) }
-                },
-            )
-            SettingsToggle(
-                label = stringResource(R.string.debt_auto_message_email),
-                checked = settings.debtAutoMessageEmail,
-                enabled = channelsEnabled,
-                onCheckedChange = { enabled ->
-                    viewModel.update { it.copy(debtAutoMessageEmail = enabled) }
-                },
-            )
         }
     }
     if (showTopBar) {

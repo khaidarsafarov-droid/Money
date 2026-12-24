@@ -185,49 +185,12 @@ fun LazyListScope.homeOverviewSections(
             )
         }
     }
-    item {
-        HomeQuickActions(
-            onReturned = onReturned,
-            onAddDebt = onAddDebt,
-            onAddGoal = onAddGoal,
-            onExpense = onExpense,
-            onPhotoCamera = onPhotoCamera,
-            onPhotoGallery = onPhotoGallery,
-            personalMode = personalMode,
-            modifier = Modifier.padding(horizontal = MoneySpacing.sm, vertical = MoneySpacing.sm),
-        )
-    }
     homeOperationsSection(
-        transfers = transfers,
-        expenses = expenses,
-        goals = goals,
         debtors = debtors,
-        goalActions = goalActions,
         hideAmounts = hideAmounts,
         limit = historyLimit,
         onOpenAll = onOpenAllOperations,
-        onAdd = onExpense,
     )
-    if (closest != null) {
-        item {
-            HomeSectionTitle(
-                title = stringResource(R.string.section_goals),
-                action = stringResource(R.string.action_see_all),
-                onAction = onOpenGoals,
-                modifier = Modifier.padding(horizontal = MoneySpacing.lg),
-            )
-        }
-        item {
-            HomeGoalPreview(
-                goal = closest,
-                hideAmounts = hideAmounts,
-                onClick = { onOpenGoal(closest) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = MoneySpacing.lg),
-            )
-        }
-    }
     item { Box(modifier = Modifier.height(MoneySpacing.md)) }
 }
 
