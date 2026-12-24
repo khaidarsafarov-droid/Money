@@ -192,6 +192,9 @@
     <string name="empty_debtors_active">Нет активных долгов</string>
     <string name="empty_debtors_paid">Нет погашенных долгов</string>
     <string name="empty_budget">Нет операций</string>
+    <string name="empty_history_hint">Операции появятся после первой записи</string>
+    <string name="empty_debtors_hint">Добавьте долг или смените фильтр</string>
+    <string name="empty_debtors_search_hint">Попробуйте другое имя или сумму</string>
     <string name="debtor_not_found">Должник не найден</string>
     <string name="error_payment_failed">Не удалось применить платёж</string>
     <string name="debtor_edit_title">Изменить — %1$s</string>
@@ -330,6 +333,8 @@
     <string name="msg_goal_added">Цель добавлена</string>
     <string name="msg_goal_deleted">Цель удалена</string>
     <string name="empty_goals_title">Нет целей</string>
+    <string name="empty_goals_hint">Создайте цель и укажите сумму и срок</string>
+    <string name="empty_goals_filter_hint">В этом фильтре пока ничего нет</string>
     <string name="delete_goal_title">Удалить цель?</string>
     <string name="delete_goal_message">Цель «%1$s» будет удалена без возможности восстановления.</string>
     <string name="goal_remaining">Осталось: %1$s из %2$s</string>

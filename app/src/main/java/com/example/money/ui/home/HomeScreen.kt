@@ -133,6 +133,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import com.example.money.ui.theme.MoneySpacing
 import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.isTabletWidth
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.money.ui.util.HapticStrength
 import com.example.money.ui.util.vibrate
 import com.example.money.ui.util.vibrateShort
@@ -170,6 +172,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val hapticFeedback = LocalHapticFeedback.current
     val debtorNotFoundMessage = stringResource(R.string.debtor_not_found)
     val calendarSyncFailedMessage = stringResource(R.string.calendar_sync_failed)
     val calendarRemovedMessage = stringResource(R.string.calendar_removed)
@@ -372,6 +375,7 @@ fun HomeScreen(
         goalViewModel = goalViewModel,
     )
     fun markDebtPaidWithUndo(debtor: Debtor) {
+        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         scope.launch {
             val paymentId = debtorsViewModel.markAsPaidReturningId(debtor.id) ?: return@launch
             offerUndo(
@@ -605,6 +609,9 @@ fun HomeScreen(
                 nestedScrollConnection = scrollBehavior.nestedScrollConnection,
                 section = tabletSection,
                 onSectionChange = { section ->
+                    if (section != tabletSection) {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
                     if (section != HomeSection.Notes) openNoteId = null
                     tabletSection = section
                     selectedTab = when (section) {

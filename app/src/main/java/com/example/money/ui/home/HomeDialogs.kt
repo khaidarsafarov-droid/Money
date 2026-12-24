@@ -159,6 +159,7 @@ internal fun HomeDialogs(
             initialName = noteDebtDraft?.name.orEmpty(),
             initialAmountCents = noteDebtDraft?.amountCents ?: 0L,
             initialNote = noteDebtDraft?.note.orEmpty(),
+            hideAmounts = privacySettings.hideAmounts,
             onViewContactHistory = openContactHistory,
             onDismiss = {
                 showAddDebtorDialog = false
@@ -195,6 +196,7 @@ internal fun HomeDialogs(
             existingDebtor = debtor,
             availableBalance = availableBalanceCents,
             allDebtors = allDebtors,
+            hideAmounts = privacySettings.hideAmounts,
             onViewContactHistory = openContactHistory,
             onDismiss = { editDebtor = null },
             onConfirm = { name, amount, dateGiven, dateDue, affectsBalance, note, loanCategory, interestRateBps, contactLookupKey, contactUri, contactPhotoUri, phone, email, currencyCode ->

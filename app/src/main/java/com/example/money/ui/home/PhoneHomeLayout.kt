@@ -111,8 +111,8 @@ import com.example.money.ui.budget.AddExpenseDialog
 import com.example.money.ui.budget.AddTransferDialog
 import com.example.money.ui.budget.BudgetActionResult
 import com.example.money.ui.budget.BudgetViewModel
-import com.example.money.ui.components.EmptyIllustration
-import com.example.money.ui.components.EmptyStateMessage
+import androidx.compose.material.icons.rounded.Flag
+import com.example.money.ui.components.MoneyEmptyState
 import com.example.money.ui.components.GoalListItem
 import com.example.money.ui.components.HomePreviewCards
 import com.example.money.ui.components.GoalsSectionSummary
@@ -464,15 +464,16 @@ internal fun PhoneHomeLayout(
 
                 if (orderedGoals.isEmpty()) {
                     item {
-                        EmptyStateMessage(
+                        MoneyEmptyState(
                             title = stringResource(
                                 if (goals.isEmpty()) R.string.empty_goals_title else R.string.goal_filter_empty,
                             ),
-                            illustration = EmptyIllustration.Goals,
-                            modifier = Modifier.padding(
-                                horizontal = MoneySpacing.lg,
-                                vertical = MoneySpacing.sm,
+                            hint = stringResource(
+                                if (goals.isEmpty()) R.string.empty_goals_hint else R.string.empty_goals_filter_hint,
                             ),
+                            icon = Icons.Rounded.Flag,
+                            actionLabel = if (goals.isEmpty()) stringResource(R.string.empty_goals_action) else null,
+                            onAction = if (goals.isEmpty()) onAddGoal else null,
                         )
                     }
                 } else {

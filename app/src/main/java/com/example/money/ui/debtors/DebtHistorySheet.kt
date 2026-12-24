@@ -77,6 +77,7 @@ import com.example.money.ui.motion.rememberValidationShake
 import com.example.money.ui.theme.MoneyMotion
 import com.example.money.ui.util.MoneyHaptic
 import com.example.money.ui.util.moneyHaptic
+import com.example.money.ui.util.rememberMoneyTextHandleHaptic
 import com.example.money.ui.util.systemMotionEnabled
 import com.example.money.ui.util.vibrateLight
 import com.example.money.R
@@ -125,6 +126,7 @@ fun DebtHistorySheet(
 
     val context = LocalContext.current
     val view = androidx.compose.ui.platform.LocalView.current
+    val textHandleHaptic = rememberMoneyTextHandleHaptic()
     val motionEnabled = systemMotionEnabled(context)
     val returned = (debtor.targetAmountCents - debtor.remainingAmountCents).coerceAtLeast(0L)
     val progress = if (debtor.targetAmountCents <= 0L) {
@@ -163,6 +165,11 @@ fun DebtHistorySheet(
             Text(
                 text = Formatters.currencyFromCents(debtor.remainingAmountCents, debtor.currency, hide = hideAmounts),
                 style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+                color = if (debtor.dueStatus() == DebtDueStatus.OVERDUE) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,
@@ -287,6 +294,7 @@ fun DebtHistorySheet(
                         onCancel = { form = HistoryForm.None },
                         onSave = { amountCents, paidAt ->
                             view.moneyHaptic(MoneyHaptic.Confirm)
+                            textHandleHaptic()
                             onAddPayment(amountCents, paidAt)
                             form = HistoryForm.None
                         },

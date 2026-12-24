@@ -29,6 +29,7 @@ import com.example.money.R
 import com.example.money.domain.model.DebtTab
 import com.example.money.ui.components.MoneyDropdownMenu
 import com.example.money.ui.components.MoneyTooltipIconButton
+import com.example.money.ui.util.rememberMoneyTextHandleHaptic
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,6 +52,7 @@ internal fun HomeTopBar(
     onSyncUrlCopied: () -> Unit,
 ) {
     val context = LocalContext.current
+    val haptic = rememberMoneyTextHandleHaptic()
     val title = when {
         openNoteId != null -> stringResource(R.string.tab_notes)
         page == HomeTab.Notes -> stringResource(R.string.tab_notes)
@@ -87,7 +89,10 @@ internal fun HomeTopBar(
                     if (hideAmounts) R.string.privacy_toggle_show else R.string.privacy_toggle_hide,
                 ),
                 icon = if (hideAmounts) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                onClick = onToggleHideAmounts,
+                onClick = {
+                    haptic()
+                    onToggleHideAmounts()
+                },
             )
             if (!isTablet) {
                 MoneyTooltipIconButton(

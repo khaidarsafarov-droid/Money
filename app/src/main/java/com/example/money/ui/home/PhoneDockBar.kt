@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import com.example.money.R
 import com.example.money.ui.motion.pressScale
 import com.example.money.ui.theme.MoneyMotion
+import com.example.money.ui.util.rememberMoneyTextHandleHaptic
 import com.example.money.ui.util.systemMotionEnabled
 
 internal enum class PhoneDockTab {
@@ -95,6 +96,7 @@ private fun RowScope.DockItem(
     val on = selected == tab
     val scheme = MaterialTheme.colorScheme
     val motion = systemMotionEnabled(LocalContext.current)
+    val haptic = rememberMoneyTextHandleHaptic()
     val iconScale = remember { Animatable(if (on) 1f else 0.92f) }
     LaunchedEffect(on, motion) {
         val target = if (on) 1f else 0.92f
@@ -109,7 +111,14 @@ private fun RowScope.DockItem(
             .weight(1f)
             .heightIn(min = 48.dp)
             .pressScale()
-            .selectable(selected = on, onClick = onClick, role = Role.Tab),
+            .selectable(
+                selected = on,
+                onClick = {
+                    if (!on) haptic()
+                    onClick()
+                },
+                role = Role.Tab,
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(

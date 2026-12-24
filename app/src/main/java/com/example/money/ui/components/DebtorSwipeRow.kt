@@ -37,11 +37,12 @@ fun DebtorSwipeRow(
     onRemind: () -> Unit,
     onSettle: () -> Unit,
     modifier: Modifier = Modifier,
+    swipeEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val endAction = debtSwipeEndAction(debtor)
     val startEnabled = debtSwipeStartEnabled(debtor)
-    if (!startEnabled && endAction == DebtSwipeEndAction.None) {
+    if (!swipeEnabled || (!startEnabled && endAction == DebtSwipeEndAction.None)) {
         Box(modifier) { content() }
         return
     }

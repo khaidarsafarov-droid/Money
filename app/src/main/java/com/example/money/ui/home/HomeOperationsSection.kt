@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,9 +25,10 @@ import com.example.money.domain.model.Expense
 import com.example.money.domain.model.GoalAction
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.domain.model.Transfer
-import com.example.money.ui.components.EmptyStateMessage
 import com.example.money.ui.components.HistoryTransactionRow
-import com.example.money.ui.theme.MoneySpacing
+import com.example.money.ui.components.MoneyEmptyState
+import com.example.money.ui.theme.MoneyMotion
+import com.example.money.ui.util.systemMotionEnabled
 import com.example.money.ui.util.localizedCategoryLabel
 import com.example.money.domain.util.Formatters
 
@@ -106,6 +110,7 @@ fun LazyListScope.homeOperationsSection(
     hideAmounts: Boolean = false,
     limit: Int? = null,
     onOpenAll: (() -> Unit)? = null,
+    onAdd: (() -> Unit)? = null,
 ) {
     val allOperations = buildAppHistory(
         transfers = transfers,
@@ -139,17 +144,27 @@ fun LazyListScope.homeOperationsSection(
     }
     if (operations.isEmpty()) {
         item {
-            EmptyStateMessage(
+            MoneyEmptyState(
                 title = stringResource(R.string.empty_budget),
-                modifier = Modifier.padding(
-                    horizontal = MoneySpacing.lg,
-                    vertical = MoneySpacing.sm,
-                ),
+                hint = stringResource(R.string.empty_history_hint),
+                icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                actionLabel = if (onAdd != null) stringResource(R.string.action_add) else null,
+                onAction = onAdd,
             )
         }
     } else {
         items(operations, key = { it.key }, contentType = { "operation" }) { event ->
-            HistoryRow(event = event, goals = goals, hideAmounts = hideAmounts)
+            val motion = systemMotionEnabled(LocalContext.current)
+            HistoryRow(
+                event = event,
+                goals = goals,
+                hideAmounts = hideAmounts,
+                modifier = Modifier.animateItem(
+                    fadeInSpec = MoneyMotion.spec(motion),
+                    placementSpec = MoneyMotion.springSpec(motion),
+                    fadeOutSpec = MoneyMotion.spec(motion),
+                ),
+            )
         }
     }
 }
@@ -208,6 +223,7 @@ private fun HistoryRow(
     event: AppHistoryEvent,
     goals: List<SavingsGoal>,
     hideAmounts: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val amount = historyEventAmount(event, hideAmounts)
     HistoryTransactionRow(
@@ -215,5 +231,6 @@ private fun HistoryRow(
         subtitle = historyEventSubtitle(event, goals),
         amount = amount.text,
         kind = amount.kind,
+        modifier = modifier,
     )
 }

@@ -178,6 +178,9 @@
     <string name="empty_debtors_active">No active debts</string>
     <string name="empty_debtors_paid">No paid debts</string>
     <string name="empty_budget">No transactions</string>
+    <string name="empty_history_hint">Transactions appear after the first entry</string>
+    <string name="empty_debtors_hint">Add a debt or change the filter</string>
+    <string name="empty_debtors_search_hint">Try another name or amount</string>
     <string name="debtor_not_found">Debt not found</string>
     <string name="error_payment_failed">Could not apply payment</string>
     <string name="debtor_edit_title">Edit — %1$s</string>
@@ -320,6 +323,8 @@
     <string name="msg_goal_added">Goal added</string>
     <string name="msg_goal_deleted">Goal deleted</string>
     <string name="empty_goals_title">No goals</string>
+    <string name="empty_goals_hint">Create a goal and set an amount and a deadline</string>
+    <string name="empty_goals_filter_hint">Nothing in this filter yet</string>
     <string name="delete_goal_title">Delete goal?</string>
     <string name="delete_goal_message">Goal «%1$s» will be deleted permanently.</string>
     <string name="goal_remaining">Remaining: %1$s of %2$s</string>

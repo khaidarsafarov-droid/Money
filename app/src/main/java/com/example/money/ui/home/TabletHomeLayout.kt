@@ -65,8 +65,11 @@ import com.example.money.domain.model.NoteMark
 import com.example.money.domain.model.GoalKind
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.domain.sync.SyncConnectionState
-import com.example.money.ui.components.EmptyIllustration
-import com.example.money.ui.components.EmptyStateMessage
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.People
+import com.example.money.ui.components.MoneyEmptyState
+import com.example.money.ui.theme.MoneyMotion
+import com.example.money.ui.util.systemMotionEnabled
 import com.example.money.ui.notes.NotesPage
 import com.example.money.ui.components.GoalsSectionSummary
 import com.example.money.ui.components.HomePreviewCards
@@ -476,11 +479,16 @@ fun TabletHomeLayout(
                         }
                         if (orderedGoals.isEmpty()) {
                             item {
-                                EmptyStateMessage(
+                                MoneyEmptyState(
                                     title = stringResource(
                                         if (goals.isEmpty()) R.string.empty_goals_title else R.string.goal_filter_empty,
                                     ),
-                                    illustration = EmptyIllustration.Goals,
+                                    hint = stringResource(
+                                        if (goals.isEmpty()) R.string.empty_goals_hint else R.string.empty_goals_filter_hint,
+                                    ),
+                                    icon = Icons.Rounded.Flag,
+                                    actionLabel = if (goals.isEmpty()) stringResource(R.string.empty_goals_action) else null,
+                                    onAction = if (goals.isEmpty()) onAddGoal else null,
                                 )
                             }
                         } else {
@@ -528,6 +536,11 @@ fun TabletHomeLayout(
                                     },
                                     modifier = Modifier
                                         .listEntrance(orderedGoals.indexOf(goal).coerceAtLeast(0), goalEntrance)
+                                        .animateItem(
+                                            fadeInSpec = MoneyMotion.spec(systemMotionEnabled(LocalContext.current)),
+                                            placementSpec = MoneyMotion.springSpec(systemMotionEnabled(LocalContext.current)),
+                                            fadeOutSpec = MoneyMotion.spec(systemMotionEnabled(LocalContext.current)),
+                                        )
                                         .padding(vertical = 4.dp),
                                 )
                             }
@@ -595,9 +608,10 @@ fun TabletHomeLayout(
                             if (showClients && appMode == AppMode.PROFESSIONAL) {
                                 if (clientGroups.isEmpty()) {
                                     item {
-                                        EmptyStateMessage(
+                                        MoneyEmptyState(
                                             title = stringResource(R.string.clients_empty),
-                                            illustration = EmptyIllustration.Debts,
+                                            hint = stringResource(R.string.empty_debtors_hint),
+                                            icon = Icons.Rounded.People,
                                         )
                                     }
                                 } else {
@@ -625,13 +639,22 @@ fun TabletHomeLayout(
                                 }
                             } else if (debtors.isEmpty()) {
                                 item {
-                                    EmptyStateMessage(
+                                    MoneyEmptyState(
                                         title = emptyDebtorsTitle(debtorFilter),
-                                        illustration = if (debtSearchQuery.isNotBlank()) {
-                                            EmptyIllustration.Search
+                                        hint = stringResource(
+                                            if (debtSearchQuery.isNotBlank()) {
+                                                R.string.empty_debtors_search_hint
+                                            } else {
+                                                R.string.empty_debtors_hint
+                                            },
+                                        ),
+                                        icon = Icons.Rounded.People,
+                                        actionLabel = if (debtSearchQuery.isBlank()) {
+                                            stringResource(R.string.empty_debtors_first_action)
                                         } else {
-                                            EmptyIllustration.Debts
+                                            null
                                         },
+                                        onAction = if (debtSearchQuery.isBlank()) onAddDebt else null,
                                     )
                                 }
                             } else {
@@ -655,6 +678,11 @@ fun TabletHomeLayout(
                                         },
                                         modifier = Modifier
                                             .listEntrance(debtors.indexOf(debtor).coerceAtLeast(0), debtEntrance)
+                                            .animateItem(
+                                                fadeInSpec = MoneyMotion.spec(systemMotionEnabled(LocalContext.current)),
+                                                placementSpec = MoneyMotion.springSpec(systemMotionEnabled(LocalContext.current)),
+                                                fadeOutSpec = MoneyMotion.spec(systemMotionEnabled(LocalContext.current)),
+                                            )
                                             .padding(vertical = 4.dp),
                                     )
                                 }

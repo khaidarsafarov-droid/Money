@@ -30,6 +30,7 @@ import com.example.money.settings.AppMode
 import com.example.money.ui.components.MoneyTonalCard
 import com.example.money.ui.motion.MoneyLiquidSwitcher
 import com.example.money.ui.theme.MoneySpacing
+import com.example.money.ui.util.rememberMoneyTextHandleHaptic
 import java.text.DateFormat
 import java.util.Date
 
@@ -50,6 +51,7 @@ internal fun MorePage(
     val context = LocalContext.current
     val app = context.applicationContext as MoneyApplication
     val backupState by app.backupStateStore.settings.collectAsStateWithLifecycle(BackupDeviceState())
+    val haptic = rememberMoneyTextHandleHaptic()
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -97,7 +99,10 @@ internal fun MorePage(
                     )
                 },
                 selectedIndex = AppMode.entries.indexOf(appMode).coerceAtLeast(0),
-                onSelected = { index -> onAppModeChange(AppMode.entries[index]) },
+                onSelected = { index ->
+                    haptic()
+                    onAppModeChange(AppMode.entries[index])
+                },
                 modifier = Modifier.padding(horizontal = MoneySpacing.md, vertical = MoneySpacing.sm),
             )
             if (appMode == AppMode.PROFESSIONAL) {

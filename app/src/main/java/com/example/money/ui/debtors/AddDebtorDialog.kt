@@ -91,6 +91,7 @@ fun DebtorFormDialog(
     initialName: String = "",
     initialAmountCents: Long = 0L,
     initialNote: String = "",
+    hideAmounts: Boolean = false,
     onDismiss: () -> Unit,
     onViewContactHistory: ((String, String) -> Unit)? = null,
     onDebtTypeChange: (DebtType) -> Unit = {},
@@ -419,7 +420,11 @@ fun DebtorFormDialog(
                     Text(
                         text = stringResource(
                             R.string.debtor_edit_paid_hint,
-                            formatAmountForInput(MoneyMath.fromCents(existingDebtor.currentAmountCents)),
+                            com.example.money.domain.util.Formatters.currencyFromCents(
+                                existingDebtor.currentAmountCents,
+                                existingDebtor.currency,
+                                hide = hideAmounts,
+                            ),
                         ),
                         style = MaterialTheme.typography.bodySmall,
                     )

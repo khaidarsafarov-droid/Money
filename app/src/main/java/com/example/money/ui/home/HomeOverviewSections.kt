@@ -206,6 +206,7 @@ fun LazyListScope.homeOverviewSections(
         hideAmounts = hideAmounts,
         limit = historyLimit,
         onOpenAll = onOpenAllOperations,
+        onAdd = onExpense,
     )
     if (closest != null) {
         item {
@@ -649,7 +650,7 @@ fun HomeDebtRow(
     val amountColor = when {
         isOverdue -> MaterialTheme.colorScheme.error
         owedToMe -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurface
     }
     val amount = Formatters.currencyFromCents(
         debtor.remainingAmountCents,

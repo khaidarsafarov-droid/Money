@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,8 +33,7 @@ import com.example.money.settings.AutopilotSettings
 import com.example.money.settings.PrivacySettings
 import com.example.money.ui.components.DebtorListItem
 import com.example.money.ui.components.DebtorSwipeRow
-import com.example.money.ui.components.EmptyIllustration
-import com.example.money.ui.components.EmptyStateMessage
+import com.example.money.ui.components.MoneyEmptyState
 import com.example.money.ui.debtors.DebtCalendarTab
 import com.example.money.ui.debtors.DebtCheckInSheet
 import com.example.money.ui.debtors.DebtContactActions
@@ -46,7 +47,6 @@ import com.example.money.ui.debtors.groupDebtorsByDue
 import com.example.money.ui.motion.ListEntranceState
 import com.example.money.ui.motion.listEntrance
 import com.example.money.ui.theme.MoneyMotion
-import com.example.money.ui.theme.MoneySpacing
 import com.example.money.ui.util.systemMotionEnabled
 
 @Suppress("UNUSED_PARAMETER")
@@ -183,10 +183,10 @@ fun LazyListScope.homeDebtsSection(
             }
             if (clientGroups.isEmpty()) {
                 item {
-                    EmptyStateMessage(
+                    MoneyEmptyState(
                         title = stringResource(R.string.clients_empty),
-                        illustration = EmptyIllustration.Debts,
-                        modifier = Modifier.padding(horizontal = MoneySpacing.lg, vertical = MoneySpacing.sm),
+                        hint = stringResource(R.string.empty_debtors_hint),
+                        icon = Icons.Rounded.People,
                     )
                 }
             } else {
@@ -216,23 +216,22 @@ fun LazyListScope.homeDebtsSection(
             }
         } else if (debtors.isEmpty()) {
             item {
-                EmptyStateMessage(
+                MoneyEmptyState(
                     title = emptyDebtorsTitle(debtorFilter),
-                    illustration = if (debtSearchQuery.isNotBlank()) {
-                        EmptyIllustration.Search
-                    } else {
-                        EmptyIllustration.Debts
-                    },
+                    hint = stringResource(
+                        if (debtSearchQuery.isNotBlank()) {
+                            R.string.empty_debtors_search_hint
+                        } else {
+                            R.string.empty_debtors_hint
+                        },
+                    ),
+                    icon = Icons.Rounded.People,
                     actionLabel = if (debtSearchQuery.isBlank()) {
                         stringResource(R.string.empty_debtors_first_action)
                     } else {
                         null
                     },
                     onAction = if (debtSearchQuery.isBlank()) onAddDebt else null,
-                    modifier = Modifier.padding(
-                        horizontal = MoneySpacing.lg,
-                        vertical = MoneySpacing.sm,
-                    ),
                 )
             }
         } else {
@@ -279,6 +278,7 @@ fun LazyListScope.homeDebtsSection(
                         onPayment = { onAddDebtPayment(debtor) },
                         onRemind = { onRemindDebtor(debtor) },
                         onSettle = { onMarkDebtPaid(debtor) },
+                        swipeEnabled = false,
                         modifier = Modifier
                             .listEntrance(debtors.indexOf(debtor).coerceAtLeast(0), listEntranceState)
                             .animateItem(
