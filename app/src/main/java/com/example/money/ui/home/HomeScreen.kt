@@ -305,6 +305,8 @@ fun HomeScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
+    val goalsListState = rememberLazyListState()
+    val tabletListState = rememberLazyListState()
     var openDebtSearch by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var showWorkClients by rememberSaveable { mutableStateOf(false) }
@@ -579,7 +581,8 @@ fun HomeScreen(
                 isTablet = isTablet,
                 tabletSection = tabletSection,
                 selectedTab = selectedTab,
-                listState = listState,
+                listState = if (isTablet) tabletListState else listState,
+                goalsListState = goalsListState,
                 importFromPhoto = importFromPhoto,
                 onAddDebtMenu = { showDebtAddMenu = true },
                 onAddDebtManual = { showAddDebtorDialog = true },
@@ -601,6 +604,12 @@ fun HomeScreen(
                 onSectionChange = { section ->
                     if (section != HomeSection.Notes) openNoteId = null
                     tabletSection = section
+                    selectedTab = when (section) {
+                        HomeSection.Home -> HomeTab.Home.ordinal
+                        HomeSection.Goals -> HomeTab.Goals.ordinal
+                        HomeSection.Debts -> HomeTab.Debts.ordinal
+                        HomeSection.Notes -> HomeTab.Notes.ordinal
+                    }
                 },
                 selection = tabletSelection,
                 onSelectionChange = { tabletSelection = it },
@@ -608,6 +617,7 @@ fun HomeScreen(
                 snackbarHostState = snackbarHostState,
                 topBar = topBar,
                 floatingActionButton = fab,
+                listState = tabletListState,
                 goals = goals,
                 goalActions = goalActions,
                 debtors = debtors,
@@ -735,6 +745,7 @@ fun HomeScreen(
                 topBar = topBar,
                 floatingActionButton = fab,
                 listState = listState,
+                goalsListState = goalsListState,
                 selectedTab = selectedTab,
                 onTabSelected = { tab ->
                     if (tab != selectedTab) vibrate(context, HapticStrength.MEDIUM)

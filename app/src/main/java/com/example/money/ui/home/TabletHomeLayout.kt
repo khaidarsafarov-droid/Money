@@ -100,6 +100,7 @@ fun TabletHomeLayout(
     snackbarHostState: SnackbarHostState,
     topBar: @Composable () -> Unit,
     floatingActionButton: @Composable () -> Unit,
+    listState: androidx.compose.foundation.lazy.LazyListState,
     goals: List<SavingsGoal>,
     goalActions: List<com.example.money.domain.model.GoalAction> = emptyList(),
     debtors: List<Debtor>,
@@ -397,6 +398,7 @@ fun TabletHomeLayout(
             val goalEntrance = rememberListEntrance("tablet-goals")
             val debtEntrance = rememberListEntrance("tablet-debts")
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .weight(0.42f)
                     .fillMaxHeight()

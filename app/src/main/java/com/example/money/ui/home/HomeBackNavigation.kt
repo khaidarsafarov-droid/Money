@@ -26,5 +26,13 @@ internal fun homeBackTarget(
     return HomeBackTarget.None
 }
 
-internal fun homeShowsBackButton(target: HomeBackTarget): Boolean =
-    target != HomeBackTarget.None
+internal fun homeShowsBackButton(target: HomeBackTarget): Boolean = when (target) {
+    HomeBackTarget.None,
+    HomeBackTarget.TabToHome,
+    -> false
+    HomeBackTarget.CloseNote,
+    HomeBackTarget.NotesToMore,
+    HomeBackTarget.LeaveCalendar,
+    HomeBackTarget.LeaveWorkClients,
+    -> true
+}

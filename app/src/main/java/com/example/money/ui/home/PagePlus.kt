@@ -18,9 +18,9 @@ internal fun plusActionFor(tab: HomeTab): PagePlusAction = when (tab) {
     HomeTab.More -> PagePlusAction.AddAnything
 }
 
-/** Home, Debts, Goals, and Notes keep a plus button; More stays clear of the last rows. */
+/** Debts, Goals, and Notes keep a plus button. Home uses quick actions; More stays clear. */
 internal fun showsPageFab(tab: HomeTab, tablet: Boolean): Boolean =
-    tablet || tab == HomeTab.Home || tab == HomeTab.Debts || tab == HomeTab.Goals || tab == HomeTab.Notes
+    tab == HomeTab.Debts || tab == HomeTab.Goals || tab == HomeTab.Notes || (tablet && tab == HomeTab.More)
 
 internal fun plusActionFor(section: HomeSection): PagePlusAction = when (section) {
     HomeSection.Home -> PagePlusAction.AddAnything

@@ -10,7 +10,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -151,6 +150,7 @@ internal fun PhoneHomeLayout(
     topBar: @Composable () -> Unit,
     floatingActionButton: @Composable () -> Unit,
     listState: androidx.compose.foundation.lazy.LazyListState,
+    goalsListState: androidx.compose.foundation.lazy.LazyListState,
     selectedTab: Int,
     onTabSelected: (Int) -> Unit,
     goals: List<SavingsGoal>,
@@ -248,7 +248,6 @@ internal fun PhoneHomeLayout(
 ) {
     val contactContext = LocalContext.current
     val homeListState = rememberLazyListState()
-    val goalsListState = rememberLazyListState()
     var returnedPicker by remember { mutableStateOf(false) }
     var historyExpanded by rememberSaveable { mutableStateOf(false) }
     var goalFilter by remember { mutableStateOf(com.example.money.ui.goal.GoalListFilter.ACTIVE) }
@@ -294,15 +293,7 @@ internal fun PhoneHomeLayout(
                     if (!motionEnabled) {
                         EnterTransition.None togetherWith ExitTransition.None
                     } else {
-                        fadeIn(
-                            tween(
-                                MoneyMotion.fadeIn,
-                                delayMillis = MoneyMotion.fadeOut,
-                                easing = MoneyMotion.emphasizedDecelerate,
-                            ),
-                        ) togetherWith fadeOut(
-                            tween(MoneyMotion.fadeOut, easing = MoneyMotion.emphasizedAccelerate),
-                        )
+                        fadeIn(tween(MoneyMotion.fadeIn)) togetherWith ExitTransition.None
                     }
                 },
                 label = "phoneHomeTab",
