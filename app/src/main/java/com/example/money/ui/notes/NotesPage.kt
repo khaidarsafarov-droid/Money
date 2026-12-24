@@ -219,7 +219,8 @@ private fun NotesList(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(MoneySpacing.lg),
+            .padding(MoneySpacing.lg)
+            .padding(bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(MoneySpacing.sm),
     ) {
         Text(
@@ -374,7 +375,8 @@ private fun NoteEditor(
                 onBack()
             }
             .verticalScroll(rememberScrollState())
-            .padding(MoneySpacing.lg),
+            .padding(MoneySpacing.lg)
+            .padding(bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

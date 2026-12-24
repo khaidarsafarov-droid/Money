@@ -406,7 +406,7 @@ fun TabletHomeLayout(
                     start = 16.dp,
                     end = 16.dp,
                     top = safeTop + 8.dp,
-                    bottom = safeBottom + 8.dp,
+                    bottom = safeBottom + 96.dp,
                 ),
             ) {
                 when (section) {
@@ -585,6 +585,7 @@ fun TabletHomeLayout(
                                     sortMode = debtSortMode,
                                     onSortModeChange = onDebtSortModeChange,
                                     modifier = Modifier.padding(vertical = 8.dp),
+                                    horizontalInset = 0.dp,
                                 )
                             }
                             val clientGroups = if (showClients && appMode == AppMode.PROFESSIONAL) {

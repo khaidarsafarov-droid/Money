@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.money.ui.theme.moneyAvatarColor
 import com.example.money.ui.theme.moneyInitials
@@ -31,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.money.R
 import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
@@ -90,7 +90,7 @@ fun DebtorListItem(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = MoneySpacing.lg, vertical = MoneySpacing.xs),
+            .padding(horizontal = MoneySpacing.sm, vertical = MoneySpacing.xs),
     ) {
         Row(
             modifier = Modifier
@@ -101,7 +101,7 @@ fun DebtorListItem(
                 .pressScale()
                 .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
                 .heightIn(min = MoneySpacing.listRow)
-                .padding(horizontal = MoneySpacing.lg, vertical = MoneySpacing.md)
+                .padding(horizontal = 16.dp, vertical = MoneySpacing.md)
                 .semantics(mergeDescendants = true) {
                     contentDescription = rowSpoken
                     customActions = buildList {
@@ -144,7 +144,7 @@ fun DebtorListItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = debtor.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 22.sp),
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -160,12 +160,11 @@ fun DebtorListItem(
 
             Text(
                 text = amountLabel,
-                modifier = Modifier.widthIn(max = 140.dp),
                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.SemiBold,
                 color = if (isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Clip,
                 softWrap = false,
             )
         }

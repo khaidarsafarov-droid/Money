@@ -144,7 +144,7 @@ fun LazyListScope.homeDebtsSection(
                 onSearchOpened = onSearchOpened,
                 sortMode = sortMode,
                 onSortModeChange = onSortModeChange,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.padding(vertical = 4.dp),
             )
         }
         val clientGroups = if (showClients && appMode == AppMode.PROFESSIONAL) {
