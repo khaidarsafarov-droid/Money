@@ -1,32 +1,20 @@
 package com.example.money.ui.settings
 
-import android.app.PendingIntent
-import android.content.Context
-import android.content.Intent
 import android.net.Uri
-import com.example.money.data.backup.AutomaticBackupExecutor
-import com.example.money.data.backup.AutomaticBackupScheduler
-import com.example.money.data.backup.BackupCredentialCache
-import com.example.money.data.backup.BackupDocumentGateway
 import com.example.money.data.backup.BackupDeviceState
+import com.example.money.data.backup.BackupDocumentGateway
 import com.example.money.data.backup.BackupStateStore
-import com.example.money.data.backup.GoogleDriveAuthorizationResult
-import com.example.money.data.backup.GoogleDriveAuthorizer
-import com.example.money.data.backup.GoogleDriveRevocationResult
-import com.example.money.data.backup.GoogleDriveStorageProviderFactory
 import com.example.money.data.backup.LocalDataResetResult
 import com.example.money.data.backup.LocalDataResetWarning
 import com.example.money.data.backup.LocalDataResetter
-import com.example.money.domain.backup.BackupAuthenticationException
+import com.example.money.data.backup.readable.ReadableBackupCodec
+import com.example.money.data.backup.readable.ReadableBackupFormat
 import com.example.money.domain.backup.BackupBundle
 import com.example.money.domain.backup.BackupPreview
 import com.example.money.domain.backup.BackupRecordCounts
-import com.example.money.domain.backup.BackupRemoteFile
-import com.example.money.domain.backup.BackupStorageNetworkException
-import com.example.money.domain.backup.BackupStorageProvider
 import com.example.money.domain.backup.ImportResult
 import com.example.money.domain.repository.BackupRepository
-import java.io.IOException
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,7 +22,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -47,14 +34,16 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE)
+@Config(manifest = Config.NONE, sdk = [33])
 class BackupSettingsViewModelTest {
 
     private lateinit var scope: CoroutineScope
+    private lateinit var cacheDir: File
 
     @Before
     fun setUp() {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        cacheDir = RuntimeEnvironment.getApplication().cacheDir
     }
 
     @After
@@ -63,355 +52,290 @@ class BackupSettingsViewModelTest {
     }
 
     @Test
-    fun startsDisconnectedWithoutGoogleAuthorization() {
-        val viewModel = viewModel(FakeRepository(), FakeDocumentGateway(), FakeAuthorizer())
+    fun startsIdleWithoutRestorePreview() {
+        val viewModel = viewModel()
 
-        assertEquals(GoogleBackupConnection.DISCONNECTED, viewModel.state.value.connection)
         assertEquals(BackupSettingsOperation.IDLE, viewModel.state.value.operation)
-        assertTrue(viewModel.state.value.remoteFiles.isEmpty())
         assertNull(viewModel.state.value.error)
         assertNull(viewModel.state.value.message)
         assertNull(viewModel.state.value.restorePreview)
+        assertNull(viewModel.state.value.lastExport)
     }
 
     @Test
-    fun successfulAuthorizationSetsConnectedAndListsRemoteFiles() {
-        val remote = BackupRemoteFile(
-            id = "drive-1",
-            name = "${AutomaticBackupExecutor.BACKUP_FILE_PREFIX}manual.moneybackup",
-            sizeBytes = 12L,
-            createdTime = "2026-07-26T00:00:00.000Z",
-            modifiedTime = "2026-07-26T00:00:00.000Z",
-        )
-        val provider = FakeProvider(initialFiles = listOf(remote))
-        val viewModel = viewModel(
-            FakeRepository(),
-            FakeDocumentGateway(),
-            FakeAuthorizer(),
-            provider = provider,
-        )
+    fun localTxtExportWritesReadableFileAndRecordsSuccess() {
+        val gateway = FakeDocumentGateway()
+        val store = FakeStateStore()
+        val viewModel = viewModel(gateway = gateway, store = store)
+        val uri = Uri.parse("content://backup/finansovyy-kontrol.txt")
 
-        viewModel.startGoogleAuthorization()
+        viewModel.exportToLocalDocument(uri, ReadableBackupFormat.TXT)
 
-        assertEquals(GoogleBackupConnection.CONNECTED, viewModel.state.value.connection)
-        assertEquals(listOf(remote), viewModel.state.value.remoteFiles)
+        assertEquals(BackupSettingsMessage.LOCAL_EXPORT_COMPLETE, viewModel.state.value.message)
         assertEquals(BackupSettingsOperation.IDLE, viewModel.state.value.operation)
-        assertNull(viewModel.state.value.error)
-        assertTrue(provider.operations.contains("list"))
+        assertNotNull(gateway.written)
+        val text = gateway.written!!.toString(Charsets.UTF_8)
+        assertTrue(text.contains("Резервная копия"))
+        assertTrue(text.contains("Анна Иванова"))
+        assertEquals("finansovyy-kontrol.txt", store.state.value.lastSuccessFileName)
+        assertEquals(ReadableBackupFormat.TXT, viewModel.state.value.lastExport?.format)
     }
 
     @Test
-    fun googleBackupReportsSuccessAfterUpload() {
-        val provider = FakeProvider()
-        val viewModel = viewModel(
-            FakeRepository(),
-            FakeDocumentGateway(),
-            FakeAuthorizer(),
-            provider = provider,
-        )
+    fun previewAndRestoreReplaceLocalDataFromTxt() {
+        val codec = ReadableBackupCodec(RuntimeEnvironment.getApplication())
+        val bundle = sampleBundle()
+        val gateway = FakeDocumentGateway(codec.encode(bundle, ReadableBackupFormat.TXT))
+        val repository = FakeRepository(bundle)
+        val viewModel = viewModel(repository = repository, gateway = gateway)
+        val uri = Uri.parse("content://backup/restore.txt")
 
-        viewModel.startGoogleAuthorization()
-        viewModel.backupToGoogle("backup-pass".toCharArray())
+        viewModel.previewLocalDocument(uri)
+        assertEquals("restore.txt", viewModel.state.value.restorePreview?.fileName)
+        assertEquals(1, viewModel.state.value.restorePreview?.preview?.recordCounts?.debtors)
 
-        assertEquals(GoogleBackupConnection.CONNECTED, viewModel.state.value.connection)
-        assertEquals(BackupSettingsMessage.GOOGLE_BACKUP_COMPLETE, viewModel.state.value.message)
-        assertEquals(BackupSettingsOperation.IDLE, viewModel.state.value.operation)
-        assertTrue(provider.operations.contains("upload"))
-        assertEquals(1, viewModel.state.value.remoteFiles.size)
-        assertTrue(
-            viewModel.state.value.remoteFiles.first().name
-                .startsWith(AutomaticBackupExecutor.BACKUP_FILE_PREFIX),
-        )
-    }
-
-    @Test
-    fun localExportReadPreviewAndConfirmedRestoreUseDocumentGateway() {
-        val repository = FakeRepository()
-        val documents = FakeDocumentGateway()
-        val viewModel = viewModel(repository, documents, FakeAuthorizer())
-        val uri = Uri.parse("content://documents/backup.moneybackup")
-
-        viewModel.exportToLocalDocument(uri, "export-pass".toCharArray())
-
-        assertArrayEquals(repository.encryptedExport, documents.content)
-        assertEquals(
-            BackupSettingsMessage.LOCAL_EXPORT_COMPLETE,
-            viewModel.state.value.message,
-        )
-
-        viewModel.previewLocalDocument(uri, "restore-pass".toCharArray())
-
-        val preview = viewModel.state.value.restorePreview
-        assertNotNull(preview)
-        assertEquals(BackupRestoreSource.LOCAL_DOCUMENT, preview!!.source)
-        assertEquals(6, preview.preview.recordCounts.total)
-        assertEquals(BackupSettingsOperation.IDLE, viewModel.state.value.operation)
-
-        viewModel.confirmRestore("restore-pass".toCharArray())
-
-        assertArrayEquals(repository.encryptedExport, repository.imported)
+        viewModel.confirmRestore()
         assertEquals(BackupSettingsMessage.RESTORE_COMPLETE, viewModel.state.value.message)
-        assertEquals(null, viewModel.state.value.restorePreview)
-    }
-
-    @Test
-    fun googleRestorePreviewAndWrongPasswordSurfaceTypedFailure() {
-        val remote = BackupRemoteFile(
-            id = "drive-2",
-            name = "${AutomaticBackupExecutor.BACKUP_FILE_PREFIX}cloud.moneybackup",
-            sizeBytes = 9L,
-            createdTime = "2026-07-26T01:00:00.000Z",
-            modifiedTime = "2026-07-26T01:00:00.000Z",
-        )
-        val repository = FakeRepository(previewError = BackupAuthenticationException())
-        val provider = FakeProvider(
-            initialFiles = listOf(remote),
-            downloadBytes = byteArrayOf(1, 2, 3),
-        )
-        val viewModel = viewModel(
-            repository,
-            FakeDocumentGateway(),
-            FakeAuthorizer(),
-            provider = provider,
-        )
-
-        viewModel.startGoogleAuthorization()
-        viewModel.previewGoogleBackup(remote, "bad-pass".toCharArray())
-
-        assertEquals(BackupSettingsError.INVALID_PASSWORD, viewModel.state.value.error)
+        assertEquals(1, repository.imported?.debtors?.size)
         assertNull(viewModel.state.value.restorePreview)
-        assertNull(viewModel.state.value.message)
-        assertEquals(BackupSettingsOperation.IDLE, viewModel.state.value.operation)
-        assertTrue(provider.operations.contains("download"))
     }
 
     @Test
-    fun authorizationResolutionSurfacesPendingIntentAsTypedReconnectState() {
-        val context: Context = RuntimeEnvironment.getApplication()
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            0,
-            Intent(context, javaClass),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val viewModel = viewModel(
-            FakeRepository(),
-            FakeDocumentGateway(),
-            FakeAuthorizer(
-                result = GoogleDriveAuthorizationResult.ResolutionRequired(pendingIntent),
-            ),
-        )
+    fun invalidFileShowsReadableError() {
+        val gateway = FakeDocumentGateway("not a backup".toByteArray())
+        val viewModel = viewModel(gateway = gateway)
 
-        viewModel.startGoogleAuthorization()
+        viewModel.previewLocalDocument(Uri.parse("content://backup/broken.txt"))
 
-        assertEquals(
-            GoogleBackupConnection.RECONNECT_REQUIRED,
-            viewModel.state.value.connection,
-        )
-        assertEquals(BackupSettingsError.RECONNECT_REQUIRED, viewModel.state.value.error)
-        assertEquals(pendingIntent, viewModel.state.value.pendingAuthorization)
-    }
-
-    @Test
-    fun networkFailureDuringRemoteListMapsToNetworkError() {
-        val provider = FakeProvider(
-            listError = BackupStorageNetworkException("list", IOException("offline")),
-        )
-        val viewModel = viewModel(
-            FakeRepository(),
-            FakeDocumentGateway(),
-            FakeAuthorizer(),
-            provider = provider,
-        )
-
-        viewModel.startGoogleAuthorization()
-
-        assertEquals(BackupSettingsError.NETWORK, viewModel.state.value.error)
-        assertNull(viewModel.state.value.message)
+        assertEquals(BackupSettingsError.INVALID_FILE, viewModel.state.value.error)
         assertEquals(BackupSettingsOperation.IDLE, viewModel.state.value.operation)
     }
 
     @Test
-    fun localResetRequiresLiteralDeleteAndNeverTouchesRemoteBackups() {
-        val resetter = RecordingLocalDataResetter(
-            LocalDataResetResult(
-                warnings = listOf(LocalDataResetWarning("calendar", "permission revoked")),
-            ),
-        )
-        val provider = FakeProvider()
-        val viewModel = viewModel(
-            FakeRepository(),
-            FakeDocumentGateway(),
-            FakeAuthorizer(),
-            localDataResetter = resetter,
-            provider = provider,
-        )
+    fun deleteAllLocalDataRequiresExactConfirmation() {
+        val viewModel = viewModel()
 
         viewModel.deleteAllLocalData("delete")
-
-        assertEquals(0, resetter.callCount)
         assertEquals(BackupSettingsError.DELETE_CONFIRMATION, viewModel.state.value.error)
 
+        viewModel.consumeFeedback()
         viewModel.deleteAllLocalData("DELETE")
-
-        assertEquals(1, resetter.callCount)
-        assertTrue(provider.operations.isEmpty())
-        assertTrue(provider.deletedFileIds.isEmpty())
+        assertEquals(BackupSettingsMessage.LOCAL_DATA_DELETED, viewModel.state.value.message)
         assertTrue(viewModel.state.value.localResetCompleted)
+    }
+
+    @Test
+    fun deleteAllLocalDataSurfacesCleanupWarnings() {
+        val viewModel = viewModel(
+            resetter = LocalDataResetter {
+                LocalDataResetResult(
+                    warnings = listOf(LocalDataResetWarning("calendar", "permission revoked")),
+                )
+            },
+        )
+
+        viewModel.deleteAllLocalData("DELETE")
         assertEquals(
             BackupSettingsMessage.LOCAL_DATA_DELETED_WITH_WARNINGS,
             viewModel.state.value.message,
         )
-        assertEquals(1, viewModel.state.value.localResetWarnings.size)
     }
 
     private fun viewModel(
-        repository: FakeRepository,
-        documents: FakeDocumentGateway,
-        authorizer: FakeAuthorizer,
-        localDataResetter: LocalDataResetter = LocalDataResetter { LocalDataResetResult() },
-        provider: FakeProvider = FakeProvider(),
+        repository: FakeRepository = FakeRepository(sampleBundle()),
+        gateway: FakeDocumentGateway = FakeDocumentGateway(),
+        store: FakeStateStore = FakeStateStore(),
+        resetter: LocalDataResetter = LocalDataResetter { LocalDataResetResult() },
     ) = BackupSettingsViewModel(
         repository = repository,
-        documentGateway = documents,
-        authorizer = authorizer,
-        providerFactory = GoogleDriveStorageProviderFactory { provider },
-        stateStore = FakeStateStore(),
-        credentialCache = FakeCredentialCache(),
-        scheduler = AutomaticBackupScheduler { _, _ -> },
-        localDataResetter = localDataResetter,
+        documentGateway = gateway,
+        readableBackupCodec = ReadableBackupCodec(RuntimeEnvironment.getApplication()),
+        stateStore = store,
+        localDataResetter = resetter,
+        cacheDir = cacheDir,
+        currentTimeMillis = { 1_753_478_400_000L },
         operationScope = scope,
-        loadRemoteFilesOnStart = false,
     )
 
     private class FakeRepository(
-        private val previewError: Exception? = null,
+        private val bundle: BackupBundle,
     ) : BackupRepository {
-        val encryptedExport = byteArrayOf(7, 8, 9)
-        var imported: ByteArray? = null
+        var imported: BackupBundle? = null
 
-        override suspend fun exportEncrypted(password: CharArray): ByteArray =
-            encryptedExport.copyOf()
+        override suspend fun exportBundle(): BackupBundle = bundle
 
-        override fun preview(encrypted: ByteArray, password: CharArray): BackupPreview {
-            previewError?.let { throw it }
-            return BackupPreview(
+        override fun previewBundle(bundle: BackupBundle): BackupPreview =
+            BackupPreview(
                 formatVersion = 1,
-                createdAtEpochMillis = 100,
-                appVersionName = "test",
-                recordCounts = BackupRecordCounts(1, 1, 1, 1, 1, 1),
-                contentSha256 = "hash",
-                hasVisionImage = true,
+                createdAtEpochMillis = bundle.manifest.createdAtEpochMillis,
+                appVersionName = bundle.manifest.appVersionName,
+                recordCounts = BackupRecordCounts.from(bundle),
+                contentSha256 = "a".repeat(64),
+                hasVisionImage = false,
             )
-        }
 
-        override suspend fun importEncrypted(
-            encrypted: ByteArray,
-            password: CharArray,
-        ): ImportResult {
-            imported = encrypted.copyOf()
+        override suspend fun importBundle(bundle: BackupBundle): ImportResult {
+            imported = bundle
             return ImportResult()
         }
-
-        override suspend fun exportBundle(): BackupBundle = error("Not used")
-
-        override suspend fun importBundle(bundle: BackupBundle): ImportResult = error("Not used")
     }
 
-    private class FakeDocumentGateway : BackupDocumentGateway {
-        var content = ByteArray(0)
+    private class FakeDocumentGateway(
+        initial: ByteArray? = null,
+    ) : BackupDocumentGateway {
+        var written: ByteArray? = initial
 
-        override suspend fun read(uri: Uri): ByteArray = content.copyOf()
+        override suspend fun read(uri: Uri): ByteArray = written ?: ByteArray(0)
 
         override suspend fun write(uri: Uri, content: ByteArray) {
-            this.content = content.copyOf()
-        }
-    }
-
-    private class FakeAuthorizer(
-        private val result: GoogleDriveAuthorizationResult =
-            GoogleDriveAuthorizationResult.Authorized("temporary-token"),
-    ) : GoogleDriveAuthorizer {
-        override suspend fun authorize(): GoogleDriveAuthorizationResult = result
-
-        override fun completeAuthorization(intent: Intent?): GoogleDriveAuthorizationResult = result
-
-        override suspend fun revokeAccess(): GoogleDriveRevocationResult =
-            GoogleDriveRevocationResult.Revoked
-    }
-
-    private class FakeProvider(
-        private val initialFiles: List<BackupRemoteFile> = emptyList(),
-        private val downloadBytes: ByteArray = byteArrayOf(7, 8, 9),
-        private val listError: Exception? = null,
-    ) : BackupStorageProvider {
-        val deletedFileIds = mutableListOf<String>()
-        val operations = mutableListOf<String>()
-        private val files = initialFiles.toMutableList()
-
-        override suspend fun list(): List<BackupRemoteFile> {
-            operations += "list"
-            listError?.let { throw it }
-            return files.toList()
-        }
-
-        override suspend fun upload(fileName: String, content: ByteArray): BackupRemoteFile {
-            operations += "upload"
-            val uploaded = BackupRemoteFile(
-                id = "uploaded-${files.size + 1}",
-                name = fileName,
-                sizeBytes = content.size.toLong(),
-                createdTime = "now",
-                modifiedTime = "now",
-            )
-            files += uploaded
-            return uploaded
-        }
-
-        override suspend fun download(fileId: String): ByteArray {
-            operations += "download"
-            return downloadBytes.copyOf()
-        }
-
-        override suspend fun delete(fileId: String) {
-            operations += "delete"
-            deletedFileIds += fileId
-            files.removeAll { it.id == fileId }
-        }
-    }
-
-    private class RecordingLocalDataResetter(
-        private val result: LocalDataResetResult,
-    ) : LocalDataResetter {
-        var callCount = 0
-
-        override suspend fun reset(): LocalDataResetResult {
-            callCount += 1
-            return result
+            written = content
         }
     }
 
     private class FakeStateStore : BackupStateStore {
-        private val mutableState = MutableStateFlow(BackupDeviceState())
-        override val settings: Flow<BackupDeviceState> = mutableState
+        val state = MutableStateFlow(BackupDeviceState())
+        override val settings: Flow<BackupDeviceState> = state
 
         override suspend fun update(transform: (BackupDeviceState) -> BackupDeviceState) {
-            mutableState.value = transform(mutableState.value)
-        }
-    }
-
-    private class FakeCredentialCache : BackupCredentialCache {
-        private var password: CharArray? = null
-
-        override suspend fun save(password: CharArray) {
-            this.password = password.copyOf()
-        }
-
-        override suspend fun load(): CharArray? = password?.copyOf()
-
-        override suspend fun clear() {
-            password?.fill('\u0000')
-            password = null
+            state.value = transform(state.value)
         }
     }
 }
+
+internal fun sampleBundle(): BackupBundle {
+    val codecTestBundle = com.example.money.data.backup.BackupBundleCodec().canonicalize(
+        BackupBundle(
+            manifest = com.example.money.domain.backup.BackupManifest(
+                formatVersion = BackupBundle.CURRENT_FORMAT_VERSION,
+                createdAtEpochMillis = 1_753_478_400_000L,
+                appVersionName = "1.2.0",
+                recordCounts = BackupRecordCounts.EMPTY,
+                contentSha256 = "",
+            ),
+            goals = listOf(
+                com.example.money.domain.backup.BackupGoal(
+                    syncId = "goal-1",
+                    name = "Отпуск",
+                    targetAmountCents = 500_000L,
+                    currentAmountCents = 125_000L,
+                    currency = "USD",
+                    updatedAtEpochMillis = 1_753_478_401_000L,
+                    deadlineEpochMillis = 1_767_225_600_000L,
+                ),
+            ),
+            debtors = listOf(
+                com.example.money.domain.backup.BackupDebtor(
+                    syncId = "debt-1",
+                    name = "Анна Иванова",
+                    targetAmountCents = 80_000L,
+                    currentAmountCents = 20_000L,
+                    currency = "USD",
+                    status = "ACTIVE",
+                    debtType = "CREDITOR",
+                    affectsBalance = true,
+                    note = "заняла на билеты",
+                    dateGivenEpochMillis = 1_750_000_000_000L,
+                    dateDueEpochMillis = 1_760_000_000_000L,
+                    loanCategory = "PERSONAL",
+                    interestRateBps = 0,
+                    phone = "+998901112233",
+                    email = "anna@example.com",
+                ),
+            ),
+            debtPayments = listOf(
+                com.example.money.domain.backup.BackupDebtPayment(
+                    syncId = "payment-1",
+                    debtorSyncId = "debt-1",
+                    amountCents = 20_000L,
+                    currency = "USD",
+                    paidAtEpochMillis = 1_755_000_000_000L,
+                    affectsBalance = true,
+                ),
+            ),
+            transfers = emptyList(),
+            expenses = emptyList(),
+            luckDiaryEntries = emptyList(),
+            preferences = samplePreferences(),
+            visionImage = null,
+        ),
+    )
+    return codecTestBundle
+}
+
+private fun samplePreferences() = com.example.money.domain.backup.BackupPreferences(
+    appLanguage = "RU",
+    currencyRegion = "US",
+    welcomeSeen = true,
+    voice = com.example.money.domain.backup.BackupVoicePreferences(
+        enabled = false,
+        reportHour = 9,
+        reportMinute = 0,
+        language = "RU",
+        gender = "FEMALE",
+        forceInSilentMode = false,
+    ),
+    privacy = com.example.money.domain.backup.BackupPrivacyPreferences(
+        hideAmounts = false,
+        hideOnWidget = false,
+    ),
+    gamification = com.example.money.domain.backup.BackupGamificationPreferences(
+        streakCount = 0,
+        lastPaymentIsoDate = null,
+        unlockedBadges = emptySet(),
+        lastWinMessage = null,
+    ),
+    autopilot = com.example.money.domain.backup.BackupAutopilotPreferences(
+        enabled = false,
+        dailyAmountCents = 0L,
+        strategy = "SNOWBALL",
+        reminderHour = 9,
+        reminderMinute = 0,
+        roundPaymentsToTen = false,
+    ),
+    weeklyCheckIn = com.example.money.domain.backup.BackupWeeklyCheckInPreferences(
+        enabled = false,
+        hour = 10,
+    ),
+    advisorHistoryJson = "[]",
+    goalPsychology = com.example.money.domain.backup.BackupGoalPsychologyPreferences(
+        psychotype = null,
+        psychotypeAnswersJson = "[]",
+        psychotypeTestCompleted = false,
+        selectedFearIds = emptySet(),
+        wordPowerEnabled = false,
+        personalMotivation = "",
+        paydayDayOfMonth = 1,
+        payoffStrategy = "SNOWBALL",
+        weeklyChecklistJson = "{}",
+        activeChallengesJson = "[]",
+        goalBadges = emptySet(),
+    ),
+    user = com.example.money.domain.backup.BackupUserPreferences(
+        displayName = "Анна",
+        gender = "FEMALE",
+        age = 30,
+        customFear = "",
+        goalText = "",
+        emotion = null,
+        priority = "SECURITY",
+        onboardingCompleted = true,
+    ),
+    calendar = com.example.money.domain.backup.BackupCalendarPreferences(
+        autoSyncEnabled = false,
+        remindOneDayBefore = true,
+        remindThreeDaysBefore = false,
+        remindOnDueDay = true,
+        useDebtsCalendar = true,
+    ),
+    personalDebt = com.example.money.domain.backup.BackupPersonalDebtPreferences(
+        debtNotificationsEnabled = true,
+        debtAdvanceRemind1Day = true,
+        debtAdvanceRemind3Days = false,
+        debtAutoMessageEnabled = false,
+        debtAutoMessageSms = false,
+        debtAutoMessageWhatsapp = false,
+        debtAutoMessageTelegram = false,
+        debtAutoMessageEmail = false,
+        debtDirectSmsEnabled = false,
+    ),
+)

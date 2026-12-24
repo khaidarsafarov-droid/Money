@@ -60,8 +60,6 @@ class LocalDataResetterTest {
     private lateinit var backupStateDirectory: File
     private lateinit var backupStateScope: CoroutineScope
     private lateinit var backupStateStore: BackupDeviceStateStore
-    private lateinit var credentialPreferencesName: String
-    private lateinit var credentialCache: EncryptedBackupCredentialCache
 
     @Before
     fun setUp() = runBlocking {
@@ -81,15 +79,6 @@ class LocalDataResetterTest {
                 File(backupStateDirectory, "backup.preferences_pb")
             },
         )
-        credentialPreferencesName = "local-reset-credential-${System.nanoTime()}"
-        credentialCache = EncryptedBackupCredentialCache(
-            preferences = context.getSharedPreferences(
-                credentialPreferencesName,
-                Context.MODE_PRIVATE,
-            ),
-            cipher = ReversibleCredentialCipher(),
-            ioDispatcher = Dispatchers.Unconfined,
-        )
         AppLanguageStorage.clear(context)
         WelcomePreferences.clear(context)
     }
@@ -99,14 +88,10 @@ class LocalDataResetterTest {
         database.close()
         backupStateScope.cancel()
         backupStateDirectory.deleteRecursively()
-        context.getSharedPreferences(credentialPreferencesName, Context.MODE_PRIVATE)
-            .edit()
-            .clear()
-            .commit()
     }
 
     @Test
-    fun resetClearsAllRoomPreferencesImageCredentialAndDeviceState() = runBlocking {
+    fun resetClearsAllRoomPreferencesImageAndDeviceState() = runBlocking {
         seedAllRoomTables()
         preferencesStore.writeWidgetSnapshot(
             WidgetGoalSnapshot(
@@ -129,7 +114,6 @@ class LocalDataResetterTest {
                 lastSuccessFileName = "remote.moneybackup",
             )
         }
-        credentialCache.save("secret".toCharArray())
         visionImageStore.writeCurrent(
             com.example.money.domain.backup.BackupVisionImage(
                 fileName = "vision.png",
@@ -162,7 +146,6 @@ class LocalDataResetterTest {
         assertEquals(WidgetGoalSnapshot.Empty, preferencesStore.widgetSnapshot.first())
         assertEquals(UserProfile(), preferencesStore.userProfile.first())
         assertEquals(BackupDeviceState(), backupStateStore.settings.first())
-        assertNull(credentialCache.load())
         assertNull(visionImageStore.readCurrent())
         assertFalse(visionImageFile.exists())
         assertEquals(AppLanguage.SYSTEM, AppLanguageStorage.read(context))
@@ -206,7 +189,6 @@ class LocalDataResetterTest {
     @Test
     fun postResetCleanupFailuresBecomeWarningsWithoutRestoringLocalData() = runBlocking {
         seedAllRoomTables()
-        credentialCache.save("secret".toCharArray())
         val resetter = resetter(
             cancelSchedules = { throw IOException("work cancellation failed") },
             cleanCalendarLinks = { throw SecurityException("calendar permission revoked") },
@@ -215,7 +197,6 @@ class LocalDataResetterTest {
         val result = resetter.reset()
 
         assertAllRoomTablesEmpty()
-        assertNull(credentialCache.load())
         assertEquals(
             listOf("work_schedules", "calendar"),
             result.warnings.map(LocalDataResetWarning::subsystem),
@@ -232,7 +213,6 @@ class LocalDataResetterTest {
         preferencesStore = preferencesStore,
         visionImageStorage = visionImageStore,
         backupStateStore = backupStateStore,
-        credentialCache = credentialCache,
         resetAppState = {
             deviceIdProvider.clear()
             AppLanguageStorage.clear(context)
@@ -312,15 +292,5 @@ class LocalDataResetterTest {
         assertTrue(database.luckDiaryDao().getAllOnce().isEmpty())
         assertTrue(database.syncQueueDao().getAllPending().isEmpty())
         assertTrue(database.syncTombstoneDao().getAll().isEmpty())
-    }
-
-    private class ReversibleCredentialCipher : BackupCredentialCipher {
-        override fun encrypt(plaintext: ByteArray): WrappedBackupCredential =
-            WrappedBackupCredential(plaintext.copyOf(), byteArrayOf(1))
-
-        override fun decrypt(credential: WrappedBackupCredential): ByteArray =
-            credential.ciphertext.copyOf()
-
-        override fun clearKey() = Unit
     }
 }

@@ -4,10 +4,17 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale
 
+internal data class PdfEmbeddedFile(
+    val fileName: String,
+    val bytes: ByteArray,
+    val mimeSubtype: String = "text#2Fplain",
+)
+
 internal class UnicodePdfDocument(
     private val font: TrueTypeFont,
     private val pageWidth: Int,
     private val pageHeight: Int,
+    private val embeddedFile: PdfEmbeddedFile? = null,
 ) {
     private val pages = mutableListOf<PdfPage>()
     private var current: PdfPage? = null
@@ -26,7 +33,12 @@ internal class UnicodePdfDocument(
     fun writeTo(file: File) {
         check(current == null) { "Current page not finished" }
         file.parentFile?.mkdirs()
-        file.writeBytes(build())
+        file.writeBytes(toBytes())
+    }
+
+    fun toBytes(): ByteArray {
+        check(current == null) { "Current page not finished" }
+        return build()
     }
 
     val pageCount: Int get() = pages.size
@@ -74,7 +86,19 @@ internal class UnicodePdfDocument(
             )
         }
 
-        objects[catalogId - 1] = "<< /Type /Catalog /Pages $pagesId 0 R >>".toByteArray()
+        val catalog = if (embeddedFile == null) {
+            "<< /Type /Catalog /Pages $pagesId 0 R >>"
+        } else {
+            val embeddedId = add(embeddedFileStream(embeddedFile))
+            val filespecId = add(
+                """
+                << /Type /Filespec /F (${pdfLiteral(embeddedFile.fileName)}) /UF (${pdfLiteral(embeddedFile.fileName)})
+                /EF << /F $embeddedId 0 R >> >>
+                """.trimIndent().toByteArray(),
+            )
+            "<< /Type /Catalog /Pages $pagesId 0 R /Names << /EmbeddedFiles << /Names [(${pdfLiteral(embeddedFile.fileName)}) $filespecId 0 R] >> >> >>"
+        }
+        objects[catalogId - 1] = catalog.toByteArray()
         objects[pagesId - 1] =
             "<< /Type /Pages /Kids [${pageIds.joinToString(" ") { "$it 0 R" }}] /Count ${pageIds.size} >>".toByteArray()
 
@@ -129,6 +153,16 @@ internal class UnicodePdfDocument(
         val footer = "\nendstream".toByteArray()
         return header + data + footer
     }
+
+    private fun embeddedFileStream(file: PdfEmbeddedFile): ByteArray {
+        val header = "<< /Type /EmbeddedFile /Subtype /${file.mimeSubtype} /Length ${file.bytes.size} >>\nstream\n"
+            .toByteArray()
+        val footer = "\nendstream".toByteArray()
+        return header + file.bytes + footer
+    }
+
+    private fun pdfLiteral(value: String): String =
+        value.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
     inner class PdfPage(
         private val height: Int,

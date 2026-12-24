@@ -19,11 +19,10 @@ import com.example.money.data.sync.FinanceSnapshotCodec
 import com.example.money.domain.sync.SyncEntityType
 import com.example.money.data.locale.AppLanguageStorage
 import com.example.money.data.sync.SyncWriteGuard
-import com.example.money.domain.backup.BackupAuthenticationException
 import com.example.money.domain.backup.BackupAutopilotPreferences
 import com.example.money.domain.backup.BackupBundle
 import com.example.money.domain.backup.BackupCalendarPreferences
-import com.example.money.domain.backup.BackupFormatException
+import com.example.money.domain.backup.BackupValidationException
 import com.example.money.domain.backup.BackupGamificationPreferences
 import com.example.money.domain.backup.BackupGoalPsychologyPreferences
 import com.example.money.domain.backup.BackupPersonalDebtPreferences
@@ -64,7 +63,6 @@ class BackupRepositoryIntegrationTest {
     private lateinit var preferencesStore: MoneyPreferencesStore
     private lateinit var visionImageStore: VisionImageStore
     private lateinit var codec: BackupBundleCodec
-    private lateinit var crypto: PasswordBackupCrypto
     private lateinit var repository: BackupRepositoryImpl
 
     @Before
@@ -76,7 +74,6 @@ class BackupRepositoryIntegrationTest {
         preferencesStore = MoneyPreferencesStore(context)
         visionImageStore = VisionImageStore(context, preferencesStore)
         codec = BackupBundleCodec()
-        crypto = PasswordBackupCrypto()
         repository = createRepository(visionImageStore)
         visionImageStore.deleteCurrent()
         preferencesStore.importPortable(portablePreferences("SYSTEM", "initial"))
@@ -88,7 +85,7 @@ class BackupRepositoryIntegrationTest {
     }
 
     @Test
-    fun encryptedRoundTrip_restoresAllTablesPreferencesAndImageWithRemappedForeignKeys() = runBlocking {
+    fun bundleRoundTrip_restoresAllTablesPreferencesAndImageWithRemappedForeignKeys() = runBlocking {
         seedCompleteRoomState()
         val sourcePreferences = portablePreferences("RU", "source")
         preferencesStore.importPortable(sourcePreferences)
@@ -100,8 +97,7 @@ class BackupRepositoryIntegrationTest {
         visionImageStore.writeCurrent(sourceImage)
 
         val sourceBundle = repository.exportBundle()
-        val encrypted = repository.exportEncrypted(PASSWORD)
-        val preview = repository.previewEncrypted(encrypted, PASSWORD)
+        val preview = repository.previewBundle(sourceBundle)
         assertEquals(6, preview.recordCounts.total)
         assertTrue(preview.hasVisionImage)
 
@@ -117,7 +113,7 @@ class BackupRepositoryIntegrationTest {
         }
         preferencesStore.setNotificationPermissionRequested(true)
         preferencesStore.markPersonalDebtAutoMessageSent(99L, MessagingChannel.SMS)
-        repository.importEncrypted(encrypted, PASSWORD)
+        repository.importBundle(sourceBundle)
 
         val goal = database.savingsGoalDao().getAllGoalsOnce().single()
         val debtor = database.debtorDao().getAllDebtorsOnce().single()
@@ -175,7 +171,7 @@ class BackupRepositoryIntegrationTest {
     }
 
     @Test
-    fun encryptedRoundTrip_restoresGoalKindTasksAndNotesAndClearsStaleNotes() = runBlocking {
+    fun bundleRoundTrip_restoresGoalKindTasksAndNotesAndClearsStaleNotes() = runBlocking {
         val goalId = database.savingsGoalDao().insert(
             SavingsGoalEntity(
                 syncId = "goal-sync",
@@ -218,7 +214,7 @@ class BackupRepositoryIntegrationTest {
             ),
         )
         preferencesStore.importPortable(portablePreferences("RU", "source"))
-        val encrypted = repository.exportEncrypted(PASSWORD)
+        val bundle = repository.exportBundle()
 
         database.financeNoteDao().insertNote(
             FinanceNoteEntity(
@@ -229,7 +225,7 @@ class BackupRepositoryIntegrationTest {
                 updatedAt = 1L,
             ),
         )
-        repository.importEncrypted(encrypted, PASSWORD)
+        repository.importBundle(bundle)
 
         val goal = database.savingsGoalDao().getAllGoalsOnce().single()
         assertEquals("ACTION", goal.kind)
@@ -247,20 +243,6 @@ class BackupRepositoryIntegrationTest {
         assertEquals(30_000L, line.amountCents)
         assertEquals(22L, line.occurredAt)
         assertEquals(note.id, line.noteId)
-    }
-
-    @Test
-    fun wrongPassword_doesNotMutateAnyState() = runBlocking {
-        seedCompleteRoomState()
-        preferencesStore.importPortable(portablePreferences("RU", "original"))
-        val encrypted = repository.exportEncrypted(PASSWORD)
-        val before = repository.exportBundle()
-
-        assertFails<BackupAuthenticationException> {
-            repository.importEncrypted(encrypted, "wrong".toCharArray())
-        }
-
-        assertPayloadEquals(before, repository.exportBundle())
     }
 
     @Test
@@ -305,14 +287,16 @@ class BackupRepositoryIntegrationTest {
     }
 
     @Test
-    fun corruptDecryptedBundle_doesNotMutateAnyState() = runBlocking {
+    fun corruptBundle_doesNotMutateAnyState() = runBlocking {
         seedCompleteRoomState()
         preferencesStore.importPortable(portablePreferences("RU", "original"))
         val before = repository.exportBundle()
-        val corruptEnvelope = crypto.encrypt("{not-json".toByteArray(), PASSWORD)
+        val corrupt = before.copy(
+            debtors = before.debtors.map { it.copy(syncId = "") },
+        )
 
-        assertFails<BackupFormatException> {
-            repository.importEncrypted(corruptEnvelope, PASSWORD)
+        assertFails<BackupValidationException> {
+            repository.importBundle(corrupt)
         }
 
         assertPayloadEquals(before, repository.exportBundle())
@@ -452,7 +436,6 @@ class BackupRepositoryIntegrationTest {
             preferencesStore = preferencesStore,
             visionImageStorage = imageStorage,
             codec = codec,
-            crypto = crypto,
             appVersionName = "test",
             currentTimeMillis = { 1_753_478_400_000L },
         )
@@ -461,7 +444,6 @@ class BackupRepositoryIntegrationTest {
             preferencesStore = preferencesStore,
             visionImageStorage = imageStorage,
             codec = codec,
-            crypto = crypto,
             postRestoreReconciler = postRestoreReconciler,
         )
         return BackupRepositoryImpl(exporter, importer)
@@ -645,8 +627,4 @@ class BackupRepositoryIntegrationTest {
         val expenses: List<ExpenseEntity>,
         val luckEntries: List<LuckDiaryEntryEntity>,
     )
-
-    private companion object {
-        val PASSWORD = "correct horse battery staple".toCharArray()
-    }
 }

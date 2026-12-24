@@ -6,7 +6,6 @@ import android.content.pm.ApplicationInfo
 import android.os.StrictMode
 import android.util.Log
 import com.example.money.di.AppContainer
-import com.example.money.data.backup.GoogleDriveAuthorizationManager
 import com.example.money.data.backup.LocalBackupDocumentGateway
 import com.example.money.data.locale.AppLanguageManager
 import com.example.money.data.locale.AppLanguageStorage
@@ -23,7 +22,6 @@ import com.example.money.domain.repository.BackupRepository
 import com.example.money.domain.repository.DebtorRepository
 import com.example.money.domain.repository.FinanceSnapshotRepository
 import com.example.money.domain.repository.GoalRepository
-import com.example.money.domain.backup.BackupStorageProvider
 import com.example.money.calendar.DebtCalendarSyncService
 import com.example.money.notification.DebtReminderScheduler
 import com.example.money.notification.PersonalDebtMessageScheduler
@@ -75,8 +73,6 @@ class MoneyApplication : Application() {
     val backupStateStore get() = container.backupStateStore
     val localBackupDocumentGateway: LocalBackupDocumentGateway
         get() = container.localBackupDocumentGateway
-    val googleDriveAuthorizationManager: GoogleDriveAuthorizationManager
-        get() = container.googleDriveAuthorizationManager
     val luckDiaryRepository: com.example.money.domain.repository.LuckDiaryRepository
         get() = container.luckDiaryRepository
     val noteRepository: com.example.money.domain.repository.NoteRepository
@@ -89,9 +85,6 @@ class MoneyApplication : Application() {
         get() = container.personalDebtMessageScheduler
     val stagedDeleteCoordinator get() = container.stagedDeleteCoordinator
     val trashStore get() = container.trashStore
-
-    fun googleDriveBackupStorageProvider(accessToken: String): BackupStorageProvider =
-        container.googleDriveBackupStorageProvider(accessToken)
 
     private val widgetGoalRepository: WidgetGoalRepository by lazy {
         WidgetGoalRepository(this)
@@ -166,7 +159,6 @@ class MoneyApplication : Application() {
         syncAutopilotSchedule()
         syncWeeklyCheckInSchedule()
         syncVoiceReportSchedule()
-        syncAutomaticBackupSchedule()
         startPeerSync()
     }
 
@@ -203,16 +195,6 @@ class MoneyApplication : Application() {
     private fun syncVoiceReportSchedule() {
         applicationScope.launch {
             VoiceReportScheduler.syncSchedule(this@MoneyApplication)
-        }
-    }
-
-    private fun syncAutomaticBackupSchedule() {
-        applicationScope.launch {
-            val settings = container.backupStateStore.settings.first()
-            container.automaticBackupScheduler.syncSchedule(
-                enabled = settings.automaticBackupEnabled,
-                wifiOnly = settings.wifiOnly,
-            )
         }
     }
 

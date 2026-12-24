@@ -15,7 +15,7 @@ Canonical product and domain terms for Money, plus naming rules.
 | `Trash` | Корзина | Soft-deleted items, kept 30 days |
 | Home | Главная / «Финансы» | Main screen |
 | Calendar | Календарь | Debt due-date calendar tab |
-| Backup | Резервные копии | Local file or Google Drive («Google Диск») |
+| Backup | Резервные копии | Local PDF, TXT, or Excel file the user can open and read |
 | Mode: `PERSONAL` | Личный | Default mode (`AppMode`) |
 | Mode: `PROFESSIONAL` | Профессиональный / «Работа» | Client work mode |
 | `Finora` | — | Legacy name; do not use for new code |
