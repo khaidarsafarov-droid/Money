@@ -42,6 +42,10 @@ class VoiceReportEngine(
     suspend fun runScheduledReport(): VoiceReportOutcome {
         val settings = preferencesStore.voiceReportSettings.first()
         if (!settings.enabled) return VoiceReportOutcome.SkippedDisabled
+        val app = context.applicationContext as? MoneyApplication
+        if (app != null && !app.container.premiumFeatureGate.isPremium()) {
+            return VoiceReportOutcome.SkippedDisabled
+        }
 
         val today = todayIso()
         if (settings.lastAppOpenDate == today) {

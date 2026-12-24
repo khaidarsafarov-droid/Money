@@ -21,6 +21,18 @@ check(!hasAnyReleaseSigning || hasReleaseSigning) {
     "Release signing requires all MONEY_RELEASE_* environment variables"
 }
 
+val devLicensePublicKeyHex =
+    "ec5491fcc2fdb681b4127bb5f208d252b2b55f299c1293489c292da1b6f2e5d4"
+val licensePublicKey = providers.environmentVariable("MONEY_LICENSE_PUBLIC_KEY").orNull
+    ?: providers.gradleProperty("money.licensePublicKey").orNull
+    ?: providers.gradleProperty("MONEY_LICENSE_PUBLIC_KEY").orNull
+    ?: ""
+val licensePublicKeyConfigured = licensePublicKey.isNotBlank()
+val resolvedLicensePublicKey = licensePublicKey.ifBlank { devLicensePublicKeyHex }
+
+fun quotedBuildConfig(value: String): String =
+    "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+
 android {
     namespace = "com.example.money"
     compileSdk {
@@ -42,6 +54,11 @@ android {
         buildConfigField("String", "BILLING_STORE", "\"play\"")
         buildConfigField("String", "RUSTORE_CONSOLE_APP_ID", "\"\"")
         buildConfigField("String", "RUSTORE_PAY_SCHEME", "\"money-rustore\"")
+        buildConfigField("String", "RUSTORE_DEEPLINK_SCHEME", "\"money-rustore\"")
+        buildConfigField("String", "LICENSE_PUBLIC_KEY", quotedBuildConfig(resolvedLicensePublicKey))
+        buildConfigField("boolean", "LICENSE_PUBLIC_KEY_PRODUCTION", licensePublicKeyConfigured.toString())
+        manifestPlaceholders["rustoreConsoleAppId"] = ""
+        manifestPlaceholders["rustorePayScheme"] = "money-rustore"
     }
 
     flavorDimensions += "store"
@@ -56,8 +73,17 @@ android {
             buildConfigField("String", "BILLING_STORE", "\"rustore\"")
             val rustoreAppId = providers.environmentVariable("MONEY_RUSTORE_CONSOLE_APP_ID").orNull
                 ?: providers.gradleProperty("money.rustoreConsoleAppId").orNull
+                ?: providers.gradleProperty("MONEY_RUSTORE_CONSOLE_APP_ID").orNull
                 ?: ""
-            buildConfigField("String", "RUSTORE_CONSOLE_APP_ID", "\"$rustoreAppId\"")
+            val rustoreScheme = providers.environmentVariable("MONEY_RUSTORE_DEEPLINK_SCHEME").orNull
+                ?: providers.gradleProperty("money.rustoreDeeplinkScheme").orNull
+                ?: providers.gradleProperty("MONEY_RUSTORE_DEEPLINK_SCHEME").orNull
+                ?: "money-rustore"
+            buildConfigField("String", "RUSTORE_CONSOLE_APP_ID", quotedBuildConfig(rustoreAppId))
+            buildConfigField("String", "RUSTORE_PAY_SCHEME", quotedBuildConfig(rustoreScheme))
+            buildConfigField("String", "RUSTORE_DEEPLINK_SCHEME", quotedBuildConfig(rustoreScheme))
+            manifestPlaceholders["rustoreConsoleAppId"] = rustoreAppId
+            manifestPlaceholders["rustorePayScheme"] = rustoreScheme
         }
     }
 
@@ -171,6 +197,7 @@ dependencies {
     implementation(libs.androidx.security.crypto)
     implementation(libs.bouncycastle.bcprov)
     "playImplementation"(libs.billing.ktx)
+    "rustoreImplementation"(libs.rustore.pay)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)

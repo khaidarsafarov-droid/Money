@@ -19,6 +19,7 @@ import com.example.money.domain.premium.AccessDecision
 import com.example.money.domain.premium.OfflineFx
 import com.example.money.domain.premium.OfflineFxRates
 import com.example.money.domain.premium.PaywallSource
+import com.example.money.domain.premium.isEffectivelyPremium
 import com.example.money.domain.util.Formatters
 import com.example.money.ui.theme.MoneySpacing
 import kotlinx.coroutines.launch
@@ -38,7 +39,7 @@ fun MultiCurrencySummary(
     )
     val openPaywall = LocalOpenPaywall.current
     val scope = rememberCoroutineScope()
-    val premium = entitlement.isPremium && entitlement.integrityOk
+    val premium = entitlement.isEffectivelyPremium(System.currentTimeMillis())
     val rates = OfflineFxRates(usdToTjs = usd, rubToTjs = rub)
     val totalTjs = debtors
         .filter { !it.isPaid && it.debtType == DebtType.CREDITOR }

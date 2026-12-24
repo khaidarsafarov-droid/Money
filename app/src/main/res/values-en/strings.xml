@@ -908,6 +908,12 @@
     <string name="premium_lock_biometric">Biometrics</string>
     <string name="premium_lock_unlock">Unlock</string>
     <string name="premium_lock_wrong_pin">Wrong PIN</string>
+    <string name="premium_lock_pin_required">Set a PIN of 4 or more digits before turning on the lock.</string>
+    <string name="premium_lock_pin_hint">App lock requires a PIN of at least 4 digits.</string>
+    <string name="premium_fx_locked">Custom USD and RUB rates are available in Premium.</string>
+    <string name="premium_sync_title">Sync and voice reports</string>
+    <string name="premium_sync_toggle">Local device sync</string>
+    <string name="premium_voice_toggle">Voice reports</string>
     <string name="paywall_close">Close</string>
     <string name="paywall_title_default">Money Premium</string>
     <string name="paywall_title_clients">More clients</string>

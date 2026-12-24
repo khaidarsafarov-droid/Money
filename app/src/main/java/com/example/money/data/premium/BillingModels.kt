@@ -31,4 +31,5 @@ interface BillingGateway {
     suspend fun launchPurchase(plan: SubscriptionPlan, activity: Any?)
     suspend fun restorePurchases()
     suspend fun activateOfflineLicense(rawKey: String): Boolean
+    fun handleStoreIntent(intent: Any?, firstCreate: Boolean = false) = Unit
 }

@@ -86,6 +86,7 @@ class EntitlementStore(
             prefs[KEY_PDF] = state.freePdfXlsxExportsUsed
             prefs[KEY_RECEIPTS] = state.freeReceiptsUsed
             prefs[KEY_LICENSE] = state.offlineLicensePayload
+            prefs[KEY_PURCHASE_TOKEN] = state.purchaseToken
             prefs[KEY_HMAC] = signature
         }
     }
@@ -104,6 +105,7 @@ class EntitlementStore(
             freePdfXlsxExportsUsed = prefs[KEY_PDF] ?: 0,
             freeReceiptsUsed = prefs[KEY_RECEIPTS] ?: 0,
             offlineLicensePayload = prefs[KEY_LICENSE].orEmpty(),
+            purchaseToken = prefs[KEY_PURCHASE_TOKEN].orEmpty(),
         )
         val storedMac = prefs[KEY_HMAC]
         if (storedMac.isNullOrBlank()) {
@@ -141,6 +143,7 @@ class EntitlementStore(
         private val KEY_PDF = intPreferencesKey("free_pdf_xlsx_exports_used")
         private val KEY_RECEIPTS = intPreferencesKey("free_receipts_used")
         private val KEY_LICENSE = stringPreferencesKey("offline_license_payload")
+        private val KEY_PURCHASE_TOKEN = stringPreferencesKey("purchase_token")
         private val KEY_HMAC = stringPreferencesKey("hmac")
 
         fun canonicalPayload(state: EntitlementState): String = listOf(

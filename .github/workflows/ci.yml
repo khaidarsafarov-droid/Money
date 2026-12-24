@@ -29,7 +29,7 @@ jobs:
       - name: Install Android 36 platform
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Run lint, JVM tests, and assemble debug APK
-        run: ./gradlew :app:lintPlayDebug :app:testPlayDebugUnitTest :app:assemblePlayDebug :app:assembleRustoreDebug :benchmark:assemble
+        run: ./gradlew :app:lintPlayDebug :app:testPlayDebugUnitTest :app:testRustoreDebugUnitTest :app:assemblePlayDebug :app:assembleRustoreDebug :benchmark:assemble
       - name: Release build keeps R8 and the baseline profile
         run: |
           ./gradlew :app:assemblePlayRelease

@@ -28,6 +28,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.money.MoneyApplication
 import com.example.money.R
 import com.example.money.data.premium.AppLockMode
+import com.example.money.data.premium.AppLockPinPolicy
+import com.example.money.domain.premium.AccessDecision
 import com.example.money.domain.premium.PaywallSource
 import com.example.money.domain.premium.isEffectivelyPremium
 import com.example.money.ui.components.MoneyScreenScaffold
@@ -51,16 +53,22 @@ fun PremiumSettingsScreen(
     val shopName by app.preferencesStore.businessDisplayName.collectAsStateWithLifecycle("")
     val usdRate by app.preferencesStore.usdToTjsRate.collectAsStateWithLifecycle(10.80)
     val rubRate by app.preferencesStore.rubToTjsRate.collectAsStateWithLifecycle(0.12)
+    val peerSyncEnabled by app.preferencesStore.peerSyncEnabled.collectAsStateWithLifecycle(false)
+    val voiceSettings by app.preferencesStore.voiceReportSettings.collectAsStateWithLifecycle(
+        com.example.money.voice.VoiceReportSettings(),
+    )
     val premium = entitlement.isEffectivelyPremium(System.currentTimeMillis())
     val scope = rememberCoroutineScope()
     var license by remember { mutableStateOf("") }
     var licenseMessage by remember { mutableStateOf<String?>(null) }
     var pin by remember { mutableStateOf("") }
+    var lockHint by remember { mutableStateOf<String?>(null) }
     var shopDraft by remember(shopName) { mutableStateOf(shopName) }
     var usdDraft by remember(usdRate) { mutableStateOf(usdRate.toString()) }
     var rubDraft by remember(rubRate) { mutableStateOf(rubRate.toString()) }
     val licenseOk = stringResource(R.string.license_activated)
     val licenseBad = stringResource(R.string.license_invalid)
+    val pinRequired = stringResource(R.string.premium_lock_pin_required)
 
     MoneyScreenScaffold(
         title = stringResource(R.string.premium_settings_title),
@@ -126,53 +134,80 @@ fun PremiumSettingsScreen(
             }
             MoneyTonalCard {
                 Text(stringResource(R.string.premium_fx_title), fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(
-                    value = usdDraft,
-                    onValueChange = { usdDraft = it },
-                    label = { Text(stringResource(R.string.premium_fx_usd)) },
-                    modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
-                )
-                OutlinedTextField(
-                    value = rubDraft,
-                    onValueChange = { rubDraft = it },
-                    label = { Text(stringResource(R.string.premium_fx_rub)) },
-                    modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
-                )
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            app.preferencesStore.setOfflineFxRates(
-                                usdDraft.toDoubleOrNull() ?: 10.80,
-                                rubDraft.toDoubleOrNull() ?: 0.12,
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
-                ) { Text(stringResource(R.string.action_save)) }
+                if (!premium) {
+                    Text(
+                        text = stringResource(R.string.premium_fx_locked),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = MoneySpacing.sm),
+                    )
+                    Button(
+                        onClick = { onOpenPaywall(PaywallSource.MULTI_CURRENCY) },
+                        modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
+                    ) { Text(stringResource(R.string.premium_open_paywall)) }
+                } else {
+                    OutlinedTextField(
+                        value = usdDraft,
+                        onValueChange = { usdDraft = it },
+                        label = { Text(stringResource(R.string.premium_fx_usd)) },
+                        modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
+                    )
+                    OutlinedTextField(
+                        value = rubDraft,
+                        onValueChange = { rubDraft = it },
+                        label = { Text(stringResource(R.string.premium_fx_rub)) },
+                        modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                app.preferencesStore.setOfflineFxRates(
+                                    usdDraft.toDoubleOrNull() ?: 10.80,
+                                    rubDraft.toDoubleOrNull() ?: 0.12,
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
+                    ) { Text(stringResource(R.string.action_save)) }
+                }
             }
             MoneyTonalCard {
                 Text(stringResource(R.string.premium_lock_title), fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = pin,
-                    onValueChange = { pin = it.filter(Char::isDigit).take(8) },
+                    onValueChange = {
+                        pin = it.filter(Char::isDigit).take(8)
+                        lockHint = null
+                    },
                     label = { Text(stringResource(R.string.premium_lock_pin)) },
                     modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
                 )
+                Text(
+                    text = stringResource(R.string.premium_lock_pin_hint),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = MoneySpacing.xs),
+                )
+                lockHint?.let {
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = MoneySpacing.xs),
+                    )
+                }
                 LockModeRow(
                     label = stringResource(R.string.premium_lock_app),
                     checked = lock.mode == AppLockMode.ENTIRE_APP,
                     onCheckedChange = { enabled ->
                         scope.launch {
-                            if (enabled && app.container.premiumFeatureGate.canEnableAppLock(true)
-                                is com.example.money.domain.premium.AccessDecision.RequiresPremium
-                            ) {
-                                onOpenPaywall(PaywallSource.APP_LOCK)
-                            } else {
-                                if (enabled && pin.length >= 4) app.container.appLockStore.setPin(pin)
-                                app.container.appLockStore.setMode(
-                                    if (enabled) AppLockMode.ENTIRE_APP else AppLockMode.OFF,
-                                )
-                            }
+                            applyLockMode(
+                                app = app,
+                                enabled = enabled,
+                                target = AppLockMode.ENTIRE_APP,
+                                pinDraft = pin,
+                                pinAlreadySet = lock.pinSet,
+                                onNeedPremium = { onOpenPaywall(PaywallSource.APP_LOCK) },
+                                onNeedPin = { lockHint = pinRequired },
+                            )
                         }
                     },
                 )
@@ -181,16 +216,15 @@ fun PremiumSettingsScreen(
                     checked = lock.mode == AppLockMode.BUSINESS_MODE,
                     onCheckedChange = { enabled ->
                         scope.launch {
-                            if (enabled && app.container.premiumFeatureGate.canEnableAppLock(true)
-                                is com.example.money.domain.premium.AccessDecision.RequiresPremium
-                            ) {
-                                onOpenPaywall(PaywallSource.APP_LOCK)
-                            } else {
-                                if (enabled && pin.length >= 4) app.container.appLockStore.setPin(pin)
-                                app.container.appLockStore.setMode(
-                                    if (enabled) AppLockMode.BUSINESS_MODE else AppLockMode.OFF,
-                                )
-                            }
+                            applyLockMode(
+                                app = app,
+                                enabled = enabled,
+                                target = AppLockMode.BUSINESS_MODE,
+                                pinDraft = pin,
+                                pinAlreadySet = lock.pinSet,
+                                onNeedPremium = { onOpenPaywall(PaywallSource.APP_LOCK) },
+                                onNeedPin = { lockHint = pinRequired },
+                            )
                         }
                     },
                 )
@@ -205,8 +239,66 @@ fun PremiumSettingsScreen(
                     },
                 )
             }
+            MoneyTonalCard {
+                Text(stringResource(R.string.premium_sync_title), fontWeight = FontWeight.SemiBold)
+                LockModeRow(
+                    label = stringResource(R.string.premium_sync_toggle),
+                    checked = peerSyncEnabled,
+                    onCheckedChange = { enabled ->
+                        scope.launch {
+                            val decision = app.container.premiumFeatureGate.canEnablePeerSync(enabled)
+                            if (decision is AccessDecision.RequiresPremium) {
+                                onOpenPaywall(decision.source)
+                            } else {
+                                app.preferencesStore.setPeerSyncEnabled(enabled)
+                            }
+                        }
+                    },
+                )
+                LockModeRow(
+                    label = stringResource(R.string.premium_voice_toggle),
+                    checked = voiceSettings.enabled,
+                    onCheckedChange = { enabled ->
+                        scope.launch {
+                            val decision = app.container.premiumFeatureGate.canEnableVoiceReports(enabled)
+                            if (decision is AccessDecision.RequiresPremium) {
+                                onOpenPaywall(decision.source)
+                            } else {
+                                app.preferencesStore.updateVoiceReportSettings { it.copy(enabled = enabled) }
+                            }
+                        }
+                    },
+                )
+            }
         }
     }
+}
+
+internal suspend fun applyLockMode(
+    app: MoneyApplication,
+    enabled: Boolean,
+    target: AppLockMode,
+    pinDraft: String,
+    pinAlreadySet: Boolean,
+    onNeedPremium: () -> Unit,
+    onNeedPin: () -> Unit,
+) {
+    if (enabled && app.container.premiumFeatureGate.canEnableAppLock(true) is AccessDecision.RequiresPremium) {
+        onNeedPremium()
+        return
+    }
+    if (!enabled) {
+        app.container.appLockStore.setMode(AppLockMode.OFF)
+        return
+    }
+    if (!AppLockPinPolicy.canEnableLock(pinDraft, pinAlreadySet)) {
+        onNeedPin()
+        return
+    }
+    if (pinDraft.length >= AppLockPinPolicy.MIN_PIN_LENGTH) {
+        app.container.appLockStore.setPin(pinDraft)
+    }
+    app.container.appLockStore.setMode(target)
 }
 
 @Composable

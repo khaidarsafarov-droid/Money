@@ -24,6 +24,7 @@ class OfflineLicenseActivator(
                         freePdfXlsxExportsUsed = current.freePdfXlsxExportsUsed,
                         freeReceiptsUsed = current.freeReceiptsUsed,
                         offlineLicensePayload = rawKey.trim(),
+                        purchaseToken = current.purchaseToken,
                     ),
                 )
                 true

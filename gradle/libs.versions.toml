@@ -31,6 +31,7 @@ billing = "7.1.1"
 biometric = "1.1.0"
 securityCrypto = "1.1.0-alpha06"
 bouncycastle = "1.78.1"
+rustorePay = "11.3.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -82,6 +83,7 @@ billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", versi
 androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 androidx-security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "securityCrypto" }
 bouncycastle-bcprov = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
+rustore-pay = { group = "ru.rustore.sdk", name = "pay", version.ref = "rustorePay" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
