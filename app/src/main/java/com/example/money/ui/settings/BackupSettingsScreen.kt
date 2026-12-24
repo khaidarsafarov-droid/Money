@@ -26,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -62,6 +63,7 @@ private sealed interface BackupPasswordAction {
 fun BackupSettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSync: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as MoneyApplication
@@ -315,6 +317,11 @@ fun BackupSettingsScreen(
             }
             item {
                 LastBackupCard(state)
+            }
+            item {
+                TextButton(onClick = onOpenSync, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.sync_settings_title))
+                }
             }
             if (state.remoteFiles.isNotEmpty()) {
                 item {

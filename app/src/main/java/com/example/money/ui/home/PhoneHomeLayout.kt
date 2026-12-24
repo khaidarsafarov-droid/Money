@@ -10,7 +10,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -112,8 +111,8 @@ import com.example.money.ui.budget.AddExpenseDialog
 import com.example.money.ui.budget.AddTransferDialog
 import com.example.money.ui.budget.BudgetActionResult
 import com.example.money.ui.budget.BudgetViewModel
-import com.example.money.ui.components.EmptyIllustration
-import com.example.money.ui.components.EmptyStateMessage
+import androidx.compose.material.icons.rounded.Flag
+import com.example.money.ui.components.MoneyEmptyState
 import com.example.money.ui.components.GoalListItem
 import com.example.money.ui.components.HomePreviewCards
 import com.example.money.ui.components.GoalsSectionSummary
@@ -151,6 +150,7 @@ internal fun PhoneHomeLayout(
     topBar: @Composable () -> Unit,
     floatingActionButton: @Composable () -> Unit,
     listState: androidx.compose.foundation.lazy.LazyListState,
+    goalsListState: androidx.compose.foundation.lazy.LazyListState,
     selectedTab: Int,
     onTabSelected: (Int) -> Unit,
     goals: List<SavingsGoal>,
@@ -193,6 +193,8 @@ internal fun PhoneHomeLayout(
     onOpenAutopilotSettings: () -> Unit,
     onOpenCalendarSettings: () -> Unit,
     onOpenDebtNotificationSettings: () -> Unit,
+    onOpenReminders: () -> Unit = onOpenDebtNotificationSettings,
+    onOpenBetaTools: () -> Unit = {},
     onOpenBackupSettings: () -> Unit,
     onOpenSyncSettings: () -> Unit,
     onOpenIncomeIdeas: () -> Unit,
@@ -248,8 +250,8 @@ internal fun PhoneHomeLayout(
 ) {
     val contactContext = LocalContext.current
     val homeListState = rememberLazyListState()
-    val goalsListState = rememberLazyListState()
     var returnedPicker by remember { mutableStateOf(false) }
+    var historyExpanded by rememberSaveable { mutableStateOf(false) }
     var goalFilter by remember { mutableStateOf(com.example.money.ui.goal.GoalListFilter.ACTIVE) }
     val activeDebts = DebtorSort.sort(allDebtors.filter { !it.isPaid })
 
@@ -293,15 +295,7 @@ internal fun PhoneHomeLayout(
                     if (!motionEnabled) {
                         EnterTransition.None togetherWith ExitTransition.None
                     } else {
-                        fadeIn(
-                            tween(
-                                MoneyMotion.fadeIn,
-                                delayMillis = MoneyMotion.fadeOut,
-                                easing = MoneyMotion.emphasizedDecelerate,
-                            ),
-                        ) togetherWith fadeOut(
-                            tween(MoneyMotion.fadeOut, easing = MoneyMotion.emphasizedAccelerate),
-                        )
+                        fadeIn(tween(MoneyMotion.fadeIn)) togetherWith ExitTransition.None
                     }
                 },
                 label = "phoneHomeTab",
@@ -313,22 +307,13 @@ internal fun PhoneHomeLayout(
                 MorePage(
                     appMode = appMode,
                     onAppModeChange = onAppModeChange,
-                    onOpenNotes = { onTabSelected(HomeTab.Notes.ordinal) },
                     onOpenClients = onOpenClients,
-                    onOpenAdvisor = onOpenAdvisor,
                     onOpenBackupSettings = onOpenBackupSettings,
-                    onOpenIncomeIdeas = onOpenIncomeIdeas,
-                    onOpenVoiceSettings = onOpenVoiceSettings,
-                    onOpenAutopilotSettings = onOpenAutopilotSettings,
-                    onOpenCurrency = onOpenCurrency,
-                    onOpenAppLanguage = onOpenAppLanguage,
                     onOpenAppearanceSettings = onOpenAppearanceSettings,
-                    onOpenSyncSettings = onOpenSyncSettings,
                     onOpenPrivacySettings = onOpenPrivacySettings,
                     onOpenTrash = onOpenTrash,
-                    onOpenDebtNotificationSettings = onOpenDebtNotificationSettings,
-                    onOpenCalendarSettings = onOpenCalendarSettings,
-                    onOpenGoalHub = onOpenGoalHub,
+                    onOpenReminders = onOpenReminders,
+                    onOpenBetaTools = onOpenBetaTools,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
@@ -375,7 +360,7 @@ internal fun PhoneHomeLayout(
                     start = listPadding.calculateStartPadding(layoutDirection),
                     top = listPadding.calculateTopPadding(),
                     end = listPadding.calculateEndPadding(layoutDirection),
-                    bottom = listPadding.calculateBottomPadding() + 72.dp,
+                    bottom = listPadding.calculateBottomPadding() + 96.dp,
                 ),
             ) {
                 if (page == HomeTab.Home) {
@@ -434,7 +419,8 @@ internal fun PhoneHomeLayout(
                         transfers = transfers,
                         expenses = expenses,
                         goalActions = goalActions,
-                        onOpenAllOperations = null,
+                        onOpenAllOperations = { historyExpanded = true },
+                        historyLimit = if (historyExpanded) null else 5,
                         showNotificationPrompt = !notificationsEnabled,
                         onEnableNotifications = onRequestNotificationPermission,
                         onDismissNotificationPrompt = onDismissNotificationPrompt,
@@ -478,15 +464,16 @@ internal fun PhoneHomeLayout(
 
                 if (orderedGoals.isEmpty()) {
                     item {
-                        EmptyStateMessage(
+                        MoneyEmptyState(
                             title = stringResource(
                                 if (goals.isEmpty()) R.string.empty_goals_title else R.string.goal_filter_empty,
                             ),
-                            illustration = EmptyIllustration.Goals,
-                            modifier = Modifier.padding(
-                                horizontal = MoneySpacing.lg,
-                                vertical = MoneySpacing.sm,
+                            hint = stringResource(
+                                if (goals.isEmpty()) R.string.empty_goals_hint else R.string.empty_goals_filter_hint,
                             ),
+                            icon = Icons.Rounded.Flag,
+                            actionLabel = if (goals.isEmpty()) stringResource(R.string.empty_goals_action) else null,
+                            onAction = if (goals.isEmpty()) onAddGoal else null,
                         )
                     }
                 } else {

@@ -19,7 +19,6 @@ import com.example.money.settings.AppMode
 import com.example.money.settings.CurrencyRegion
 import com.example.money.ui.debtors.DebtReminderShare
 import com.example.money.domain.util.Formatters
-import java.util.Currency
 import java.util.concurrent.TimeUnit
 
 object DebtNotificationHelper {
@@ -113,7 +112,7 @@ object DebtNotificationHelper {
         if (!com.example.money.ui.util.NotificationPermissions.areEnabled(localized)) return false
 
         cancelLegacy(context, debtor.id)
-        val amount = money(localized, debtor.remainingAmountCents, currencyRegion)
+        val amount = money(debtor, currencyRegion)
         val dueDate = Formatters.shortDate(debtor.dateDue)
         val title = when (daysBefore) {
             3 -> localized.getString(R.string.notification_debt_advance_3d_title)
@@ -218,7 +217,7 @@ object DebtNotificationHelper {
         debtor: Debtor,
         currencyRegion: CurrencyRegion = Formatters.activeRegion,
     ): String {
-        val amount = money(context, debtor.remainingAmountCents, currencyRegion)
+        val amount = money(debtor, currencyRegion)
         val now = System.currentTimeMillis()
         val isOverdue = !debtor.isPaid && DebtDueDateUtils.isOverdue(debtor.dateDue, now)
         val daysOverdue = if (isOverdue) {
@@ -352,12 +351,9 @@ object DebtNotificationHelper {
         return context.createConfigurationContext(config)
     }
 
-    private fun money(context: Context, cents: Long, region: CurrencyRegion): String {
-        val locales = context.resources.configuration.locales
-        val locale = if (locales.isEmpty) java.util.Locale.getDefault() else locales[0]
-        val format = java.text.NumberFormat.getCurrencyInstance(locale)
-        format.currency = Currency.getInstance(region.currencyCode)
-        return format.format(cents / 100.0)
+    private fun money(debtor: Debtor, region: CurrencyRegion): String {
+        val code = debtor.currency.ifBlank { region.currencyCode }
+        return Formatters.currencyFromCents(debtor.remainingAmountCents, code)
     }
 
     private fun channelFor(debtor: Debtor, now: Long = System.currentTimeMillis()): String = when {

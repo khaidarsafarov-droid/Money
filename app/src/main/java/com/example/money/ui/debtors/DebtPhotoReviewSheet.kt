@@ -254,6 +254,9 @@ private fun DraftEditor(
                 } ?: row.amountText.ifBlank { stringResource(R.string.debt_import_amount) },
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                maxLines = 1,
+                softWrap = false,
                 color = if (row.amountUnsure || !row.selected) {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 } else {

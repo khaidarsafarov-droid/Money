@@ -1,6 +1,7 @@
 package com.example.money.ui.settings
 
 import android.os.Build
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -18,6 +19,10 @@ import com.example.money.ui.components.MoneySwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,11 +39,13 @@ import com.example.money.ui.components.MoneyScreenScaffold
 import com.example.money.ui.components.MoneyTonalCard
 import com.example.money.ui.theme.MoneySpacing
 import com.example.money.ui.util.withLightHaptic
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppearanceSettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenAppLanguage: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as MoneyApplication
@@ -47,6 +54,11 @@ fun AppearanceSettingsScreen(
     )
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val writeError by viewModel.writeError.collectAsStateWithLifecycle()
+    val currencyRegion by app.preferencesStore.currencyRegion.collectAsStateWithLifecycle(
+        com.example.money.settings.CurrencyRegion.US,
+    )
+    var showCurrencyPicker by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     AppearanceSettingsContent(
         settings = settings,
         writeError = writeError,
@@ -54,8 +66,20 @@ fun AppearanceSettingsScreen(
         onBack = onBack,
         onThemeMode = { mode -> viewModel.update { it.copy(themeMode = mode) } },
         onDynamicColor = { enabled -> viewModel.update { it.copy(dynamicColor = enabled) } },
+        onOpenCurrency = { showCurrencyPicker = true },
+        onOpenAppLanguage = onOpenAppLanguage,
         modifier = modifier,
     )
+    if (showCurrencyPicker) {
+        CurrencyPickerDialog(
+            selected = currencyRegion,
+            onDismiss = { showCurrencyPicker = false },
+            onSelect = { region ->
+                showCurrencyPicker = false
+                scope.launch { app.preferencesStore.setCurrencyRegion(region) }
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -67,6 +91,8 @@ fun AppearanceSettingsContent(
     onBack: () -> Unit,
     onThemeMode: (ThemeMode) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
+    onOpenCurrency: () -> Unit = {},
+    onOpenAppLanguage: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     MoneyScreenScaffold(
@@ -142,6 +168,24 @@ fun AppearanceSettingsContent(
                         enabled = dynamicColorSupported,
                     )
                 }
+            }
+            MoneyTonalCard {
+                Text(
+                    text = stringResource(R.string.currency_settings_title),
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenCurrency)
+                        .padding(vertical = MoneySpacing.sm),
+                )
+                Text(
+                    text = stringResource(R.string.app_language_menu),
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenAppLanguage)
+                        .padding(vertical = MoneySpacing.sm),
+                )
             }
             Text(
                 text = stringResource(R.string.appearance_brand_fallback_hint),

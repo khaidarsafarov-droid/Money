@@ -10,6 +10,6 @@ fun Color.harmonizeWith(themePrimary: Color, amount: Float = 0.18f): Color =
 val BrandIncomeLight = Color(0xFF0B6E5B)
 val BrandIncomeDark = Color(0xFF5FD3B3)
 val BrandExpenseLight = Color(0xFFB3261E)
-val BrandExpenseDark = Color(0xFFF2B8B5)
+val BrandExpenseDark = Color(0xFFF28B82)
 val BrandWarningLight = Color(0xFF8A5A00)
 val BrandWarningDark = Color(0xFFFFB95C)

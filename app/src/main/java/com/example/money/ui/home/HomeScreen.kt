@@ -133,6 +133,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import com.example.money.ui.theme.MoneySpacing
 import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.isTabletWidth
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.money.ui.util.HapticStrength
 import com.example.money.ui.util.vibrate
 import com.example.money.ui.util.vibrateShort
@@ -159,6 +161,8 @@ fun HomeScreen(
     onOpenAutopilotSettings: () -> Unit = {},
     onOpenCalendarSettings: () -> Unit = {},
     onOpenDebtNotificationSettings: () -> Unit = {},
+    onOpenReminders: () -> Unit = onOpenDebtNotificationSettings,
+    onOpenBetaTools: () -> Unit = {},
     onOpenBackupSettings: () -> Unit = {},
     onOpenSyncSettings: () -> Unit = {},
     onOpenGoalHub: () -> Unit = {},
@@ -168,6 +172,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val hapticFeedback = LocalHapticFeedback.current
     val debtorNotFoundMessage = stringResource(R.string.debtor_not_found)
     val calendarSyncFailedMessage = stringResource(R.string.calendar_sync_failed)
     val calendarRemovedMessage = stringResource(R.string.calendar_removed)
@@ -282,6 +287,7 @@ fun HomeScreen(
     var showAdvisorSheet by showAdvisorSheetState
     val showIncomeIdeasState = remember { mutableStateOf(false) }
     var showIncomeIdeas by showIncomeIdeasState
+    var showBetaTools by rememberSaveable { mutableStateOf(false) }
     val remindDebtorState = remember { mutableStateOf<Debtor?>(null) }
     var remindDebtor by remindDebtorState
 
@@ -305,6 +311,8 @@ fun HomeScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
+    val goalsListState = rememberLazyListState()
+    val tabletListState = rememberLazyListState()
     var openDebtSearch by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var showWorkClients by rememberSaveable { mutableStateOf(false) }
@@ -367,6 +375,7 @@ fun HomeScreen(
         goalViewModel = goalViewModel,
     )
     fun markDebtPaidWithUndo(debtor: Debtor) {
+        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         scope.launch {
             val paymentId = debtorsViewModel.markAsPaidReturningId(debtor.id) ?: return@launch
             offerUndo(
@@ -579,7 +588,8 @@ fun HomeScreen(
                 isTablet = isTablet,
                 tabletSection = tabletSection,
                 selectedTab = selectedTab,
-                listState = listState,
+                listState = if (isTablet) tabletListState else listState,
+                goalsListState = goalsListState,
                 importFromPhoto = importFromPhoto,
                 onAddDebtMenu = { showDebtAddMenu = true },
                 onAddDebtManual = { showAddDebtorDialog = true },
@@ -599,8 +609,17 @@ fun HomeScreen(
                 nestedScrollConnection = scrollBehavior.nestedScrollConnection,
                 section = tabletSection,
                 onSectionChange = { section ->
+                    if (section != tabletSection) {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
                     if (section != HomeSection.Notes) openNoteId = null
                     tabletSection = section
+                    selectedTab = when (section) {
+                        HomeSection.Home -> HomeTab.Home.ordinal
+                        HomeSection.Goals -> HomeTab.Goals.ordinal
+                        HomeSection.Debts -> HomeTab.Debts.ordinal
+                        HomeSection.Notes -> HomeTab.Notes.ordinal
+                    }
                 },
                 selection = tabletSelection,
                 onSelectionChange = { tabletSelection = it },
@@ -608,6 +627,7 @@ fun HomeScreen(
                 snackbarHostState = snackbarHostState,
                 topBar = topBar,
                 floatingActionButton = fab,
+                listState = tabletListState,
                 goals = goals,
                 goalActions = goalActions,
                 debtors = debtors,
@@ -671,6 +691,7 @@ fun HomeScreen(
                 onOpenAutopilotSettings = onOpenAutopilotSettings,
                 onOpenCalendarSettings = onOpenCalendarSettings,
                 onOpenDebtNotificationSettings = onOpenDebtNotificationSettings,
+                onOpenReminders = onOpenReminders,
                 onOpenBackupSettings = onOpenBackupSettings,
                 onOpenSyncSettings = onOpenSyncSettings,
                 onOpenVoiceSettings = onOpenVoiceSettings,
@@ -735,6 +756,7 @@ fun HomeScreen(
                 topBar = topBar,
                 floatingActionButton = fab,
                 listState = listState,
+                goalsListState = goalsListState,
                 selectedTab = selectedTab,
                 onTabSelected = { tab ->
                     if (tab != selectedTab) vibrate(context, HapticStrength.MEDIUM)
@@ -801,6 +823,8 @@ fun HomeScreen(
                 onOpenAutopilotSettings = onOpenAutopilotSettings,
                 onOpenCalendarSettings = onOpenCalendarSettings,
                 onOpenDebtNotificationSettings = onOpenDebtNotificationSettings,
+                onOpenReminders = onOpenReminders,
+                onOpenBetaTools = { showBetaTools = true },
                 onOpenBackupSettings = onOpenBackupSettings,
                 onOpenSyncSettings = onOpenSyncSettings,
                 onOpenIncomeIdeas = { showIncomeIdeas = true },
@@ -1088,8 +1112,29 @@ fun HomeScreen(
         },
     )
 
+    if (showBetaTools) {
+        BetaToolsScreen(
+            onBack = { showBetaTools = false },
+            onOpenNotes = {
+                showBetaTools = false
+                selectedTab = HomeTab.Notes.ordinal
+            },
+            onOpenAdvisor = {
+                showBetaTools = false
+                showAdvisorSheet = true
+            },
+            onOpenIncomeIdeas = {
+                showBetaTools = false
+                showIncomeIdeas = true
+            },
+            onOpenVoiceSettings = onOpenVoiceSettings,
+            onOpenAutopilotSettings = onOpenAutopilotSettings,
+        )
+    }
+
     BackHandler(
-        enabled = showAddSheet ||
+        enabled = showBetaTools ||
+            showAddSheet ||
             showDebtAddMenu ||
             historyDebtorState.value != null ||
             photoImport.getLines() != null,
@@ -1099,6 +1144,7 @@ fun HomeScreen(
             showDebtAddMenu -> showDebtAddMenu = false
             showAddSheet -> showAddSheet = false
             historyDebtorState.value != null -> historyDebtorState.value = null
+            showBetaTools -> showBetaTools = false
         }
     }
     }

@@ -125,16 +125,17 @@ fun GoalListItem(
 
             Text(
                 text = if (isMoney) {
-                    Formatters.currencyFromCents(goal.currentAmountCents, hide = hideAmounts)
+                    Formatters.currencyFromCents(goal.currentAmountCents, goal.currency, hide = hideAmounts)
                 } else if (goal.actionTotal > 0) {
                     stringResource(R.string.goal_action_progress, goal.actionDone, goal.actionTotal)
                 } else {
                     stringResource(R.string.goal_kind_action)
                 },
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
         }
     }

@@ -16,6 +16,7 @@ internal fun HomeFab(
     tabletSection: HomeSection,
     selectedTab: Int,
     listState: LazyListState,
+    goalsListState: LazyListState = listState,
     importFromPhoto: Boolean,
     onAddDebtMenu: () -> Unit,
     onAddDebtManual: () -> Unit,
@@ -29,12 +30,21 @@ internal fun HomeFab(
         plusActionFor(HomeTab.entries[selectedTab])
     }
     val showFab = if (isTablet) {
-        true
+        tabletSection == HomeSection.Debts ||
+            tabletSection == HomeSection.Goals ||
+            tabletSection == HomeSection.Notes
     } else {
         showsPageFab(HomeTab.entries.getOrElse(selectedTab) { HomeTab.Home }, tablet = false)
     }
-    val fabExpanded by remember {
-        derivedStateOf { listState.firstVisibleItemIndex == 0 }
+    val scrollState = if (!isTablet && HomeTab.entries.getOrElse(selectedTab) { HomeTab.Home } == HomeTab.Goals) {
+        goalsListState
+    } else {
+        listState
+    }
+    val fabExpanded by remember(scrollState) {
+        derivedStateOf {
+            scrollState.firstVisibleItemIndex == 0 && scrollState.firstVisibleItemScrollOffset == 0
+        }
     }
     if (showFab) {
         MoneyExtendedFab(

@@ -43,7 +43,18 @@ class HomeBackNavigationTest {
             HomeBackTarget.TabToHome,
             homeBackTarget(HomeTab.More, null, DebtTab.OwesMe, false, tablet = false),
         )
-        assertTrue(homeShowsBackButton(HomeBackTarget.TabToHome))
+        assertFalse(homeShowsBackButton(HomeBackTarget.TabToHome))
+        assertFalse(
+            homeShowsBackButton(
+                homeBackTarget(HomeTab.Debts, null, DebtTab.OwesMe, false, tablet = false),
+            ),
+        )
+        assertFalse(
+            homeShowsBackButton(
+                homeBackTarget(HomeTab.Goals, null, DebtTab.OwesMe, false, tablet = false),
+            ),
+        )
+        assertTrue(homeShowsBackButton(HomeBackTarget.NotesToMore))
     }
 
     @Test

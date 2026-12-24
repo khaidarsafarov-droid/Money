@@ -56,11 +56,7 @@ import com.example.money.domain.util.Formatters
 
 private val directionTabs = listOf(DebtTab.OwesMe, DebtTab.IOwe)
 
-private val listFilters = listOf(
-    DebtorFilter.ACTIVE,
-    DebtorFilter.OVERDUE,
-    DebtorFilter.PAID,
-)
+private val listFilters = DebtorFilter.entries
 
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -162,6 +158,7 @@ fun DebtorFilterRow(
     modifier: Modifier = Modifier,
     hideFilters: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
+    chipHorizontalPadding: androidx.compose.ui.unit.Dp = 16.dp,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -171,18 +168,30 @@ fun DebtorFilterRow(
             leading()
         }
         if (!hideFilters) {
-            MoneyLiquidSwitcher(
-                labels = listFilters.map { option ->
-                    val label = stringResource(option.labelRes)
-                    if (option == DebtorFilter.OVERDUE && overdueCount > 0) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = chipHorizontalPadding),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(listFilters, key = { it.name }) { option ->
+                    val label = if (option == DebtorFilter.OVERDUE && overdueCount > 0) {
                         stringResource(R.string.debt_filter_overdue_count, overdueCount)
                     } else {
-                        label
+                        stringResource(option.labelRes)
                     }
-                },
-                selectedIndex = listFilters.indexOf(selectedFilter).coerceAtLeast(0),
-                onSelected = { index -> onFilterSelected(listFilters[index]) },
-            )
+                    MoneyFilterChip(
+                        selected = selectedFilter == option,
+                        onClick = { onFilterSelected(option) },
+                        label = {
+                            Text(
+                                text = label,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -202,6 +211,7 @@ internal fun DebtFilterAndSearch(
     sortMode: DebtorSortMode = DebtorSortMode.DUE_DATE,
     onSortModeChange: (DebtorSortMode) -> Unit = {},
     modifier: Modifier = Modifier,
+    horizontalInset: androidx.compose.ui.unit.Dp = 16.dp,
 ) {
     var searchOpen by remember { mutableStateOf(debtSearchQuery.isNotBlank()) }
     val showSearch = searchOpen || debtSearchQuery.isNotBlank()
@@ -234,17 +244,19 @@ internal fun DebtFilterAndSearch(
                         MoneyFilterChip(
                             selected = showClients,
                             onClick = toggle,
+                            modifier = Modifier.padding(start = horizontalInset),
                             label = {
                                 Text(
                                     text = stringResource(R.string.clients_title),
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
                                 )
                             },
                         )
                     }
                 },
                 modifier = Modifier.weight(1f),
+                chipHorizontalPadding = horizontalInset,
             )
             if (showSearch) {
                 IconButton(
@@ -265,6 +277,7 @@ internal fun DebtFilterAndSearch(
                 query = debtSearchQuery,
                 onQueryChange = onDebtSearchQueryChange,
                 requestFocus = openSearch,
+                modifier = Modifier.padding(horizontal = horizontalInset),
             )
         }
     }

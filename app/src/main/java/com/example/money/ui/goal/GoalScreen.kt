@@ -74,6 +74,7 @@ import com.example.money.ui.motion.MoneyLiquidSwitcher
 import com.example.money.ui.motion.MoneyMediaPreview
 import com.example.money.ui.motion.rememberDrawFraction
 import com.example.money.domain.util.Formatters
+import com.example.money.ui.util.localizedCategoryLabel
 import com.example.money.ui.util.InputValidators
 import com.example.money.ui.util.withLightHaptic
 @OptIn(ExperimentalMaterial3Api::class)
@@ -754,7 +755,7 @@ private fun DebtPickDialog(
                             onClick = { onPick(debtor) },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("${debtor.name} · ${Formatters.currencyFromCents(debtor.remainingAmountCents, hide = hideAmounts)}")
+                            Text("${debtor.name} · ${Formatters.currencyFromCents(debtor.remainingAmountCents, debtor.currency, hide = hideAmounts)}")
                         }
                     }
                 }
@@ -786,7 +787,7 @@ private fun LuckEntryRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(entry.note, style = MaterialTheme.typography.bodySmall)
             Text(
-                "${GoalChallengeEngines.luckCategoryLabel(entry.category)} · ${Formatters.shortDate(entry.entryDate)}",
+                "${localizedCategoryLabel(entry.category)} · ${Formatters.shortDate(entry.entryDate)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

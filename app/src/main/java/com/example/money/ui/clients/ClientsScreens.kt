@@ -214,7 +214,7 @@ fun ClientListScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 88.dp),
+                    contentPadding = PaddingValues(bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(clients, key = { it.id }, contentType = { "client" }) { client ->
@@ -294,7 +294,9 @@ internal fun ClientRow(
         Text(
             text = Formatters.currencyFromCents(client.debtCents, currency),
             fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
             maxLines = 1,
+            softWrap = false,
         )
         if (onQuickPayment != null) {
             TextButton(onClick = onQuickPayment) {
@@ -706,6 +708,9 @@ fun ClientDetailScreen(
                             Text(
                                 Formatters.currencyFromCents(debt.remainingAmountCents, currency),
                                 fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                                maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }

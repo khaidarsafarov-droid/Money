@@ -95,7 +95,7 @@ fun GoalTopUpSheet(
                         drawStopIndicator = {},
                     )
                     Text(
-                        text = Formatters.currencyFromCents(previewCurrent, hide = hideAmounts),
+                        text = Formatters.currencyFromCents(previewCurrent, goal.currency, hide = hideAmounts),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     AmountValue(

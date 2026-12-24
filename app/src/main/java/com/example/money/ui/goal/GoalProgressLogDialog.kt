@@ -82,8 +82,8 @@ fun GoalProgressLogDialog(
                 Text(
                     text = stringResource(
                         R.string.goal_saved_progress,
-                        Formatters.currencyFromCents(goal.currentAmountCents, hide = hideAmounts),
-                        Formatters.currencyFromCents(goal.targetAmountCents, hide = hideAmounts),
+                        Formatters.currencyFromCents(goal.currentAmountCents, goal.currency, hide = hideAmounts),
+                        Formatters.currencyFromCents(goal.targetAmountCents, goal.currency, hide = hideAmounts),
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                 )

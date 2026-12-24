@@ -60,8 +60,11 @@ import com.example.money.domain.util.HomeDebtStatusEngine
 import com.example.money.ui.components.EmptyIllustration
 import com.example.money.ui.components.EmptyStateMessage
 import com.example.money.domain.model.DebtorSort
+import com.example.money.ui.components.DebtorAvatarBadge
+import com.example.money.ui.debtors.DebtDueStatus
 import com.example.money.ui.debtors.debtShortStatus
 import com.example.money.ui.debtors.debtShortStatusText
+import com.example.money.ui.debtors.dueStatus
 import com.example.money.ui.motion.AnimatedAmount
 import com.example.money.ui.motion.MotionGlyph
 import com.example.money.ui.motion.MotionGlyphIcon
@@ -75,6 +78,7 @@ import com.example.money.ui.theme.MoneySpacing
 import com.example.money.ui.theme.moneyAvatarColor
 import com.example.money.ui.theme.moneyGoalBrush
 import com.example.money.ui.theme.moneyInitials
+import com.example.money.ui.theme.tabularNumbers
 import com.example.money.domain.util.Formatters
 
 fun LazyListScope.homeOverviewSections(
@@ -105,6 +109,7 @@ fun LazyListScope.homeOverviewSections(
     expenses: List<com.example.money.domain.model.Expense> = emptyList(),
     goalActions: List<com.example.money.domain.model.GoalAction> = emptyList(),
     onOpenAllOperations: (() -> Unit)? = null,
+    historyLimit: Int? = 5,
     showNotificationPrompt: Boolean = false,
     onEnableNotifications: () -> Unit = {},
     onDismissNotificationPrompt: () -> Unit = {},
@@ -198,8 +203,10 @@ fun LazyListScope.homeOverviewSections(
         goals = goals,
         debtors = debtors,
         goalActions = goalActions,
-        limit = 5,
+        hideAmounts = hideAmounts,
+        limit = historyLimit,
         onOpenAll = onOpenAllOperations,
+        onAdd = onExpense,
     )
     if (closest != null) {
         item {
@@ -606,11 +613,13 @@ private fun HomeGoalPreview(
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(text = goal.name, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                text = Formatters.currencyFromCents(goal.currentAmountCents, hide = hideAmounts),
+                text = Formatters.currencyFromCents(goal.currentAmountCents, goal.currency, hide = hideAmounts),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
+                style = MaterialTheme.typography.bodySmall.tabularNumbers(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                softWrap = false,
             )
             LinearProgressIndicator(
                 progress = drawFraction,
@@ -637,8 +646,17 @@ fun HomeDebtRow(
     modifier: Modifier = Modifier,
 ) {
     val owedToMe = debtor.debtType == com.example.money.domain.model.DebtType.CREDITOR
-    val amountColor = if (owedToMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-    val amount = Formatters.currencyFromCents(debtor.remainingAmountCents, hide = hideAmounts)
+    val isOverdue = debtor.dueStatus() == DebtDueStatus.OVERDUE
+    val amountColor = when {
+        isOverdue -> MaterialTheme.colorScheme.error
+        owedToMe -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    val amount = Formatters.currencyFromCents(
+        debtor.remainingAmountCents,
+        debtor.currency,
+        hide = hideAmounts,
+    )
     val due = subtitle ?: debtShortStatusText(debtShortStatus(debtor))
     Row(
         modifier = modifier
@@ -649,27 +667,57 @@ fun HomeDebtRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        MoneyAvatar(debtor.name)
+        MoneyAvatar(
+            name = debtor.name,
+            overdue = isOverdue,
+            paid = debtor.isPaid,
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(text = debtor.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (due.isNotBlank()) {
-                Text(text = due, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1)
+                Text(
+                    text = due,
+                    color = if (isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                )
             }
         }
-        Text(text = amount, color = amountColor, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+        Text(
+            text = amount,
+            color = amountColor,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
+        )
     }
 }
 
 @Composable
-fun MoneyAvatar(name: String, sharedKey: Any? = null) {
-    Box(
-        modifier = Modifier
-            .then(if (sharedKey != null) Modifier.moneySharedBounds(sharedKey) else Modifier)
-            .size(40.dp)
-            .clip(RoundedCornerShape(13.dp))
-            .background(moneyAvatarColor(name)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text = moneyInitials(name), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+fun MoneyAvatar(
+    name: String,
+    sharedKey: Any? = null,
+    overdue: Boolean = false,
+    paid: Boolean = false,
+) {
+    Box(contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .then(if (sharedKey != null) Modifier.moneySharedBounds(sharedKey) else Modifier)
+                .size(40.dp)
+                .clip(RoundedCornerShape(13.dp))
+                .background(moneyAvatarColor(name)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text = moneyInitials(name), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        }
+        DebtorAvatarBadge(
+            overdue = overdue,
+            paid = paid,
+            modifier = Modifier.align(Alignment.BottomEnd),
+        )
     }
 }

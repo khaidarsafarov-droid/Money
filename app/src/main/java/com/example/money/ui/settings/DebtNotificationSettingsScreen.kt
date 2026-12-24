@@ -49,6 +49,7 @@ import java.util.Locale
 fun DebtNotificationSettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    showTopBar: Boolean = true,
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as MoneyApplication
@@ -88,24 +89,9 @@ fun DebtNotificationSettingsScreen(
         )
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            LargeTopAppBar(
-                title = { Text(stringResource(R.string.debt_notification_settings_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_navigate_up))
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    val content: @Composable (Modifier) -> Unit = { contentModifier ->
         Column(
-            modifier = Modifier
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+            modifier = contentModifier,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SettingsToggle(
@@ -197,6 +183,30 @@ fun DebtNotificationSettingsScreen(
                 },
             )
         }
+    }
+    if (showTopBar) {
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            topBar = {
+                LargeTopAppBar(
+                    title = { Text(stringResource(R.string.debt_notification_settings_title)) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_navigate_up))
+                        }
+                    },
+                )
+            },
+        ) { padding ->
+            content(
+                Modifier
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+            )
+        }
+    } else {
+        content(modifier)
     }
 }
 

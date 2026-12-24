@@ -10,23 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.example.money.ui.theme.moneyAvatarColor
 import com.example.money.ui.theme.moneyInitials
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.NorthEast
-import androidx.compose.material.icons.rounded.SouthWest
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.money.R
 import com.example.money.domain.model.DebtType
 import com.example.money.domain.model.Debtor
@@ -48,7 +38,6 @@ import com.example.money.ui.debtors.DebtDueStatus
 import com.example.money.ui.debtors.debtShortStatus
 import com.example.money.ui.debtors.debtShortStatusText
 import com.example.money.ui.debtors.dueStatus
-import com.example.money.ui.motion.PaidCheck
 import com.example.money.ui.motion.debtCardSharedKey
 import com.example.money.ui.motion.debtorAvatarSharedKey
 import com.example.money.ui.motion.moneySharedBounds
@@ -101,7 +90,7 @@ fun DebtorListItem(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = MoneySpacing.lg, vertical = MoneySpacing.xs),
+            .padding(horizontal = MoneySpacing.sm, vertical = MoneySpacing.xs),
     ) {
         Row(
             modifier = Modifier
@@ -112,7 +101,7 @@ fun DebtorListItem(
                 .pressScale()
                 .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
                 .heightIn(min = MoneySpacing.listRow)
-                .padding(horizontal = MoneySpacing.lg, vertical = MoneySpacing.md)
+                .padding(horizontal = 16.dp, vertical = MoneySpacing.md)
                 .semantics(mergeDescendants = true) {
                     contentDescription = rowSpoken
                     customActions = buildList {
@@ -148,7 +137,6 @@ fun DebtorListItem(
             DebtorAvatar(
                 name = debtor.name,
                 overdue = isOverdue,
-                owedToMe = debtor.debtType == DebtType.CREDITOR,
                 sharedKey = debtorAvatarSharedKey(debtor.id),
                 paid = debtor.isPaid,
             )
@@ -156,7 +144,7 @@ fun DebtorListItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = debtor.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 22.sp),
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -172,12 +160,12 @@ fun DebtorListItem(
 
             Text(
                 text = amountLabel,
-                modifier = Modifier.widthIn(max = 140.dp),
                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.SemiBold,
                 color = if (isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Clip,
+                softWrap = false,
             )
         }
     }
@@ -187,20 +175,9 @@ fun DebtorListItem(
 private fun DebtorAvatar(
     name: String,
     overdue: Boolean,
-    owedToMe: Boolean,
     sharedKey: Any,
     paid: Boolean,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    var playCheck by remember(sharedKey) { mutableStateOf(false) }
-    var ready by remember(sharedKey) { mutableStateOf(false) }
-    LaunchedEffect(paid) {
-        if (!ready) {
-            ready = true
-            return@LaunchedEffect
-        }
-        if (paid) playCheck = true
-    }
     Box(contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
@@ -217,38 +194,11 @@ private fun DebtorAvatar(
                 fontWeight = FontWeight.SemiBold,
                 style = MaterialTheme.typography.labelMedium,
             )
-            if (paid) {
-                PaidCheck(
-                    play = playCheck,
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
         }
-        if (overdue) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(scheme.error),
-            )
-        } else if (!paid) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(16.dp)
-                    .clip(CircleShape)
-                    .background(if (owedToMe) scheme.primaryContainer else scheme.errorContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = if (owedToMe) Icons.Rounded.SouthWest else Icons.Rounded.NorthEast,
-                    contentDescription = null,
-                    tint = if (owedToMe) scheme.onPrimaryContainer else scheme.onErrorContainer,
-                    modifier = Modifier.size(10.dp),
-                )
-            }
-        }
+        DebtorAvatarBadge(
+            overdue = overdue,
+            paid = paid,
+            modifier = Modifier.align(Alignment.BottomEnd),
+        )
     }
 }

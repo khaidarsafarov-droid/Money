@@ -25,6 +25,7 @@ import com.example.money.domain.util.Formatters
 import com.example.money.ui.util.InputValidators
 import com.example.money.ui.util.MoneyHaptic
 import com.example.money.ui.util.rememberMoneyHaptic
+import com.example.money.ui.util.rememberMoneyTextHandleHaptic
 
 @Composable
 fun DebtPaymentDialog(
@@ -50,6 +51,7 @@ fun DebtPaymentDialog(
     var amountError by remember { mutableStateOf<String?>(null) }
     val shake = rememberValidationShake()
     val haptic = rememberMoneyHaptic()
+    val textHandleHaptic = rememberMoneyTextHandleHaptic()
     val paymentActionRes = when (debtor.debtType) {
         DebtType.CREDITOR -> R.string.action_add_payment
         DebtType.DEBTOR -> R.string.action_make_payment
@@ -75,6 +77,7 @@ fun DebtPaymentDialog(
             return
         }
         haptic(MoneyHaptic.Confirm)
+        textHandleHaptic()
         onConfirm(amountCents, debtor.debtType == DebtType.CREDITOR)
     }
 

@@ -35,7 +35,8 @@ class PagePlusTest {
 
     @Test
     fun plusStaysOffMoreOnPhone() {
-        assertTrue(showsPageFab(HomeTab.Home, tablet = false))
+        assertFalse(showsPageFab(HomeTab.Home, tablet = false))
+        assertFalse(showsPageFab(HomeTab.Home, tablet = true))
         assertFalse(showsPageFab(HomeTab.More, tablet = false))
         assertTrue(showsPageFab(HomeTab.Debts, tablet = false))
         assertTrue(showsPageFab(HomeTab.Goals, tablet = false))

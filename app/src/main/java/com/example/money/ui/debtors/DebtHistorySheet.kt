@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -23,12 +22,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import com.example.money.ui.components.HistoryTransactionKind
+import com.example.money.ui.components.HistoryTransactionRow
 import com.example.money.ui.theme.moneyBalanceBrush
-import com.example.money.ui.theme.moneyInitials
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.NorthEast
-import androidx.compose.material.icons.rounded.SouthWest
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -79,6 +77,7 @@ import com.example.money.ui.motion.rememberValidationShake
 import com.example.money.ui.theme.MoneyMotion
 import com.example.money.ui.util.MoneyHaptic
 import com.example.money.ui.util.moneyHaptic
+import com.example.money.ui.util.rememberMoneyTextHandleHaptic
 import com.example.money.ui.util.systemMotionEnabled
 import com.example.money.ui.util.vibrateLight
 import com.example.money.R
@@ -93,7 +92,6 @@ import com.example.money.ui.components.DatePickerField
 import com.example.money.ui.components.PaymentQuickAmountRow
 import com.example.money.ui.components.formatAmountInput
 import com.example.money.ui.components.applyAmountKey
-import com.example.money.ui.theme.LocalMoneyExtraColors
 import com.example.money.domain.util.Formatters
 import com.example.money.ui.components.DialogImeEffect
 import com.example.money.ui.components.hideAmountKeypad
@@ -128,6 +126,7 @@ fun DebtHistorySheet(
 
     val context = LocalContext.current
     val view = androidx.compose.ui.platform.LocalView.current
+    val textHandleHaptic = rememberMoneyTextHandleHaptic()
     val motionEnabled = systemMotionEnabled(context)
     val returned = (debtor.targetAmountCents - debtor.remainingAmountCents).coerceAtLeast(0L)
     val progress = if (debtor.targetAmountCents <= 0L) {
@@ -165,8 +164,15 @@ fun DebtHistorySheet(
             )
             Text(
                 text = Formatters.currencyFromCents(debtor.remainingAmountCents, debtor.currency, hide = hideAmounts),
-                style = MaterialTheme.typography.displaySmall,
+                style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+                color = if (debtor.dueStatus() == DebtDueStatus.OVERDUE) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier.moneySharedBounds(debtCardSharedKey(debtor.id)),
             )
             var totalsOpen by remember(debtor.id) { mutableStateOf(false) }
@@ -288,6 +294,7 @@ fun DebtHistorySheet(
                         onCancel = { form = HistoryForm.None },
                         onSave = { amountCents, paidAt ->
                             view.moneyHaptic(MoneyHaptic.Confirm)
+                            textHandleHaptic()
                             onAddPayment(amountCents, paidAt)
                             form = HistoryForm.None
                         },
@@ -368,53 +375,19 @@ private fun HistoryRow(
 ) {
     val took = entry.kind == DebtHistoryKind.Advance
     val scheme = MaterialTheme.colorScheme
-    val extra = LocalMoneyExtraColors.current
     val formatted = Formatters.currencyFromCents(entry.amountCents, currency, hide = hideAmounts)
     val signed = signedHistoryAmount(formatted, took = took, hidden = hideAmounts)
     val title = stringResource(if (took) R.string.debt_history_took else R.string.debt_history_returned)
-    val spoken = stringResource(
-        if (took) R.string.debt_history_advance else R.string.debt_history_payment,
-        signed,
-    )
-    val accent = if (took) extra.negative else extra.positive
-    val onAccent = if (took) scheme.onError else scheme.onPrimary
+    val date = Formatters.dueDateCompact(entry.at)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .semantics(mergeDescendants = true) { contentDescription = spoken },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(accent),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = if (took) Icons.Rounded.SouthWest else Icons.Rounded.NorthEast,
-                    contentDescription = null,
-                    tint = onAccent,
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    text = Formatters.dueDateCompact(entry.at),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                )
-            }
-            Text(
-                text = signed,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = accent,
-            )
-        }
+        HistoryTransactionRow(
+            title = title,
+            subtitle = "$title · $date",
+            amount = if (took) formatted else signed,
+            kind = if (took) HistoryTransactionKind.DEBT else HistoryTransactionKind.PAYMENT,
+            onClick = onClick,
+            horizontalPadding = 0.dp,
+        )
         if (entry.note.isNotBlank()) {
             Text(
                 text = entry.note,

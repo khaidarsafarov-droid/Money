@@ -2,7 +2,7 @@ package com.example.money.ui.debtors
 
 import com.example.money.domain.model.Debtor
 import com.example.money.domain.util.DebtDueDateUtils
-import java.util.Locale
+import com.example.money.ui.theme.moneyInitials
 
 enum class DebtDueStatus {
     PAID,
@@ -21,11 +21,4 @@ fun Debtor.dueStatus(now: Long = System.currentTimeMillis()): DebtDueStatus {
     return DebtDueStatus.NORMAL
 }
 
-fun String.initials(): String {
-    val parts = trim().split(" ").filter { it.isNotEmpty() }
-    return when {
-        parts.isEmpty() -> "?"
-        parts.size == 1 -> parts[0].take(2).uppercase(Locale.ROOT)
-        else -> "${parts[0].first()}${parts[1].first()}".uppercase(Locale.ROOT)
-    }
-}
+fun String.initials(): String = moneyInitials(this)

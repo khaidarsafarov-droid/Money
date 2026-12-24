@@ -65,8 +65,11 @@ import com.example.money.domain.model.NoteMark
 import com.example.money.domain.model.GoalKind
 import com.example.money.domain.model.SavingsGoal
 import com.example.money.domain.sync.SyncConnectionState
-import com.example.money.ui.components.EmptyIllustration
-import com.example.money.ui.components.EmptyStateMessage
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.People
+import com.example.money.ui.components.MoneyEmptyState
+import com.example.money.ui.theme.MoneyMotion
+import com.example.money.ui.util.systemMotionEnabled
 import com.example.money.ui.notes.NotesPage
 import com.example.money.ui.components.GoalsSectionSummary
 import com.example.money.ui.components.HomePreviewCards
@@ -100,6 +103,7 @@ fun TabletHomeLayout(
     snackbarHostState: SnackbarHostState,
     topBar: @Composable () -> Unit,
     floatingActionButton: @Composable () -> Unit,
+    listState: androidx.compose.foundation.lazy.LazyListState,
     goals: List<SavingsGoal>,
     goalActions: List<com.example.money.domain.model.GoalAction> = emptyList(),
     debtors: List<Debtor>,
@@ -140,6 +144,7 @@ fun TabletHomeLayout(
     onOpenAutopilotSettings: () -> Unit = {},
     onOpenCalendarSettings: () -> Unit = {},
     onOpenDebtNotificationSettings: () -> Unit = {},
+    onOpenReminders: () -> Unit = onOpenDebtNotificationSettings,
     onOpenBackupSettings: () -> Unit = {},
     onOpenSyncSettings: () -> Unit = {},
     onOpenVoiceSettings: () -> Unit = {},
@@ -350,17 +355,10 @@ fun TabletHomeLayout(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.debt_notification_settings_title)) },
+                        text = { Text(stringResource(R.string.more_reminders)) },
                         onClick = {
                             showSettingsMenu = false
-                            onOpenDebtNotificationSettings()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.calendar_settings_title)) },
-                        onClick = {
-                            showSettingsMenu = false
-                            onOpenCalendarSettings()
+                            onOpenReminders()
                         },
                     )
                 }
@@ -397,6 +395,7 @@ fun TabletHomeLayout(
             val goalEntrance = rememberListEntrance("tablet-goals")
             val debtEntrance = rememberListEntrance("tablet-debts")
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .weight(0.42f)
                     .fillMaxHeight()
@@ -406,7 +405,7 @@ fun TabletHomeLayout(
                     start = 16.dp,
                     end = 16.dp,
                     top = safeTop + 8.dp,
-                    bottom = safeBottom + 8.dp,
+                    bottom = safeBottom + 96.dp,
                 ),
             ) {
                 when (section) {
@@ -480,11 +479,16 @@ fun TabletHomeLayout(
                         }
                         if (orderedGoals.isEmpty()) {
                             item {
-                                EmptyStateMessage(
+                                MoneyEmptyState(
                                     title = stringResource(
                                         if (goals.isEmpty()) R.string.empty_goals_title else R.string.goal_filter_empty,
                                     ),
-                                    illustration = EmptyIllustration.Goals,
+                                    hint = stringResource(
+                                        if (goals.isEmpty()) R.string.empty_goals_hint else R.string.empty_goals_filter_hint,
+                                    ),
+                                    icon = Icons.Rounded.Flag,
+                                    actionLabel = if (goals.isEmpty()) stringResource(R.string.empty_goals_action) else null,
+                                    onAction = if (goals.isEmpty()) onAddGoal else null,
                                 )
                             }
                         } else {
@@ -508,8 +512,8 @@ fun TabletHomeLayout(
                                 } else {
                                     stringResource(
                                         R.string.tablet_list_goal_subtitle,
-                                        Formatters.currencyFromCents(goal.currentAmountCents, hide = privacySettings.hideAmounts),
-                                        Formatters.currencyFromCents(goal.targetAmountCents, hide = privacySettings.hideAmounts),
+                                        Formatters.currencyFromCents(goal.currentAmountCents, goal.currency, hide = privacySettings.hideAmounts),
+                                        Formatters.currencyFromCents(goal.targetAmountCents, goal.currency, hide = privacySettings.hideAmounts),
                                         goal.progressPercent,
                                     )
                                 }
@@ -518,7 +522,7 @@ fun TabletHomeLayout(
                                     subtitle = if (!goal.isCompleted && pace != null && daysLeft != null) {
                                         baseSubtitle + "\n" + stringResource(
                                             R.string.goal_pace_line,
-                                            Formatters.currencyFromCents(pace, hide = privacySettings.hideAmounts),
+                                            Formatters.currencyFromCents(pace, goal.currency, hide = privacySettings.hideAmounts),
                                             daysLeft,
                                         )
                                     } else {
@@ -532,6 +536,11 @@ fun TabletHomeLayout(
                                     },
                                     modifier = Modifier
                                         .listEntrance(orderedGoals.indexOf(goal).coerceAtLeast(0), goalEntrance)
+                                        .animateItem(
+                                            fadeInSpec = MoneyMotion.spec(systemMotionEnabled(LocalContext.current)),
+                                            placementSpec = MoneyMotion.springSpec(systemMotionEnabled(LocalContext.current)),
+                                            fadeOutSpec = MoneyMotion.spec(systemMotionEnabled(LocalContext.current)),
+                                        )
                                         .padding(vertical = 4.dp),
                                 )
                             }
@@ -585,6 +594,7 @@ fun TabletHomeLayout(
                                     sortMode = debtSortMode,
                                     onSortModeChange = onDebtSortModeChange,
                                     modifier = Modifier.padding(vertical = 8.dp),
+                                    horizontalInset = 0.dp,
                                 )
                             }
                             val clientGroups = if (showClients && appMode == AppMode.PROFESSIONAL) {
@@ -598,9 +608,10 @@ fun TabletHomeLayout(
                             if (showClients && appMode == AppMode.PROFESSIONAL) {
                                 if (clientGroups.isEmpty()) {
                                     item {
-                                        EmptyStateMessage(
+                                        MoneyEmptyState(
                                             title = stringResource(R.string.clients_empty),
-                                            illustration = EmptyIllustration.Debts,
+                                            hint = stringResource(R.string.empty_debtors_hint),
+                                            icon = Icons.Rounded.People,
                                         )
                                     }
                                 } else {
@@ -613,6 +624,7 @@ fun TabletHomeLayout(
                                             title = group.display.name,
                                             subtitle = Formatters.currencyFromCents(
                                                 group.display.remainingAmountCents,
+                                                group.display.currency,
                                                 hide = privacySettings.hideAmounts,
                                             ),
                                             selected = selection is HomeListSelection.DebtorItem &&
@@ -627,13 +639,22 @@ fun TabletHomeLayout(
                                 }
                             } else if (debtors.isEmpty()) {
                                 item {
-                                    EmptyStateMessage(
+                                    MoneyEmptyState(
                                         title = emptyDebtorsTitle(debtorFilter),
-                                        illustration = if (debtSearchQuery.isNotBlank()) {
-                                            EmptyIllustration.Search
+                                        hint = stringResource(
+                                            if (debtSearchQuery.isNotBlank()) {
+                                                R.string.empty_debtors_search_hint
+                                            } else {
+                                                R.string.empty_debtors_hint
+                                            },
+                                        ),
+                                        icon = Icons.Rounded.People,
+                                        actionLabel = if (debtSearchQuery.isBlank()) {
+                                            stringResource(R.string.empty_debtors_first_action)
                                         } else {
-                                            EmptyIllustration.Debts
+                                            null
                                         },
+                                        onAction = if (debtSearchQuery.isBlank()) onAddDebt else null,
                                     )
                                 }
                             } else {
@@ -646,8 +667,8 @@ fun TabletHomeLayout(
                                         title = debtor.name,
                                         subtitle = stringResource(
                                             R.string.tablet_list_debtor_subtitle,
-                                            Formatters.currencyFromCents(debtor.remainingAmountCents, hide = privacySettings.hideAmounts),
-                                            Formatters.currencyFromCents(debtor.targetAmountCents, hide = privacySettings.hideAmounts),
+                                            Formatters.currencyFromCents(debtor.remainingAmountCents, debtor.currency, hide = privacySettings.hideAmounts),
+                                            Formatters.currencyFromCents(debtor.targetAmountCents, debtor.currency, hide = privacySettings.hideAmounts),
                                         ),
                                         selected = selection is HomeListSelection.DebtorItem &&
                                             selection.debtor.id == debtor.id,
@@ -657,6 +678,11 @@ fun TabletHomeLayout(
                                         },
                                         modifier = Modifier
                                             .listEntrance(debtors.indexOf(debtor).coerceAtLeast(0), debtEntrance)
+                                            .animateItem(
+                                                fadeInSpec = MoneyMotion.spec(systemMotionEnabled(LocalContext.current)),
+                                                placementSpec = MoneyMotion.springSpec(systemMotionEnabled(LocalContext.current)),
+                                                fadeOutSpec = MoneyMotion.spec(systemMotionEnabled(LocalContext.current)),
+                                            )
                                             .padding(vertical = 4.dp),
                                     )
                                 }
