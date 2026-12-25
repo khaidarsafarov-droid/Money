@@ -31,7 +31,7 @@ It is **not** a generic bank app. The differentiator is reducing financial stres
 | **Server (legacy)** | Express 5 — dev REST API only, **not used in P2P sync** |
 | **Monorepo** | npm workspaces (`packages/shared`, `web`) + Gradle (`:app`) |
 
-**Package ID:** `com.finhome.money` (owner must decide permanent Play ID) | **Version:** 1.2.0 (versionCode 3)
+**Package ID:** `com.finhome.money` (owner must decide permanent Play ID) | **Version:** 1.2.1 (versionCode 4)
 
 ---
 

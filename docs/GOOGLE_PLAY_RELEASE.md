@@ -7,8 +7,9 @@
 - [ ] Confirm the chosen ID is available before creating the Play app.
 - [ ] If the ID changes, update `namespace` only if desired, deep-link/OAuth
   documentation, every Google Android OAuth client, and any external references.
-- [ ] Confirm release version is `versionCode = 3`, `versionName = 1.2.0`. Increase
+- [ ] Confirm release version is `versionCode = 4`, `versionName = 1.2.1`. Increase
   `versionCode` for every later Play upload.
+- [ ] Confirm the Play release uses Play Billing Library 8.3.0 or newer 8.x.
 
 Changing an application ID after release is not an update; it creates a different
 app and existing users do not migrate automatically.
@@ -47,6 +48,14 @@ uploaded as a production release.
   Government, Financial features, and any other current Play declarations.
 - [ ] Confirm the support email, website, publisher name, and country/legal
   details.
+- [ ] Create Play products `money_premium_monthly`, `money_premium_yearly`,
+  and `money_premium_lifetime`. Add yearly offer `trial-7d` with a free
+  7-day pricing phase.
+- [ ] Set cheaper CIS country prices in Play Console instead of a straight USD
+  conversion. Suggested local prices:
+  Tajikistan 9 / 59 / 119 TJS; Uzbekistan 9 900 / 69 000 / 129 000 UZS;
+  Kyrgyzstan 69 / 449 / 890 KGS; Kazakhstan 390 / 2 490 / 4 990 KZT;
+  Russia 79 / 490 / 990 RUB. Monthly / yearly / lifetime.
 
 ## 4. Data Safety review
 
