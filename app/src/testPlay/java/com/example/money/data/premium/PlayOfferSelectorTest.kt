@@ -7,6 +7,30 @@ import org.junit.Test
 class PlayOfferSelectorTest {
 
     @Test
+    fun prefersNamedSevenDayTrialOffer() {
+        val selected = PlayOfferSelector.select(
+            listOf(
+                PlaySubscriptionOffer(
+                    offerToken = "trial-other",
+                    offerId = "intro",
+                    pricingPhases = listOf(PlayPricingPhase(0L), PlayPricingPhase(1_990_000L)),
+                ),
+                PlaySubscriptionOffer(
+                    offerToken = "trial-7d-token",
+                    offerId = "trial-7d",
+                    pricingPhases = listOf(PlayPricingPhase(0L), PlayPricingPhase(1_990_000L)),
+                ),
+                PlaySubscriptionOffer(
+                    offerToken = "base",
+                    offerId = null,
+                    pricingPhases = listOf(PlayPricingPhase(1_990_000L)),
+                ),
+            ),
+        )
+        assertEquals("trial-7d-token", selected?.offerToken)
+    }
+
+    @Test
     fun prefersFreeTrialOfferDeterministically() {
         val selected = PlayOfferSelector.select(
             listOf(

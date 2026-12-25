@@ -51,6 +51,7 @@ class GooglePlayBillingManager(
         .enablePendingPurchases(
             PendingPurchasesParams.newBuilder().enableOneTimeProducts().build(),
         )
+        .enableAutoServiceReconnection()
         .build()
 
     init {
@@ -98,6 +99,8 @@ class GooglePlayBillingManager(
                 return
             }
             productParams.setOfferToken(token)
+        } else {
+            details.selectedOneTimeOfferToken()?.let(productParams::setOfferToken)
         }
         val result = billingClient.launchBillingFlow(
             host,
@@ -195,7 +198,13 @@ class GooglePlayBillingManager(
             )
             .build()
         val result = billingClient.queryProductDetails(params)
-        val details = result.productDetailsList.orEmpty().firstOrNull() ?: return emptyList()
+        if (result.billingResult.responseCode != BillingClient.BillingResponseCode.OK) {
+            return emptyList()
+        }
+        val details = result.productDetailsList
+            .orEmpty()
+            .firstOrNull { it.productId == plan.productId }
+            ?: return emptyList()
         productDetails[plan.productId] = details
         val selectedOffer = PlayOfferSelector.select(details.toPlayOffers())
         val price = if (plan.isSubscription) {
@@ -212,7 +221,7 @@ class GooglePlayBillingManager(
                     ?.lastOrNull()
                     ?.formattedPrice
         } else {
-            details.oneTimePurchaseOfferDetails?.formattedPrice
+            details.formattedOneTimePrice()
         } ?: FallbackBillingCatalog.products().first { it.plan == plan }.formattedPrice
         return listOf(BillingProduct(plan, details.title, price, selectedOffer?.offerToken))
     }
@@ -256,6 +265,18 @@ private fun ProductDetails.toPlayOffers(): List<PlaySubscriptionOffer> =
             },
         )
     }
+
+private fun ProductDetails.formattedOneTimePrice(): String? =
+    oneTimePurchaseOfferDetails?.formattedPrice
+        ?: oneTimePurchaseOfferDetailsList
+            ?.firstOrNull { !it.formattedPrice.isNullOrBlank() }
+            ?.formattedPrice
+
+private fun ProductDetails.selectedOneTimeOfferToken(): String? =
+    oneTimePurchaseOfferDetails?.offerToken
+        ?: oneTimePurchaseOfferDetailsList
+            ?.firstOrNull { !it.offerToken.isNullOrBlank() }
+            ?.offerToken
 
 private fun Purchase.toOwnedPurchase(): PlayOwnedPurchase = PlayOwnedPurchase(
     productIds = products,
