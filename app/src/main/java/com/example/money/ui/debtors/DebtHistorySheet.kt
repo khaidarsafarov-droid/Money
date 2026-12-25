@@ -70,8 +70,6 @@ import androidx.compose.ui.unit.dp
 import com.example.money.ui.motion.MoneyInWindowSheet
 import com.example.money.ui.motion.MotionGlyph
 import com.example.money.ui.motion.MotionGlyphIcon
-import com.example.money.ui.motion.debtCardSharedKey
-import com.example.money.ui.motion.moneySharedBounds
 import com.example.money.ui.motion.moneySheetMotion
 import com.example.money.ui.motion.moneyValidationShake
 import com.example.money.ui.motion.rememberValidationShake
@@ -200,7 +198,6 @@ fun DebtHistorySheet(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,
-                modifier = Modifier.moneySharedBounds(debtCardSharedKey(debtor.id)),
             )
             var totalsOpen by remember(debtor.id) { mutableStateOf(false) }
             FilterChip(

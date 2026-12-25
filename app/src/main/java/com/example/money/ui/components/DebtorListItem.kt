@@ -38,7 +38,6 @@ import com.example.money.ui.debtors.DebtDueStatus
 import com.example.money.ui.debtors.debtShortStatus
 import com.example.money.ui.debtors.debtShortStatusText
 import com.example.money.ui.debtors.dueStatus
-import com.example.money.ui.motion.debtCardSharedKey
 import com.example.money.ui.motion.debtorAvatarSharedKey
 import com.example.money.ui.motion.moneySharedBounds
 import com.example.money.ui.motion.pressScale
@@ -95,7 +94,6 @@ fun DebtorListItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .moneySharedBounds(debtCardSharedKey(debtor.id))
                 .clip(RoundedCornerShape(MoneyRadius.lg))
                 .background(rowBackground)
                 .pressScale()

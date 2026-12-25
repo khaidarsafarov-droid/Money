@@ -50,8 +50,6 @@ fun Modifier.moneySharedBounds(
 
 fun goalSharedKey(goalId: Long): String = "goal-detail-$goalId"
 
-fun debtCardSharedKey(debtorId: Long): String = "debt-card-$debtorId"
-
 fun debtorAvatarSharedKey(debtorId: Long): String = "debtor-$debtorId"
 
 @Composable
