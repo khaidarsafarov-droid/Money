@@ -14,6 +14,7 @@
     <string name="app_language_system">System default</string>
     <string name="app_language_ru">Русский</string>
     <string name="app_language_en">English</string>
+    <string name="app_language_tg">Тоҷикӣ</string>
 
     <!-- Appearance -->
     <string name="appearance_settings_title">Appearance</string>

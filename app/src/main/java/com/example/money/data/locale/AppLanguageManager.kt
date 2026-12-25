@@ -26,5 +26,6 @@ object AppLanguageManager {
         AppLanguage.SYSTEM -> LocaleListCompat.getEmptyLocaleList()
         AppLanguage.RU -> LocaleListCompat.forLanguageTags("ru-RU")
         AppLanguage.EN -> LocaleListCompat.forLanguageTags("en-US")
+        AppLanguage.TG -> LocaleListCompat.forLanguageTags("tg-TJ")
     }
 }

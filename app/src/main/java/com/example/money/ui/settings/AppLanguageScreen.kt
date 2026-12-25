@@ -91,6 +91,7 @@ fun AppLanguageScreen(
                                         AppLanguage.SYSTEM -> stringResource(R.string.app_language_system)
                                         AppLanguage.RU -> stringResource(R.string.app_language_ru)
                                         AppLanguage.EN -> stringResource(R.string.app_language_en)
+                                        AppLanguage.TG -> stringResource(R.string.app_language_tg)
                                     },
                                 )
                             },
