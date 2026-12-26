@@ -919,6 +919,7 @@
     <string name="license_key_label">Калиди иҷозатнома</string>
     <string name="license_activated">Калид фаъол шуд</string>
     <string name="license_invalid">Калид нодуруст аст</string>
+    <string name="license_unavailable">Фаъол кардани калиди офлайн дар ин нашр дастрас нест</string>
     <string name="premium_shop_name">Номи мағоза барои санади муқоисавӣ</string>
     <string name="premium_fx_title">Қурбҳои офлайн нисбат ба сомонӣ</string>
     <string name="premium_fx_usd">1 USD ба TJS</string>

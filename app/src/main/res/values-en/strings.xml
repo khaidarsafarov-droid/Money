@@ -898,6 +898,7 @@
     <string name="license_key_label">License key</string>
     <string name="license_activated">License activated</string>
     <string name="license_invalid">License key is invalid</string>
+    <string name="license_unavailable">Offline license activation is unavailable in this build</string>
     <string name="premium_shop_name">Shop name for reconciliation receipts</string>
     <string name="premium_fx_title">Offline rates to somoni</string>
     <string name="premium_fx_usd">1 USD in TJS</string>

@@ -6,27 +6,38 @@ import java.util.Base64
 /**
  * Ed25519 public key used to verify offline license tokens.
  * Production builds inject [BuildConfig.LICENSE_PUBLIC_KEY] from
- * MONEY_LICENSE_PUBLIC_KEY; the bundled value is a development fallback only.
+ * MONEY_LICENSE_PUBLIC_KEY. Release builds never fall back to the bundled
+ * development key.
  */
 object OfflineLicensePublicKey {
     const val DEV_PUBLIC_KEY_HEX =
         "ec5491fcc2fdb681b4127bb5f208d252b2b55f299c1293489c292da1b6f2e5d4"
 
+    const val KEY_LENGTH_BYTES = 32
+
     val isProductionKeyConfigured: Boolean = BuildConfig.LICENSE_PUBLIC_KEY_PRODUCTION
 
-    val BYTES: ByteArray = decode(BuildConfig.LICENSE_PUBLIC_KEY)
+    val BYTES: ByteArray = decode(
+        value = BuildConfig.LICENSE_PUBLIC_KEY,
+        allowDevFallback = BuildConfig.DEBUG,
+    )
 
-    fun decode(value: String): ByteArray {
+    val isConfigured: Boolean
+        get() = BYTES.size == KEY_LENGTH_BYTES
+
+    fun decode(value: String, allowDevFallback: Boolean = BuildConfig.DEBUG): ByteArray {
         val trimmed = value.trim()
-        if (trimmed.isEmpty()) return hexToBytes(DEV_PUBLIC_KEY_HEX)
+        if (trimmed.isEmpty()) {
+            return if (allowDevFallback) hexToBytes(DEV_PUBLIC_KEY_HEX) else ByteArray(0)
+        }
         if (trimmed.length == 64 && trimmed.all { it.isHexDigit() }) {
             return hexToBytes(trimmed)
         }
         val decoded = runCatching { Base64.getDecoder().decode(trimmed) }.getOrNull()
-        if (decoded != null && decoded.size == 32) return decoded
+        if (decoded != null && decoded.size == KEY_LENGTH_BYTES) return decoded
         val urlDecoded = runCatching { Base64.getUrlDecoder().decode(trimmed) }.getOrNull()
-        if (urlDecoded != null && urlDecoded.size == 32) return urlDecoded
-        return hexToBytes(DEV_PUBLIC_KEY_HEX)
+        if (urlDecoded != null && urlDecoded.size == KEY_LENGTH_BYTES) return urlDecoded
+        return if (allowDevFallback) hexToBytes(DEV_PUBLIC_KEY_HEX) else ByteArray(0)
     }
 
     fun hexToBytes(hex: String): ByteArray =

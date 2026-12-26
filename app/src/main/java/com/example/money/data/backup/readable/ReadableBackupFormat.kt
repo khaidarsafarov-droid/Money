@@ -14,6 +14,7 @@ enum class ReadableBackupFormat(
             PDF.mimeType,
             TXT.mimeType,
             "text/plain",
+            "application/json",
             XLSX.mimeType,
             "application/vnd.ms-excel",
             "application/octet-stream",

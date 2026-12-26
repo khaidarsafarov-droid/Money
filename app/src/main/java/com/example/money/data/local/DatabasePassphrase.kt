@@ -1,9 +1,16 @@
 package com.example.money.data.local
 
 import android.content.Context
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -25,8 +32,47 @@ class DatabasePassphrase(
             return unseal(file.readText())
         }
         val passphrase = ByteArray(PASSPHRASE_BYTES).also { SecureRandom().nextBytes(it) }
-        file.writeText(seal(passphrase))
+        writeAtomically(file, seal(passphrase))
         passphrase
+    }
+
+    private fun writeAtomically(target: File, content: String) {
+        val parent = target.parentFile ?: throw IOException("Passphrase directory unavailable")
+        if (!parent.exists()) {
+            parent.mkdirs()
+        }
+        val temp = File(parent, "${target.name}.tmp")
+        var moved = false
+        try {
+            FileOutputStream(temp).use { stream ->
+                stream.write(content.toByteArray(Charsets.UTF_8))
+                stream.flush()
+                stream.fd.sync()
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                try {
+                    Files.move(
+                        temp.toPath(),
+                        target.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING,
+                    )
+                } catch (_: AtomicMoveNotSupportedException) {
+                    Files.move(
+                        temp.toPath(),
+                        target.toPath(),
+                        StandardCopyOption.REPLACE_EXISTING,
+                    )
+                }
+            } else if (!temp.renameTo(target)) {
+                throw IOException("Failed to atomically rename passphrase file")
+            }
+            moved = true
+        } finally {
+            if (!moved && temp.exists()) {
+                temp.delete()
+            }
+        }
     }
 
     private fun masterKey(): SecretKey {

@@ -926,6 +926,7 @@
     <string name="license_key_label">Лицензионный ключ</string>
     <string name="license_activated">Ключ активирован</string>
     <string name="license_invalid">Ключ недействителен</string>
+    <string name="license_unavailable">Активация офлайн-ключа недоступна в этой сборке</string>
     <string name="premium_shop_name">Название магазина для акта сверки</string>
     <string name="premium_fx_title">Офлайн-курсы к сомони</string>
     <string name="premium_fx_usd">1 USD в TJS</string>

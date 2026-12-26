@@ -12,7 +12,13 @@ class OfflineLicenseVerifier(
     private val publicKey: ByteArray = OfflineLicensePublicKey.BYTES,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    val isKeyConfigured: Boolean
+        get() = publicKey.size == OfflineLicensePublicKey.KEY_LENGTH_BYTES
+
     fun verify(rawKey: String): OfflineLicenseResult {
+        if (!isKeyConfigured) {
+            return OfflineLicenseResult.Invalid(REASON_UNAVAILABLE)
+        }
         val token = rawKey.trim()
         val parts = token.split('.')
         if (parts.size != 3 || parts[0] != PREFIX) {
@@ -74,5 +80,6 @@ class OfflineLicenseVerifier(
 
     companion object {
         const val PREFIX = "MONEY1"
+        const val REASON_UNAVAILABLE = "unavailable"
     }
 }

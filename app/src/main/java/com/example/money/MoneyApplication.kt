@@ -156,10 +156,12 @@ class MoneyApplication : Application() {
             }
         }
         if (!com.example.money.data.premium.OfflineLicensePublicKey.isProductionKeyConfigured) {
-            Log.w(
-                TAG,
-                "Using the development Ed25519 license public key. Set MONEY_LICENSE_PUBLIC_KEY for production licenses.",
-            )
+            val message = if (BuildConfig.DEBUG) {
+                "Using the development Ed25519 license public key. Set MONEY_LICENSE_PUBLIC_KEY for production licenses."
+            } else {
+                "MONEY_LICENSE_PUBLIC_KEY is not configured; offline license activation is disabled in this release build."
+            }
+            Log.w(TAG, message)
         }
         startWidgetPipeline()
         syncAutopilotSchedule()

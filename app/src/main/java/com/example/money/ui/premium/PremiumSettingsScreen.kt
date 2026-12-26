@@ -71,6 +71,7 @@ fun PremiumSettingsScreen(
     var rubDraft by remember(rubRate) { mutableStateOf(rubRate.toString()) }
     val licenseOk = stringResource(R.string.license_activated)
     val licenseBad = stringResource(R.string.license_invalid)
+    val licenseUnavailable = stringResource(R.string.license_unavailable)
     val pinRequired = stringResource(R.string.premium_lock_pin_required)
 
     MoneyScreenScaffold(
@@ -111,8 +112,12 @@ fun PremiumSettingsScreen(
                 Button(
                     onClick = {
                         scope.launch {
-                            val ok = app.container.billingGateway.activateOfflineLicense(license)
-                            licenseMessage = if (ok) licenseOk else licenseBad
+                            if (!com.example.money.data.premium.OfflineLicensePublicKey.isConfigured) {
+                                licenseMessage = licenseUnavailable
+                            } else {
+                                val ok = app.container.billingGateway.activateOfflineLicense(license)
+                                licenseMessage = if (ok) licenseOk else licenseBad
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),

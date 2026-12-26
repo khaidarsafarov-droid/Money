@@ -5,6 +5,7 @@ import com.example.money.domain.premium.SubscriptionPlan
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.bouncycastle.crypto.signers.Ed25519Signer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,6 +36,30 @@ class OfflineLicenseVerifierTest {
         val tampered = parts[0] + "." + parts[1] + "." + parts[2].dropLast(2) + "aa"
         val result = verifier.verify(tampered)
         assertTrue(result is OfflineLicenseResult.Invalid)
+    }
+
+    @Test
+    fun releaseDecodeWithBlankKeyDoesNotFallbackToDevKey() {
+        val releaseKey = OfflineLicensePublicKey.decode("", allowDevFallback = false)
+        assertEquals(0, releaseKey.size)
+
+        val releaseVerifier = OfflineLicenseVerifier(releaseKey) { 1_700_000_000_000L }
+        assertFalse(releaseVerifier.isKeyConfigured)
+
+        val token = sign("""{"v":1,"plan":"LIFETIME","iat":1700000000000}""")
+        val result = releaseVerifier.verify(token)
+        assertTrue(result is OfflineLicenseResult.Invalid)
+        assertEquals(
+            OfflineLicenseVerifier.REASON_UNAVAILABLE,
+            (result as OfflineLicenseResult.Invalid).reason,
+        )
+    }
+
+    @Test
+    fun debugDecodeWithBlankKeyFallsBackToDevKey() {
+        val debugKey = OfflineLicensePublicKey.decode("", allowDevFallback = true)
+        assertEquals(OfflineLicensePublicKey.KEY_LENGTH_BYTES, debugKey.size)
+        assertTrue(debugKey.contentEquals(OfflineLicensePublicKey.hexToBytes(OfflineLicensePublicKey.DEV_PUBLIC_KEY_HEX)))
     }
 
     private fun sign(payload: String): String {

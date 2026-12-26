@@ -9,9 +9,15 @@ class OfflineLicenseActivator(
     private val verifier: OfflineLicenseVerifier = OfflineLicenseVerifier(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    suspend fun activate(rawKey: String): Boolean {
+    val isAvailable: Boolean
+        get() = verifier.isKeyConfigured
+
+    suspend fun activate(rawKey: String): Boolean =
+        activateWithResult(rawKey) is OfflineLicenseResult.Valid
+
+    suspend fun activateWithResult(rawKey: String): OfflineLicenseResult {
         return when (val result = verifier.verify(rawKey)) {
-            is OfflineLicenseResult.Invalid -> false
+            is OfflineLicenseResult.Invalid -> result
             is OfflineLicenseResult.Valid -> {
                 val current = store.current()
                 store.saveVerified(
@@ -27,7 +33,7 @@ class OfflineLicenseActivator(
                         purchaseToken = current.purchaseToken,
                     ),
                 )
-                true
+                result
             }
         }
     }

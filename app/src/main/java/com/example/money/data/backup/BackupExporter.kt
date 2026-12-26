@@ -12,9 +12,9 @@ import com.example.money.domain.backup.BackupExpense
 import com.example.money.domain.backup.BackupGoal
 import com.example.money.domain.backup.BackupGoalAction
 import com.example.money.domain.backup.BackupLuckDiaryEntry
+import com.example.money.domain.backup.BackupManifest
 import com.example.money.domain.backup.BackupNote
 import com.example.money.domain.backup.BackupNoteLine
-import com.example.money.domain.backup.BackupManifest
 import com.example.money.domain.backup.BackupRecordCounts
 import com.example.money.domain.backup.BackupTransfer
 import com.example.money.domain.backup.BackupValidationException
@@ -33,17 +33,34 @@ class BackupExporter(
         SyncWriteGuard.withWriteLock { exportBundleLocked() }
 
     internal suspend fun exportBundleLocked(): BackupBundle {
-        val goals = database.savingsGoalDao().getAllGoalsOnce()
-        val debtors = database.debtorDao().getAllDebtorsOnce()
-        val debtPayments = database.debtPaymentDao().getAllPaymentsOnce()
-        val debtAdvances = database.debtAdvanceDao().getAllOnce()
+        val allGoals = database.savingsGoalDao().getAllGoalsOnce()
+        val allDebtors = database.debtorDao().getAllDebtorsOnce()
+        val allDebtPayments = database.debtPaymentDao().getAllPaymentsOnce()
+        val allDebtAdvances = database.debtAdvanceDao().getAllOnce()
         val transfers = database.transferDao().getAllOnce()
         val expenses = database.expenseDao().getAllOnce()
         val luckEntries = database.luckDiaryDao().getAllOnce()
-        val goalActions = database.goalActionDao().getAllOnce()
-        val notes = database.financeNoteDao().getAllNotesOnce()
-        val noteLines = database.financeNoteDao().getAllLinesOnce()
+        val allGoalActions = database.goalActionDao().getAllOnce()
+        val allNotes = database.financeNoteDao().getAllNotesOnce()
+        val allNoteLines = database.financeNoteDao().getAllLinesOnce()
         val clients = database.clientDao().getAllOnce()
+
+        // Exclude soft-deleted (trashed) records so deleted items never resurrect as active on restore.
+        val trashedGoalIds = allGoals.filter { it.isDeleted }.mapTo(mutableSetOf()) { it.id }
+        val trashedDebtorIds = allDebtors.filter { it.isDeleted }.mapTo(mutableSetOf()) { it.id }
+        val trashedNoteIds = allNotes.filter { it.deletedAt != null }.mapTo(mutableSetOf()) { it.id }
+        val trashedPaymentIds = allDebtPayments
+            .filter { it.debtorId in trashedDebtorIds }
+            .mapTo(mutableSetOf()) { it.id }
+
+        val goals = allGoals.filter { !it.isDeleted }
+        val debtors = allDebtors.filter { !it.isDeleted }
+        val notes = allNotes.filter { it.deletedAt == null }
+        val goalActions = allGoalActions.filter { it.goalId !in trashedGoalIds }
+        val noteLines = allNoteLines.filter { it.noteId !in trashedNoteIds }
+        val debtAdvances = allDebtAdvances.filter { it.debtorId !in trashedDebtorIds }
+        val debtPayments = allDebtPayments.filter { it.debtorId !in trashedDebtorIds }
+
         val clientSyncIds = clients.associate { it.id to it.syncId }
         val goalSyncIds = goals.associate { it.id to it.syncId }
         val noteSyncIds = notes.associate { it.id to it.syncId }
@@ -177,28 +194,44 @@ class BackupExporter(
                         amount = MoneyMath.fromCents(transfer.amountCents),
                         dateEpochMillis = transfer.date,
                         isConfirmed = transfer.isConfirmed,
-                        goalSyncId = transfer.goalId?.let { goalId ->
-                            goalSyncIds.requireReference(goalId, "Transfer ${transfer.syncId}", "goal")
-                        },
-                        debtorSyncId = transfer.debtId?.let { debtorId ->
-                            debtorSyncIds.requireReference(
-                                debtorId,
-                                "Transfer ${transfer.syncId}",
-                                "debtor",
-                            )
-                        },
-                        debtPaymentSyncId = transfer.debtPaymentId?.let { paymentId ->
-                            paymentSyncIds.requireReference(
-                                paymentId,
-                                "Transfer ${transfer.syncId}",
-                                "debt payment",
-                            )
-                        },
+                        goalSyncId = transfer.goalId
+                            ?.takeIf { it !in trashedGoalIds }
+                            ?.let { goalId ->
+                                goalSyncIds.requireReference(goalId, "Transfer ${transfer.syncId}", "goal")
+                            },
+                        debtorSyncId = transfer.debtId
+                            ?.takeIf { it !in trashedDebtorIds }
+                            ?.let { debtorId ->
+                                debtorSyncIds.requireReference(
+                                    debtorId,
+                                    "Transfer ${transfer.syncId}",
+                                    "debtor",
+                                )
+                            },
+                        debtPaymentSyncId = transfer.debtPaymentId
+                            ?.takeIf { it !in trashedPaymentIds }
+                            ?.let { paymentId ->
+                                paymentSyncIds.requireReference(
+                                    paymentId,
+                                    "Transfer ${transfer.syncId}",
+                                    "debt payment",
+                                )
+                            },
                         note = transfer.note,
                         mode = transfer.mode,
                     )
                 },
                 expenses = expenses.map { expense ->
+                    val expenseGoalId = expense.goalId
+                    val resolvedGoalSyncId = when {
+                        expenseGoalId == null -> expense.goalSyncId
+                        expenseGoalId in trashedGoalIds -> null
+                        else -> goalSyncIds.requireReference(
+                            expenseGoalId,
+                            "Expense ${expense.syncId}",
+                            "goal",
+                        )
+                    }
                     BackupExpense(
                         syncId = expense.syncId,
                         amount = MoneyMath.fromCents(expense.amountCents),
@@ -206,23 +239,25 @@ class BackupExporter(
                         dateEpochMillis = expense.date,
                         note = expense.note,
                         isConfirmed = expense.isConfirmed,
-                        debtorSyncId = expense.debtId?.let { debtorId ->
-                            debtorSyncIds.requireReference(
-                                debtorId,
-                                "Expense ${expense.syncId}",
-                                "debtor",
-                            )
-                        },
-                        debtPaymentSyncId = expense.debtPaymentId?.let { paymentId ->
-                            paymentSyncIds.requireReference(
-                                paymentId,
-                                "Expense ${expense.syncId}",
-                                "debt payment",
-                            )
-                        },
-                        goalSyncId = expense.goalId?.let { goalId ->
-                            goalSyncIds.requireReference(goalId, "Expense ${expense.syncId}", "goal")
-                        } ?: expense.goalSyncId,
+                        debtorSyncId = expense.debtId
+                            ?.takeIf { it !in trashedDebtorIds }
+                            ?.let { debtorId ->
+                                debtorSyncIds.requireReference(
+                                    debtorId,
+                                    "Expense ${expense.syncId}",
+                                    "debtor",
+                                )
+                            },
+                        debtPaymentSyncId = expense.debtPaymentId
+                            ?.takeIf { it !in trashedPaymentIds }
+                            ?.let { paymentId ->
+                                paymentSyncIds.requireReference(
+                                    paymentId,
+                                    "Expense ${expense.syncId}",
+                                    "debt payment",
+                                )
+                            },
+                        goalSyncId = resolvedGoalSyncId,
                         mode = expense.mode,
                     )
                 },

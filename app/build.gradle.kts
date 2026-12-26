@@ -28,7 +28,7 @@ val licensePublicKey = providers.environmentVariable("MONEY_LICENSE_PUBLIC_KEY")
     ?: providers.gradleProperty("MONEY_LICENSE_PUBLIC_KEY").orNull
     ?: ""
 val licensePublicKeyConfigured = licensePublicKey.isNotBlank()
-val resolvedLicensePublicKey = licensePublicKey.ifBlank { devLicensePublicKeyHex }
+val debugLicensePublicKey = licensePublicKey.ifBlank { devLicensePublicKeyHex }
 
 fun quotedBuildConfig(value: String): String =
     "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
@@ -55,7 +55,6 @@ android {
         buildConfigField("String", "RUSTORE_CONSOLE_APP_ID", "\"\"")
         buildConfigField("String", "RUSTORE_PAY_SCHEME", "\"money-rustore\"")
         buildConfigField("String", "RUSTORE_DEEPLINK_SCHEME", "\"money-rustore\"")
-        buildConfigField("String", "LICENSE_PUBLIC_KEY", quotedBuildConfig(resolvedLicensePublicKey))
         buildConfigField("boolean", "LICENSE_PUBLIC_KEY_PRODUCTION", licensePublicKeyConfigured.toString())
         manifestPlaceholders["rustoreConsoleAppId"] = ""
         manifestPlaceholders["rustorePayScheme"] = "money-rustore"
@@ -99,7 +98,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "LICENSE_PUBLIC_KEY", quotedBuildConfig(debugLicensePublicKey))
+        }
         release {
+            buildConfigField("String", "LICENSE_PUBLIC_KEY", quotedBuildConfig(licensePublicKey))
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }

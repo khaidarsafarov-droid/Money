@@ -6,12 +6,14 @@ Monolithic Local Engine: одна финансовая модель, offline-fir
 
 | Принцип | Реализация |
 |---------|------------|
-| Валюта | Только **USD** |
+| Валюта | **Мультивалютность** (`TJS`, `USD`, `EUR`, `RUB` и др., ISO-коды) |
 | Точность | Все суммы — **целые центы** (`number` / `Long`) |
 | Источник правды | **Транзакции** (DEPOSIT, GOAL_TRANSFER, EXPENSE) для целей и глобального баланса |
-| Offline-first | Room v22 (Android) + localStorage v5 (web) |
+| Offline-first | Room v34 + SQLCipher (256-bit Keystore passphrase, Android) + localStorage v5 (web) |
 | Sync | Schema v3, LWW по `syncUpdatedAt`, отдельные tombstones |
-| UI | Milk-Rich M3: фон `#F9F7F2`, positive `#4A7C59`, negative `#B35D5D` |
+| UI | Milk-Rich M3: фон `#F9F7F2`, positive `#4A7C59`, negative `#B35D5D`; локализация `en` / `ru` / `tg` |
+| Дистрибуция | Product flavors: `play` (Google Play Billing) и `rustore` (RuStore Billing) |
+| Бэкапы | TXT / PDF / XLSX + кроссплатформенный импорт JSON-бэкапов из iOS (`Money-Apple`) |
 
 ## Структура репозитория
 
@@ -40,7 +42,7 @@ Money/
 | Модуль | Назначение |
 |--------|------------|
 | `domain/util/GlobalFinanceEngine.kt` | DEPOSIT − GOAL_TRANSFER − EXPENSE |
-| `data/local/` | Room v22: business tables, `sync_queue`, `sync_tombstone` |
+| `data/local/` | Room v34 + SQLCipher: business tables (debts, advances, payments, goals, notes, clients, trash), `sync_queue`, `sync_tombstone` |
 | `GoalRepositoryImpl` | `currentAmountCents` **derived** из transfers |
 
 ### Формулы (обе платформы)
@@ -176,8 +178,8 @@ npm test
 npm run build --workspace=money-web
 
 # Android JVM tests/builds
-ANDROID_HOME=$HOME/android-sdk ./gradlew :app:testDebugUnitTest :app:assembleDebug
-ANDROID_HOME=$HOME/android-sdk ./gradlew :app:bundleRelease
+ANDROID_HOME=$HOME/android-sdk ./gradlew :app:testPlayDebugUnitTest :app:assemblePlayDebug
+ANDROID_HOME=$HOME/android-sdk ./gradlew :app:bundlePlayRelease
 ```
 
 Android coverage includes Room migrations, sync v3/tombstones, repositories,
