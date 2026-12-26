@@ -39,7 +39,7 @@ fun DebtMessageChannelSheet(
         androidx.compose.runtime.mutableStateOf(com.example.money.domain.premium.ReminderTone.SOFT)
     }
     var selectedLanguage by androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf(com.example.money.domain.premium.ReminderLanguage.RUSSIAN)
+        androidx.compose.runtime.mutableStateOf(com.example.money.domain.premium.ReminderLanguage.forLocale())
     }
     var usePremiumTemplate by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -81,27 +81,28 @@ fun DebtMessageChannelSheet(
             }
         }
         Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-            androidx.compose.material3.FilterChip(
-                selected = selectedLanguage == com.example.money.domain.premium.ReminderLanguage.RUSSIAN,
-                onClick = { selectedLanguage = com.example.money.domain.premium.ReminderLanguage.RUSSIAN },
-                label = { Text(stringResource(R.string.reminder_lang_ru)) },
-            )
-            androidx.compose.material3.FilterChip(
-                selected = selectedLanguage == com.example.money.domain.premium.ReminderLanguage.TAJIK,
-                onClick = {
+            listOf(
+                com.example.money.domain.premium.ReminderLanguage.RUSSIAN to R.string.reminder_lang_ru,
+                com.example.money.domain.premium.ReminderLanguage.TAJIK to R.string.reminder_lang_tg,
+                com.example.money.domain.premium.ReminderLanguage.ENGLISH to R.string.reminder_lang_en,
+            ).forEach { (lang, labelRes) ->
+                androidx.compose.material3.FilterChip(
+                    selected = selectedLanguage == lang,
+                    onClick = {
                         scope.launch {
                             val host = app ?: return@launch
                             val decision = host.container.premiumFeatureGate.canUsePoliteTemplates()
                             if (decision is com.example.money.domain.premium.AccessDecision.RequiresPremium) {
                                 openPaywall(decision.source)
                             } else {
-                                selectedLanguage = com.example.money.domain.premium.ReminderLanguage.TAJIK
+                                selectedLanguage = lang
                                 usePremiumTemplate = true
                             }
                         }
-                },
-                label = { Text(stringResource(R.string.reminder_lang_tg)) },
-            )
+                    },
+                    label = { Text(stringResource(labelRes)) },
+                )
+            }
         }
         if (usePremiumTemplate) {
             Text(

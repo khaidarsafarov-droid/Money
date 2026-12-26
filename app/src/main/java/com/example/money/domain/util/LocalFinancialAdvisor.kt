@@ -94,12 +94,14 @@ object LocalFinancialAdvisor {
                 debts = context.debts,
                 extraMonthlyCents = context.extraMonthlyCents,
                 now = context.now,
+                locale = context.locale,
             )
             "motivation" -> DebtAdvisorTemplates.buildReply(
                 promptId = "motivation",
                 debts = context.debts,
                 extraMonthlyCents = context.extraMonthlyCents,
                 now = context.now,
+                locale = context.locale,
             )
             "overdue" -> overdueAdvice(active, lang, context.now)
             "goals" -> goalsAdvice(context, lang)

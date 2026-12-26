@@ -4,6 +4,7 @@ import com.example.money.domain.model.Debtor
 import com.example.money.domain.model.DebtType
 import com.example.money.settings.AutopilotSettings
 import com.example.money.settings.AutopilotStrategy
+import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.max
 
@@ -65,10 +66,18 @@ object DebtAdvisorTemplates {
         debts: List<Debtor>,
         extraMonthlyCents: Long = 5_000L,
         now: Long = System.currentTimeMillis(),
+        locale: Locale = Locale.getDefault(),
     ): String {
+        val lang = locale.language.lowercase(Locale.ROOT)
+        val isEn = lang.startsWith("en")
+        val isTg = lang.startsWith("tg")
         val active = debts.filter { !it.isPaid && it.remainingAmountCents > 0L }
         if (active.isEmpty()) {
-            return "У вас нет активных долгов — это уже победа. Можно сфокусироваться на целях."
+            return when {
+                isEn -> "You have no active debts — that’s already a win. Focus on your goals."
+                isTg -> "Шумо қарзҳои фаъол надоред — ин аллакай ғалаба аст. Диққатро ба ҳадафҳо равона кунед."
+                else -> "У вас нет активных долгов — это уже победа. Можно сфокусироваться на целях."
+            }
         }
 
         return when (promptId) {
@@ -77,11 +86,23 @@ object DebtAdvisorTemplates {
                 val avalanche = DebtAutopilotEngine.pickTargetDebt(active, AutopilotStrategy.AVALANCHE)
                 val snowball = DebtAutopilotEngine.pickTargetDebt(active, AutopilotStrategy.SNOWBALL)
                 if (hasHighRate && avalanche != null) {
-                    val rate = avalanche.interestRateBps / 100.0
-                    "Стратегия «Лавина»: начните с «${avalanche.name}» — самая высокая ставка (${String.format("%.1f", rate)}%). Закрыв «плохие» долги, вы сэкономите на процентах."
+                    val rate = String.format(locale, "%.1f", avalanche.interestRateBps / 100.0)
+                    when {
+                        isEn -> "Avalanche strategy: start with “${avalanche.name}” — the highest rate ($rate%). Closing high-rate debt saves on interest."
+                        isTg -> "Стратегияи «Тарма»: аз «${avalanche.name}» оғоз кунед — фоизи баландтарин ($rate%). Бо бастани он дар фоиз сарфа мекунед."
+                        else -> "Стратегия «Лавина»: начните с «${avalanche.name}» — самая высокая ставка ($rate%). Закрыв «плохие» долги, вы сэкономите на процентах."
+                    }
                 } else {
-                    val target = snowball ?: return "Сначала добавьте долг в приложение."
-                    "Начните с «${target.name}» — это самый маленький остаток. Быстрая победа даст энергию закрыть остальные."
+                    val target = snowball ?: return when {
+                        isEn -> "Add a debt to the app first."
+                        isTg -> "Аввал ба барнома қарз илова кунед."
+                        else -> "Сначала добавьте долг в приложение."
+                    }
+                    when {
+                        isEn -> "Start with “${target.name}” — it has the smallest remaining balance. A quick win builds momentum."
+                        isTg -> "Аз «${target.name}» оғоз кунед — бақияи хурдтарин аст. Ғалабаи зуд барои дигарон қувва медиҳад."
+                        else -> "Начните с «${target.name}» — это самый маленький остаток. Быстрая победа даст энергию закрыть остальные."
+                    }
                 }
             }
             "what_if_extra" -> {
@@ -90,12 +111,20 @@ object DebtAdvisorTemplates {
                     extraMonthlyCents = extraMonthlyCents,
                     now = now,
                 )
-                val extra = extraMonthlyCents / 100.0
+                val extra = (extraMonthlyCents / 100.0).toInt()
                 val saved = boosted.monthsSavedWithExtra ?: 0
                 if (saved > 0) {
-                    "+$${extra.toInt()}/мес сократит путь примерно на $saved мес. Это ощутимый сдвиг без героических усилий."
+                    when {
+                        isEn -> "+$extra/mo will shorten your path by about $saved mo. A meaningful shift without extreme effort."
+                        isTg -> "+$extra дар моҳ роҳро тақрибан $saved моҳ кӯтоҳ мекунад. Ин пешравии назаррас аст."
+                        else -> "+$extra/мес сократит путь примерно на $saved мес. Это ощутимый сдвиг без героических усилий."
+                    }
                 } else {
-                    "+$${extra.toInt()}/мес ускорит погашение. Попробуйте один месяц — и посмотрите, как сдвинется дата."
+                    when {
+                        isEn -> "+$extra/mo will speed up payoff. Try it for one month and watch the target date move closer."
+                        isTg -> "+$extra дар моҳ пардохтро метезонад. Як моҳ санҷед ва бинед, ки сана чӣ гуна наздик мешавад."
+                        else -> "+$extra/мес ускорит погашение. Попробуйте один месяц — и посмотрите, как сдвинется дата."
+                    }
                 }
             }
             "motivation" -> {
@@ -103,12 +132,24 @@ object DebtAdvisorTemplates {
                 val closed = debts.count { it.isPaid }
                 val date = projection.freedomDateMillis?.let { DebtFreedomEngine.isoDateLabel(it) }
                 if (date == null) {
-                    "Вы уже закрыли $closed долг(ов). Продолжайте — каждый платёж приближает цель."
+                    when {
+                        isEn -> "You have already closed $closed debt(s). Keep going — every payment brings you closer."
+                        isTg -> "Шумо аллакай $closed қарзро бастед. Идома диҳед — ҳар як пардохт ҳадафро наздик мекунад."
+                        else -> "Вы уже закрыли $closed долг(ов). Продолжайте — каждый платёж приближает цель."
+                    }
                 } else {
-                    "При текущем темпе долги закроются $date. Каждый платёж сдвигает эту дату ближе."
+                    when {
+                        isEn -> "At your current pace, debts will be paid off by $date. Every payment moves that date closer."
+                        isTg -> "Бо суръати кунунӣ қарзҳо то $date баста мешаванд. Ҳар як пардохт ин санаро наздиктар мекунад."
+                        else -> "При текущем темпе долги закроются $date. Каждый платёж сдвигает эту дату ближе."
+                    }
                 }
             }
-            else -> "Спросите про долги — я подскажу следующий шаг."
+            else -> when {
+                isEn -> "Ask about your debts and I’ll suggest the next step."
+                isTg -> "Дар бораи қарзҳо пурсед — қадами навбатиро мегӯям."
+                else -> "Спросите про долги — я подскажу следующий шаг."
+            }
         }
     }
 }

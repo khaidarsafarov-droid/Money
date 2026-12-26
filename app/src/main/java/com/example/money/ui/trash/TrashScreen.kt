@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.money.MoneyApplication
 import com.example.money.R
 import com.example.money.data.trash.TrashItem
+import com.example.money.staged.StagedDeleteKind
 import com.example.money.data.trash.TrashStore
 import com.example.money.ui.motion.MoneyLiquidSwitcher
 import com.example.money.ui.motion.SearchResultMotion
@@ -158,7 +159,12 @@ fun TrashScreen(onBack: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     pendingPurge = null
-                    scope.launch { app.trashStore.purge(item) }
+                    scope.launch {
+                        if (item.kind == StagedDeleteKind.DEBT) {
+                            app.debtReminderScheduler.cancel(item.id)
+                        }
+                        app.trashStore.purge(item)
+                    }
                 }) {
                     Text(stringResource(R.string.trash_purge))
                 }
@@ -178,7 +184,12 @@ fun TrashScreen(onBack: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     confirmEmpty = false
-                    scope.launch { app.trashStore.purgeAll() }
+                    scope.launch {
+                        items.filter { it.kind == StagedDeleteKind.DEBT }.forEach {
+                            app.debtReminderScheduler.cancel(it.id)
+                        }
+                        app.trashStore.purgeAll()
+                    }
                 }) {
                     Text(stringResource(R.string.trash_empty_action))
                 }

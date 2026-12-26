@@ -974,4 +974,11 @@
     <string name="fx_total_owed">Ба ман ҳамагӣ қарздоранд ≈ %1$s</string>
     <string name="fx_total_locked">Хулоса бо сомонӣ дар Premium дастрас аст</string>
     <string name="debt_auto_message_toggle">Паёмҳои худкор ба қарздорон</string>
+    <string name="reminder_lang_en">English</string>
+    <string name="receipt_event_added">илова кард %1$s</string>
+    <string name="receipt_event_paid">пардохт кард %1$s</string>
+    <string name="debt_extra_hint_base">%1$s изофа пардохт кунед — қарз зудтар баста мешавад.</string>
+    <string name="debt_extra_hint_days">+%1$s қарзро %2$d рӯз пештар мебандад.</string>
+    <string name="debt_extra_hint_interest">+%1$s тақрибан %2$s фоизро сарфа мекунад ва қарзро %3$d рӯз пештар мебандад.</string>
+    <string name="premium_lock_use_biometric">Кушодан бо биометрия</string>
 </resources>

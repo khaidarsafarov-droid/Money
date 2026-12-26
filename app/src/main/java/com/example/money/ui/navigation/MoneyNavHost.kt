@@ -79,6 +79,12 @@ fun MoneyNavHost(
     SideEffect { Formatters.activeRegion = currencyRegion }
     val scope = rememberCoroutineScope()
     val navController = rememberNavController()
+    fun popBackSafe() {
+        val currentRoute = navController.currentBackStackEntry?.destination?.route
+        if (currentRoute != null && currentRoute != AppRoutes.HOME && navController.previousBackStackEntry != null) {
+            navController.popBackStack()
+        }
+    }
     val onboardingSession: OnboardingSessionViewModel = viewModel()
     val storedProfile by remember(app) {
         app.preferencesStore.userProfile.map<UserProfile, UserProfile?> { profile -> profile }
@@ -218,44 +224,44 @@ fun MoneyNavHost(
         }
         composable(AppRoutes.GOAL_DETAIL) { entry ->
             val goalId = entry.arguments?.getString("goalId")?.toLongOrNull()
-            MoneyDestination(onBack = { navController.popBackStack() }) {
+            MoneyDestination(onBack = ::popBackSafe) {
             if (goalId == null) {
-                navController.popBackStack()
+                LaunchedEffect(Unit) { popBackSafe() }
             } else {
                 GoalDetailScreen(
                     goalId = goalId,
-                    onBack = { navController.popBackStack() },
+                    onBack = ::popBackSafe,
                 )
             }
             }
         }
         composable(AppRoutes.APP_LANGUAGE) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
-            AppLanguageScreen(onBack = { navController.popBackStack() })
+            MoneyDestination(onBack = ::popBackSafe) {
+            AppLanguageScreen(onBack = ::popBackSafe)
             }
         }
         composable(AppRoutes.APPEARANCE_SETTINGS) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
+            MoneyDestination(onBack = ::popBackSafe) {
             AppearanceSettingsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = ::popBackSafe,
                 onOpenAppLanguage = { navController.navigate(AppRoutes.APP_LANGUAGE) },
             )
             }
         }
         composable(AppRoutes.PRIVACY_SETTINGS) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
-            PrivacySettingsScreen(onBack = { navController.popBackStack() })
+            MoneyDestination(onBack = ::popBackSafe) {
+            PrivacySettingsScreen(onBack = ::popBackSafe)
             }
         }
         composable(AppRoutes.TRASH) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
-            com.example.money.ui.trash.TrashScreen(onBack = { navController.popBackStack() })
+            MoneyDestination(onBack = ::popBackSafe) {
+            com.example.money.ui.trash.TrashScreen(onBack = ::popBackSafe)
             }
         }
         composable(AppRoutes.CALENDAR_SETTINGS) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
+            MoneyDestination(onBack = ::popBackSafe) {
             CalendarSettingsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = ::popBackSafe,
                 onRequestPermission = {
                     calendarPermissionLauncher.launch(
                         arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR),
@@ -265,14 +271,14 @@ fun MoneyNavHost(
             }
         }
         composable(AppRoutes.DEBT_NOTIFICATION_SETTINGS) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
-            DebtNotificationSettingsScreen(onBack = { navController.popBackStack() })
+            MoneyDestination(onBack = ::popBackSafe) {
+            DebtNotificationSettingsScreen(onBack = ::popBackSafe)
             }
         }
         composable(AppRoutes.REMINDERS_SETTINGS) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
+            MoneyDestination(onBack = ::popBackSafe) {
             com.example.money.ui.settings.RemindersSettingsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = ::popBackSafe,
                 onRequestCalendarPermission = {
                     calendarPermissionLauncher.launch(
                         arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR),
@@ -282,16 +288,16 @@ fun MoneyNavHost(
             }
         }
         composable(AppRoutes.BACKUP_SETTINGS) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
+            MoneyDestination(onBack = ::popBackSafe) {
             BackupSettingsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = ::popBackSafe,
             )
             }
         }
         composable(AppRoutes.PREMIUM_SETTINGS) {
-            MoneyDestination(onBack = { navController.popBackStack() }) {
+            MoneyDestination(onBack = ::popBackSafe) {
             PremiumSettingsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = ::popBackSafe,
                 onOpenPaywall = { source -> navController.navigate(AppRoutes.paywall(source.name)) },
             )
             }
@@ -303,10 +309,10 @@ fun MoneyNavHost(
             val source = entry.arguments?.getString("source")
                 ?.let { name -> PaywallSource.entries.firstOrNull { it.name == name } }
                 ?: PaywallSource.SETTINGS
-            MoneyDestination(onBack = { navController.popBackStack() }) {
+            MoneyDestination(onBack = ::popBackSafe) {
             PaywallScreen(
                 source = source,
-                onClose = { navController.popBackStack() },
+                onClose = ::popBackSafe,
             )
             }
         }

@@ -953,4 +953,11 @@
     <string name="fx_total_owed">Owed to me in total ≈ %1$s</string>
     <string name="fx_total_locked">Somoni summary is available in Premium</string>
     <string name="debt_auto_message_toggle">Automatic debtor messages</string>
+    <string name="reminder_lang_en">English</string>
+    <string name="receipt_event_added">added %1$s</string>
+    <string name="receipt_event_paid">paid %1$s</string>
+    <string name="debt_extra_hint_base">Add %1$s extra to pay off this debt faster.</string>
+    <string name="debt_extra_hint_days">+%1$s closes the debt %2$d days earlier.</string>
+    <string name="debt_extra_hint_interest">+%1$s saves ~%2$s in interest and closes the debt %3$d days earlier.</string>
+    <string name="premium_lock_use_biometric">Unlock with biometrics</string>
 </resources>

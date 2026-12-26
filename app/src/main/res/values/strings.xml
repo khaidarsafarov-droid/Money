@@ -259,7 +259,7 @@
     <string name="empty_goals_action">Создать цель</string>
     <string name="empty_goals_cta">+ Новая цель</string>
     <string name="empty_debtors_action">Добавить долг</string>
-    <string name="global_balance_accumulated_label">В целях</string>
+    <string name="global_balance_accumulated_label">Накоплено</string>
     <string name="add_sheet_title">Добавить</string>
     <string name="add_sheet_expense">Расход</string>
     <string name="add_sheet_deposit">Пополнение</string>
@@ -410,7 +410,7 @@
     <string name="msg_payment_neutral">Операция сохранена</string>
 
     <!-- Advisor (Phase 3) -->
-    <string name="advisor_title">Финансовый советник</string>
+    <string name="advisor_title">Советник по долгам</string>
     <string name="advisor_open">Советник</string>
     <string name="advisor_prompt_first">С чего начать?</string>
     <string name="advisor_prompt_extra">Что если +%1$s?</string>
@@ -584,7 +584,7 @@
     <string name="calendar_request_permission">Разрешить доступ к календарю</string>
     <string name="calendar_permission_hint">Нет доступа к календарю. Включите его в настройках.</string>
     <string name="calendar_permission_granted">Доступ к календарю разрешён</string>
-    <string name="calendar_permission_denied">Нет доступа к календарю — напоминания в календаре недоступны</string>
+    <string name="calendar_permission_denied">Нет доступа к календарю</string>
     <string name="calendar_sync_failed">Не удалось добавить событие в календарь. Проверьте настройки.</string>
     <string name="calendar_removed">Событие удалено из календаря</string>
     <string name="calendar_action_add">Добавить в календарь</string>
@@ -981,4 +981,11 @@
     <string name="fx_total_owed">Мне должны всего ≈ %1$s</string>
     <string name="fx_total_locked">Сводка в сомони доступна в Premium</string>
     <string name="debt_auto_message_toggle">Автосообщения должникам</string>
+    <string name="reminder_lang_en">English</string>
+    <string name="receipt_event_added">добавил %1$s</string>
+    <string name="receipt_event_paid">оплатил %1$s</string>
+    <string name="debt_extra_hint_base">Добавьте %1$s сверх платежа — это ускорит закрытие долга.</string>
+    <string name="debt_extra_hint_days">+%1$s закроет долг на %2$d дн. раньше.</string>
+    <string name="debt_extra_hint_interest">+%1$s сэкономит ~%2$s на процентах и закроет долг на %3$d дн. раньше.</string>
+    <string name="premium_lock_use_biometric">Разблокировать биометрией</string>
 </resources>

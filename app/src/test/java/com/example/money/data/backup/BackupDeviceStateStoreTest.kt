@@ -1,15 +1,14 @@
 package com.example.money.data.backup
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import java.io.File
-import java.nio.file.Files
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.junit.After
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -19,25 +18,23 @@ import org.junit.Test
 
 class BackupDeviceStateStoreTest {
 
-    private lateinit var directory: File
-    private lateinit var scope: CoroutineScope
+    private class InMemoryPreferencesDataStore : DataStore<Preferences> {
+        private val mutex = Mutex()
+        private val state = MutableStateFlow(emptyPreferences())
+        override val data: Flow<Preferences> = state
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+            mutex.withLock {
+                val updated = transform(state.value)
+                state.value = updated
+                updated
+            }
+    }
+
     private lateinit var store: BackupDeviceStateStore
 
     @Before
     fun setUp() {
-        directory = Files.createTempDirectory("backup-state").toFile()
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        store = BackupDeviceStateStore(
-            PreferenceDataStoreFactory.create(scope = scope) {
-                File(directory, "backup.preferences_pb")
-            },
-        )
-    }
-
-    @After
-    fun tearDown() {
-        scope.cancel()
-        directory.deleteRecursively()
+        store = BackupDeviceStateStore(InMemoryPreferencesDataStore())
     }
 
     @Test

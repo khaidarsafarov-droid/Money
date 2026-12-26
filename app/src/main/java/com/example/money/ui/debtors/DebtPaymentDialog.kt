@@ -104,9 +104,20 @@ fun DebtPaymentDialog(
             contentDescription = stringResource(R.string.debt_payment_amount_label),
         )
         amountError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        if (debtor.debtType == DebtType.DEBTOR && extraImpact.hint.isNotBlank()) {
+        if (debtor.debtType == DebtType.DEBTOR && debtor.remainingAmountCents > 0L) {
+            val extraLabel = Formatters.currencyFromCents(extraHintCents, debtor.currency, hide = hideAmounts)
+            val extraHintText = when {
+                extraImpact.daysSaved <= 0 -> stringResource(R.string.debt_extra_hint_base, extraLabel)
+                extraImpact.interestSavedCents > 0L -> stringResource(
+                    R.string.debt_extra_hint_interest,
+                    extraLabel,
+                    Formatters.currencyFromCents(extraImpact.interestSavedCents, debtor.currency, hide = hideAmounts),
+                    extraImpact.daysSaved,
+                )
+                else -> stringResource(R.string.debt_extra_hint_days, extraLabel, extraImpact.daysSaved)
+            }
             Text(
-                text = extraImpact.hint,
+                text = extraHintText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
             )

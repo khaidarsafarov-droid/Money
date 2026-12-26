@@ -27,7 +27,7 @@ internal fun HomeFab(
     val pagePlus = if (isTablet) {
         plusActionFor(tabletSection)
     } else {
-        plusActionFor(HomeTab.entries[selectedTab])
+        plusActionFor(HomeTab.entries.getOrElse(selectedTab) { HomeTab.Home })
     }
     val showFab = if (isTablet) {
         tabletSection == HomeSection.Home ||

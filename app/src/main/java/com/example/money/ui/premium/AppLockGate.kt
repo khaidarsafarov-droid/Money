@@ -6,9 +6,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,12 +47,21 @@ fun AppLockGate(
     val context = LocalContext.current
     val app = context.applicationContext as MoneyApplication
     val lock by app.container.appLockStore.settings.collectAsStateWithLifecycle()
-    val appMode by app.preferencesStore.appMode.collectAsStateWithLifecycle(AppMode.PERSONAL)
+    val appMode by app.preferencesStore.appMode.collectAsStateWithLifecycle(initialValue = null)
     var unlocked by remember { mutableStateOf(false) }
+
+    if (lock.mode == AppLockMode.BUSINESS_MODE && lock.pinSet && appMode == null) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {}
+        return
+    }
+
     val needsLock = when (lock.mode) {
         AppLockMode.OFF -> false
         AppLockMode.ENTIRE_APP -> true
         AppLockMode.BUSINESS_MODE -> appMode == AppMode.PROFESSIONAL
+    }
+    LaunchedEffect(needsLock) {
+        if (!needsLock) unlocked = false
     }
     if (!needsLock || unlocked || !lock.pinSet) {
         content()
@@ -53,32 +70,39 @@ fun AppLockGate(
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
     val activity = context.findActivity() as? FragmentActivity
-    LaunchedEffect(lock.biometricEnabled, needsLock) {
-        if (lock.biometricEnabled && activity != null) {
-            val can = BiometricManager.from(activity)
-                .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
-            if (can == BiometricManager.BIOMETRIC_SUCCESS) {
-                val prompt = BiometricPrompt(
-                    activity,
-                    ContextCompat.getMainExecutor(activity),
-                    object : BiometricPrompt.AuthenticationCallback() {
-                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                            unlocked = true
-                        }
-                    },
-                )
-                prompt.authenticate(
-                    BiometricPrompt.PromptInfo.Builder()
-                        .setTitle(activity.getString(R.string.premium_lock_title))
-                        .setNegativeButtonText(activity.getString(R.string.action_cancel))
-                        .build(),
-                )
-            }
-        }
+    val canUseBiometric = remember(activity, lock.biometricEnabled) {
+        lock.biometricEnabled && activity != null && BiometricManager.from(activity)
+            .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
+    }
+    fun launchBiometric() {
+        val host = activity ?: return
+        val prompt = BiometricPrompt(
+            host,
+            ContextCompat.getMainExecutor(host),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    unlocked = true
+                }
+            },
+        )
+        prompt.authenticate(
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle(host.getString(R.string.premium_lock_title))
+                .setNegativeButtonText(host.getString(R.string.action_cancel))
+                .build(),
+        )
+    }
+    LaunchedEffect(canUseBiometric, needsLock) {
+        if (canUseBiometric) launchBiometric()
     }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(MoneySpacing.xl),
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(MoneySpacing.xl),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -90,12 +114,16 @@ fun AppLockGate(
                     error = false
                 },
                 label = { Text(stringResource(R.string.premium_lock_pin)) },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.md),
             )
             if (error) {
                 Text(
                     stringResource(R.string.premium_lock_wrong_pin),
                     color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = MoneySpacing.xs),
                 )
             }
             Button(
@@ -104,6 +132,12 @@ fun AppLockGate(
                 },
                 modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.md),
             ) { Text(stringResource(R.string.premium_lock_unlock)) }
+            if (canUseBiometric) {
+                OutlinedButton(
+                    onClick = ::launchBiometric,
+                    modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
+                ) { Text(stringResource(R.string.premium_lock_use_biometric)) }
+            }
         }
     }
 }

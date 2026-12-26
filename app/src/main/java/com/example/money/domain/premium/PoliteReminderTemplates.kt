@@ -1,5 +1,7 @@
 package com.example.money.domain.premium
 
+import java.util.Locale
+
 enum class ReminderTone {
     SOFT,
     SHOP,
@@ -9,6 +11,16 @@ enum class ReminderTone {
 enum class ReminderLanguage {
     RUSSIAN,
     TAJIK,
+    ENGLISH,
+    ;
+
+    companion object {
+        fun forLocale(locale: Locale = Locale.getDefault()): ReminderLanguage = when {
+            locale.language.startsWith("tg", ignoreCase = true) -> TAJIK
+            locale.language.startsWith("en", ignoreCase = true) -> ENGLISH
+            else -> RUSSIAN
+        }
+    }
 }
 
 object PoliteReminderTemplates {
@@ -22,6 +34,7 @@ object PoliteReminderTemplates {
         val template = when (language) {
             ReminderLanguage.RUSSIAN -> russian(tone)
             ReminderLanguage.TAJIK -> tajik(tone)
+            ReminderLanguage.ENGLISH -> english(tone)
         }
         return template
             .replace("{name}", name)
@@ -44,6 +57,15 @@ object PoliteReminderTemplates {
         ReminderTone.SHOP ->
             "{name}, рӯз ба хайр! Аз хариди шумо {balance} боқӣ мондааст. Миннатдор мешавем, агар то {due} пардохт кунед."
         ReminderTone.BUSINESS ->
-            "Ҳурматли {name}, мувофиқи ҳисоб бақия {balance}. Муҳлати пардохт: {due}."
+            "Муҳтарам {name}, мувофиқи ҳисоб бақия {balance}. Муҳлати пардохт: {due}."
+    }
+
+    private fun english(tone: ReminderTone): String = when (tone) {
+        ReminderTone.SOFT ->
+            "Hi {name}, just a friendly reminder: the remaining balance is {balance}. If convenient, please settle it by {due}."
+        ReminderTone.SHOP ->
+            "Hello {name}! The remaining balance for your purchase is {balance}. We would appreciate payment by {due}."
+        ReminderTone.BUSINESS ->
+            "Dear {name}, according to our records the remaining balance is {balance}. Payment due date: {due}."
     }
 }

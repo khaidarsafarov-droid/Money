@@ -960,4 +960,11 @@
     <string name="fx_total_owed">Мне должны всего ≈ %1$s</string>
     <string name="fx_total_locked">Сводка в сомони доступна в Premium</string>
     <string name="debt_auto_message_toggle">Автосообщения должникам</string>
+    <string name="reminder_lang_en">English</string>
+    <string name="receipt_event_added">добавил %1$s</string>
+    <string name="receipt_event_paid">оплатил %1$s</string>
+    <string name="debt_extra_hint_base">Добавьте %1$s сверх платежа — это ускорит закрытие долга.</string>
+    <string name="debt_extra_hint_days">+%1$s закроет долг на %2$d дн. раньше.</string>
+    <string name="debt_extra_hint_interest">+%1$s сэкономит ~%2$s на процентах и закроет долг на %3$d дн. раньше.</string>
+    <string name="premium_lock_use_biometric">Разблокировать биометрией</string>
 </resources>

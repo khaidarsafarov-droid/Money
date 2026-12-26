@@ -42,7 +42,7 @@ object ReconciliationReceipt {
     ): File {
         val width = 1080
         val lineHeight = 52
-        val events = buildEvents(debtor)
+        val events = buildEvents(context, debtor)
         val height = (420 + events.size * lineHeight).coerceAtLeast(1400)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -106,14 +106,24 @@ object ReconciliationReceipt {
         return file
     }
 
-    private fun buildEvents(debtor: Debtor): List<String> {
+    private fun buildEvents(context: Context, debtor: Debtor): List<String> {
         val rows = mutableListOf<Pair<Long, String>>()
-        rows += debtor.dateGiven to "добавил ${Formatters.currencyFromCents(debtor.targetAmountCents - debtor.advances.sumOf { it.amountCents }, debtor.currency)}"
+        val initialCents = (debtor.targetAmountCents - debtor.advances.sumOf { it.amountCents }).coerceAtLeast(0L)
+        rows += debtor.dateGiven to context.getString(
+            R.string.receipt_event_added,
+            Formatters.currencyFromCents(initialCents, debtor.currency),
+        )
         debtor.advances.forEach { advance ->
-            rows += advance.givenAt to "добавил ${Formatters.currencyFromCents(advance.amountCents, advance.currency)}"
+            rows += advance.givenAt to context.getString(
+                R.string.receipt_event_added,
+                Formatters.currencyFromCents(advance.amountCents, advance.currency),
+            )
         }
         debtor.paymentHistory.forEach { payment ->
-            rows += payment.paidAt to "оплатил ${Formatters.currencyFromCents(payment.amountCents, payment.currency)}"
+            rows += payment.paidAt to context.getString(
+                R.string.receipt_event_paid,
+                Formatters.currencyFromCents(payment.amountCents, payment.currency),
+            )
         }
         return rows.sortedBy { it.first }.map { (at, text) ->
             "${DateFormat.getDateInstance(DateFormat.SHORT).format(Date(at))}  $text"

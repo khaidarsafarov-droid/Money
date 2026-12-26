@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -160,10 +163,11 @@ fun PremiumSettingsScreen(
                     OutlinedButton(
                         onClick = {
                             scope.launch {
-                                app.preferencesStore.setOfflineFxRates(
-                                    usdDraft.toDoubleOrNull() ?: 10.80,
-                                    rubDraft.toDoubleOrNull() ?: 0.12,
-                                )
+                                val parsedUsd = usdDraft.trim().replace(',', '.').toDoubleOrNull()
+                                    ?.takeIf { it.isFinite() && it > 0.0 } ?: usdRate
+                                val parsedRub = rubDraft.trim().replace(',', '.').toDoubleOrNull()
+                                    ?.takeIf { it.isFinite() && it > 0.0 } ?: rubRate
+                                app.preferencesStore.setOfflineFxRates(parsedUsd, parsedRub)
                             }
                         },
                         modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
@@ -179,6 +183,9 @@ fun PremiumSettingsScreen(
                         lockHint = null
                     },
                     label = { Text(stringResource(R.string.premium_lock_pin)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
                 )
                 Text(
