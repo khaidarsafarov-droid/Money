@@ -51,6 +51,7 @@
             <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
         </intent>
         <package android:name="org.telegram.messenger" />
+        <package android:name="com.android.vending" />
     </queries>
 
     <application

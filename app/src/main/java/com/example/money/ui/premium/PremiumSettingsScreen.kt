@@ -28,10 +28,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.money.BuildConfig
 import com.example.money.MoneyApplication
 import com.example.money.R
 import com.example.money.data.premium.AppLockMode
 import com.example.money.data.premium.AppLockPinPolicy
+import com.example.money.data.premium.OfflineLicensePublicKey
+import com.example.money.data.premium.OfflineLicenseVisibilityPolicy
 import com.example.money.domain.premium.AccessDecision
 import com.example.money.domain.premium.PaywallSource
 import com.example.money.domain.premium.isEffectivelyPremium
@@ -72,6 +75,17 @@ fun PremiumSettingsScreen(
     val licenseOk = stringResource(R.string.license_activated)
     val licenseBad = stringResource(R.string.license_invalid)
     val licenseUnavailable = stringResource(R.string.license_unavailable)
+    val storeBillingAvailable by app.container.billingGateway.isStoreBillingAvailable
+        .collectAsStateWithLifecycle()
+    val deviceCountryCodes = remember(context) {
+        OfflineLicenseVisibilityPolicy.detectDeviceCountryCodes(context)
+    }
+    val showActivationKey = OfflineLicenseVisibilityPolicy.shouldShowActivationKey(
+        isKeyConfigured = OfflineLicensePublicKey.isConfigured,
+        billingStore = BuildConfig.BILLING_STORE,
+        isStoreBillingAvailable = storeBillingAvailable,
+        countryCodes = deviceCountryCodes,
+    )
     val pinRequired = stringResource(R.string.premium_lock_pin_required)
 
     MoneyScreenScaffold(
@@ -101,28 +115,30 @@ fun PremiumSettingsScreen(
                     modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
                 ) { Text(stringResource(R.string.premium_open_paywall)) }
             }
-            MoneyTonalCard {
-                Text(stringResource(R.string.license_activate_title), fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(
-                    value = license,
-                    onValueChange = { license = it },
-                    modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
-                    label = { Text(stringResource(R.string.license_key_label)) },
-                )
-                Button(
-                    onClick = {
-                        scope.launch {
-                            if (!com.example.money.data.premium.OfflineLicensePublicKey.isConfigured) {
-                                licenseMessage = licenseUnavailable
-                            } else {
-                                val ok = app.container.billingGateway.activateOfflineLicense(license)
-                                licenseMessage = if (ok) licenseOk else licenseBad
+            if (showActivationKey) {
+                MoneyTonalCard {
+                    Text(stringResource(R.string.license_activate_title), fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(
+                        value = license,
+                        onValueChange = { license = it },
+                        modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
+                        label = { Text(stringResource(R.string.license_key_label)) },
+                    )
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                if (!com.example.money.data.premium.OfflineLicensePublicKey.isConfigured) {
+                                    licenseMessage = licenseUnavailable
+                                } else {
+                                    val ok = app.container.billingGateway.activateOfflineLicense(license)
+                                    licenseMessage = if (ok) licenseOk else licenseBad
+                                }
                             }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
-                ) { Text(stringResource(R.string.license_activate_title)) }
-                licenseMessage?.let { Text(it, modifier = Modifier.padding(top = MoneySpacing.sm)) }
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.sm),
+                    ) { Text(stringResource(R.string.license_activate_title)) }
+                    licenseMessage?.let { Text(it, modifier = Modifier.padding(top = MoneySpacing.sm)) }
+                }
             }
             MoneyTonalCard {
                 Text(stringResource(R.string.premium_shop_name), fontWeight = FontWeight.SemiBold)

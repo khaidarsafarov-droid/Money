@@ -24,7 +24,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 
@@ -45,6 +47,9 @@ class GooglePlayBillingManager(
     override val entitlementState: Flow<EntitlementState> = store.state
     override val events: SharedFlow<BillingEvent> = _events.asSharedFlow()
     override val products: Flow<List<BillingProduct>> = _products
+
+    private val _isStoreBillingAvailable = MutableStateFlow(isPlayStoreInstalled())
+    override val isStoreBillingAvailable: StateFlow<Boolean> = _isStoreBillingAvailable.asStateFlow()
 
     private val billingClient: BillingClient = BillingClient.newBuilder(appContext)
         .setListener(this)
@@ -234,11 +239,37 @@ class GooglePlayBillingManager(
         return QueryPurchasesOutcome(succeeded, if (succeeded) result.purchasesList else emptyList())
     }
 
+    private fun updateStoreBillingAvailability(responseCode: Int) {
+        when (responseCode) {
+            BillingClient.BillingResponseCode.OK ->
+                _isStoreBillingAvailable.value = isPlayStoreInstalled()
+            BillingClient.BillingResponseCode.BILLING_UNAVAILABLE,
+            BillingClient.BillingResponseCode.FEATURE_NOT_SUPPORTED,
+            -> _isStoreBillingAvailable.value = false
+            // SERVICE_UNAVAILABLE / NETWORK_ERROR and similar are transient and
+            // must not flip the flag (e.g. while the device is offline).
+        }
+    }
+
+    private fun isPlayStoreInstalled(): Boolean = runCatching {
+        @Suppress("DEPRECATION")
+        appContext.packageManager.getPackageInfo(PLAY_STORE_PACKAGE, 0)
+        true
+    }.getOrDefault(false)
+
     private suspend fun connect(): Boolean {
-        if (billingClient.isReady) return true
+        if (!isPlayStoreInstalled()) {
+            _isStoreBillingAvailable.value = false
+            return false
+        }
+        if (billingClient.isReady) {
+            _isStoreBillingAvailable.value = true
+            return true
+        }
         return suspendCancellableCoroutine { continuation ->
             billingClient.startConnection(object : BillingClientStateListener {
                 override fun onBillingSetupFinished(result: BillingResult) {
+                    updateStoreBillingAvailability(result.responseCode)
                     if (continuation.isActive) {
                         continuation.resume(result.responseCode == BillingClient.BillingResponseCode.OK)
                     }
@@ -247,6 +278,10 @@ class GooglePlayBillingManager(
                 override fun onBillingServiceDisconnected() = Unit
             })
         }
+    }
+
+    private companion object {
+        const val PLAY_STORE_PACKAGE = "com.android.vending"
     }
 
     private data class QueryPurchasesOutcome(
