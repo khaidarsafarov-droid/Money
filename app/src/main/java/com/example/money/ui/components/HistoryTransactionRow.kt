@@ -34,6 +34,7 @@ import com.example.money.ui.theme.LocalMoneyExtraColors
 enum class HistoryTransactionKind {
     PAYMENT,
     DEBT,
+    DEBT_BORROWED,
     EXPENSE,
     TRANSFER,
     GOAL,
@@ -129,6 +130,12 @@ private fun historyTransactionVisual(kind: HistoryTransactionKind): HistoryTrans
             icon = Icons.Rounded.NorthEast,
             container = extra.warningContainer,
             iconTint = extra.warning,
+            amountColor = scheme.onSurface,
+        )
+        HistoryTransactionKind.DEBT_BORROWED -> HistoryTransactionVisual(
+            icon = Icons.Rounded.SouthWest,
+            container = extra.negativeContainer,
+            iconTint = extra.negative,
             amountColor = scheme.onSurface,
         )
         HistoryTransactionKind.EXPENSE -> HistoryTransactionVisual(

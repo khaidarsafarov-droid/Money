@@ -1,5 +1,7 @@
 package com.example.money.data.premium
 
+import java.util.Locale
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -81,5 +83,28 @@ class OfflineLicenseVisibilityPolicyTest {
     @Test
     fun restrictedCountriesAreRussiaAndBelarus() {
         assertTrue(OfflineLicenseVisibilityPolicy.RESTRICTED_BILLING_COUNTRIES == setOf("RU", "BY"))
+    }
+
+    @Test
+    fun ruRuLocaleInTajikistanOrWithoutSimDoesNotShowActivationKey() {
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.Builder().setLanguage("ru").setRegion("RU").build())
+            val tjCodes = OfflineLicenseVisibilityPolicy.collectTelephonyCountryCodes(
+                simCountryIso = "tj",
+                networkCountryIso = "tj",
+            )
+            assertEquals(listOf("TJ"), tjCodes)
+            assertFalse(show(countries = tjCodes))
+
+            val emptyCodes = OfflineLicenseVisibilityPolicy.collectTelephonyCountryCodes(
+                simCountryIso = "",
+                networkCountryIso = null,
+            )
+            assertEquals(emptyList<String>(), emptyCodes)
+            assertFalse(show(countries = emptyCodes))
+        } finally {
+            Locale.setDefault(previous)
+        }
     }
 }

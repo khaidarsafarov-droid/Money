@@ -329,7 +329,7 @@ fun TabletHomeLayout(
                     start = 16.dp,
                     end = 16.dp,
                     top = safeTop + 8.dp,
-                    bottom = safeBottom + 96.dp,
+                    bottom = safeBottom + 120.dp,
                 ),
             ) {
                 when (section) {

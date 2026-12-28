@@ -12,7 +12,6 @@ import com.example.money.data.local.entity.FinanceNoteLineEntity
 import com.example.money.data.local.entity.GoalActionEntity
 import com.example.money.data.local.entity.LuckDiaryEntryEntity
 import com.example.money.data.local.entity.SavingsGoalEntity
-import com.example.money.domain.sync.LogicalClock
 import com.example.money.data.local.entity.SyncQueueEntity
 import com.example.money.data.local.entity.SyncTombstoneEntity
 import com.example.money.data.local.entity.TransferEntity
@@ -37,12 +36,11 @@ class BackupRoomApplier(
             database.withTransaction {
                 val prior = capturePriorSyncState()
                 clearBusinessTables()
-                val goalLocalIds = insertGoals(bundle, prior.goals.associateBy { it.syncId })
+                val goalLocalIds = insertGoals(bundle)
                 val clientLocalIds = insertClients(bundle)
                 val debtorLocalIds = insertDebtors(
                     bundle,
                     clientLocalIds,
-                    prior.debtors.associateBy { it.syncId },
                 )
                 val paymentLocalIds = insertDebtPayments(bundle, debtorLocalIds)
                 val keptAdvanceIds = insertDebtAdvances(bundle, debtorLocalIds)
@@ -313,38 +311,24 @@ class BackupRoomApplier(
 
     private suspend fun insertGoals(
         bundle: BackupBundle,
-        priorBySyncId: Map<String, SavingsGoalEntity>,
     ): Map<String, Long> =
         buildMap {
             bundle.goals.forEach { goal ->
-                val previous = priorBySyncId[goal.syncId]
-                val keepLocal = previous != null && LogicalClock.keepLocal(
-                    localClock = previous.logicalClock,
-                    localOrigin = previous.originDeviceId,
-                    localUpdatedAt = previous.updatedAtUtc,
-                    remoteClock = goal.logicalClock,
-                    remoteOrigin = goal.originDeviceId,
-                    remoteUpdatedAt = goal.updatedAtEpochMillis,
-                )
                 val localId = database.savingsGoalDao().insert(
-                    if (keepLocal && previous != null) {
-                        previous.copy(id = 0)
-                    } else {
-                        SavingsGoalEntity(
-                            syncId = goal.syncId,
-                            name = goal.name,
-                            targetAmountCents = goal.targetAmountCents,
-                            currentAmountCents = goal.currentAmountCents,
-                            currency = goal.currency,
-                            updatedAt = goal.updatedAtEpochMillis,
-                            deadlineMillis = goal.deadlineEpochMillis,
-                            kind = goal.kind.ifBlank { "MONEY" },
-                            mode = goal.mode,
-                            logicalClock = goal.logicalClock,
-                            originDeviceId = goal.originDeviceId,
-                            currencyCode = goal.currency.ifBlank { "USD" },
-                        )
-                    },
+                    SavingsGoalEntity(
+                        syncId = goal.syncId,
+                        name = goal.name,
+                        targetAmountCents = goal.targetAmountCents,
+                        currentAmountCents = goal.currentAmountCents,
+                        currency = goal.currency,
+                        updatedAt = goal.updatedAtEpochMillis,
+                        deadlineMillis = goal.deadlineEpochMillis,
+                        kind = goal.kind.ifBlank { "MONEY" },
+                        mode = goal.mode,
+                        logicalClock = goal.logicalClock,
+                        originDeviceId = goal.originDeviceId,
+                        currencyCode = goal.currency.ifBlank { "USD" },
+                    ),
                 )
                 put(goal.syncId, localId)
             }
@@ -387,6 +371,7 @@ class BackupRoomApplier(
                         createdAt = note.createdAtEpochMillis,
                         updatedAt = note.updatedAtEpochMillis,
                         mode = note.mode,
+                        pinned = note.pinned,
                         archived = note.closed,
                     ),
                 )
@@ -443,25 +428,11 @@ class BackupRoomApplier(
     private suspend fun insertDebtors(
         bundle: BackupBundle,
         clientLocalIds: Map<String, Long>,
-        priorBySyncId: Map<String, com.example.money.data.local.entity.DebtorEntity>,
     ): Map<String, Long> =
         buildMap {
             bundle.debtors.forEach { debtor ->
-                val previous = priorBySyncId[debtor.syncId]
-                val keepLocal = previous != null && LogicalClock.keepLocal(
-                    localClock = previous.logicalClock,
-                    localOrigin = previous.originDeviceId,
-                    localUpdatedAt = previous.updatedAtUtc,
-                    remoteClock = debtor.logicalClock,
-                    remoteOrigin = debtor.originDeviceId,
-                    remoteUpdatedAt = debtor.dateGivenEpochMillis,
-                )
                 val localId = database.debtorDao().insert(
-                    if (keepLocal && previous != null) {
-                        previous.copy(id = 0, clientId = debtor.clientSyncId?.let { syncId ->
-                            clientLocalIds.requireReference(syncId, "Debtor ${debtor.syncId}", "client")
-                        })
-                    } else DebtorEntity(
+                    DebtorEntity(
                         syncId = debtor.syncId,
                         name = debtor.name,
                         targetAmountCents = debtor.targetAmountCents,

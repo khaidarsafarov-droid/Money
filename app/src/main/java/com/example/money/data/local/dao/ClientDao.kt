@@ -40,7 +40,7 @@ interface ClientDao {
                client.credit_limit_cents AS creditLimitCents,
                COALESCE(SUM(
                    CASE
-                       WHEN debtor.status != 'COMPLETED'
+                       WHEN debtor.status NOT IN ('COMPLETED', 'SETTLED')
                        THEN debtor.target_amount_cents - debtor.current_amount_cents
                        ELSE 0
                    END

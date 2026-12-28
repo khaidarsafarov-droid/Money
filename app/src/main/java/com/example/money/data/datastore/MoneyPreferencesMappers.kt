@@ -96,7 +96,7 @@ internal fun MutablePreferences.writePrivacySettings(settings: PrivacySettings) 
 internal fun Preferences.toAppearanceSettings(): AppearanceSettings =
     AppearanceSettings(
         themeMode = ThemeMode.fromStored(this[MoneyPreferenceKeys.THEME_MODE]),
-        dynamicColor = this[MoneyPreferenceKeys.DYNAMIC_COLOR] ?: true,
+        dynamicColor = this[MoneyPreferenceKeys.DYNAMIC_COLOR] ?: false,
     )
 
 internal fun MutablePreferences.writeAppearanceSettings(settings: AppearanceSettings) {

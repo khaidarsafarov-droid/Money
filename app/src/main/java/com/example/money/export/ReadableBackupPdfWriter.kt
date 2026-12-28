@@ -55,7 +55,7 @@ object ReadableBackupPdfWriter {
         lines.forEach { rawLine ->
             val line = rawLine.ifBlank { " " }
             val size = when {
-                line == "Финансовый Контроль" -> 18f
+                line == "Daftar" -> 18f
                 line.startsWith("===") -> 13f
                 else -> 11f
             }

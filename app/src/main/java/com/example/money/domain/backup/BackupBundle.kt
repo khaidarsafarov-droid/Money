@@ -38,6 +38,7 @@ data class BackupNote(
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long,
     val mode: String = "PERSONAL",
+    val pinned: Boolean = false,
 )
 
 data class BackupNoteLine(

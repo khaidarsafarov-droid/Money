@@ -33,14 +33,14 @@ class AppearancePreferencesStoreTest {
     fun appearanceDefaultsThenPersistsThemeAndDynamicColor() = runBlocking {
         val defaults = store.appearanceSettings.first()
         assertEquals(AppearanceSettings(), defaults)
-        assertTrue(defaults.dynamicColor)
+        assertFalse(defaults.dynamicColor)
 
         store.updateAppearanceSettings {
-            it.copy(themeMode = ThemeMode.DARK, dynamicColor = false)
+            it.copy(themeMode = ThemeMode.DARK, dynamicColor = true)
         }
 
         val stored = store.appearanceSettings.first()
         assertEquals(ThemeMode.DARK, stored.themeMode)
-        assertFalse(stored.dynamicColor)
+        assertTrue(stored.dynamicColor)
     }
 }

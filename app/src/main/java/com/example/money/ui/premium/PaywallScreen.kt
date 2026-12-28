@@ -1,5 +1,7 @@
 package com.example.money.ui.premium
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -147,9 +150,53 @@ fun PaywallScreen(
             ) {
                 Text(stringResource(R.string.paywall_restore))
             }
+            Text(
+                text = stringResource(R.string.paywall_auto_renew_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = MoneySpacing.md),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = MoneySpacing.xs),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                TextButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)),
+                            )
+                        }
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.paywall_privacy_policy),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                TextButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(TERMS_OF_USE_URL)),
+                            )
+                        }
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.paywall_terms_of_use),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
         }
     }
 }
+
+private const val PRIVACY_POLICY_URL =
+    "https://github.com/khaidarsafarov-droid/Money/blob/master/docs/PRIVACY_POLICY.md"
+private const val TERMS_OF_USE_URL =
+    "https://github.com/khaidarsafarov-droid/Money/blob/master/docs/store/privacy_policy.md"
 
 @Composable
 private fun PlanCard(
@@ -219,5 +266,8 @@ private fun paywallTitle(source: PaywallSource): Int = when (source) {
 private fun paywallSubtitle(source: PaywallSource): Int = when (source) {
     PaywallSource.BUSINESS_CLIENTS, PaywallSource.BUSINESS_DEBTS -> R.string.paywall_subtitle_clients
     PaywallSource.PDF_XLSX_EXPORT -> R.string.paywall_subtitle_export
+    PaywallSource.GOALS -> R.string.paywall_subtitle_goals
+    PaywallSource.NOTES -> R.string.paywall_subtitle_notes
+    PaywallSource.RECEIPT -> R.string.paywall_subtitle_receipt
     else -> R.string.paywall_subtitle_default
 }

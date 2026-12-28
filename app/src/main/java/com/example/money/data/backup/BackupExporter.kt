@@ -117,6 +117,7 @@ class BackupExporter(
                         createdAtEpochMillis = note.createdAt,
                         updatedAtEpochMillis = note.updatedAt,
                         mode = note.mode,
+                        pinned = note.pinned,
                     )
                 },
                 noteLines = noteLines.map { line ->

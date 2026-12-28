@@ -23,7 +23,7 @@ enum class ThemeMode {
 
 data class AppearanceSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
+    val dynamicColor: Boolean = false,
 )
 
 fun dynamicColorAvailable(sdkInt: Int): Boolean = sdkInt >= 31

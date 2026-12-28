@@ -17,7 +17,11 @@ class DebtCalendarReconciler(
         val displayName = loadDisplayName()
         database.debtorDao().getAllDebtorsOnce()
             .asSequence()
-            .filter { debtor -> debtor.status != DebtStatus.COMPLETED.name }
+            .filter { debtor ->
+                debtor.status != DebtStatus.COMPLETED.name &&
+                    debtor.status != DebtStatus.SETTLED.name &&
+                    debtor.status != DebtStatus.ARCHIVED.name
+            }
             .filter { debtor -> debtor.calendarEventId.isNullOrBlank() || debtor.calendarSyncFailed }
             .forEach { entity ->
                 val payments = database.debtPaymentDao().getPaymentsForDebtor(entity.mode, entity.id)

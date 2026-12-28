@@ -67,6 +67,7 @@ internal object BackupBundleKeys {
     const val KEY_BODY = "body"
     const val KEY_MARK = "mark"
     const val KEY_CLOSED = "closed"
+    const val KEY_PINNED = "pinned"
     const val KEY_COMPLETED = "completed"
     const val KEY_SORT_ORDER = "sortOrder"
     const val KEY_LABEL = "label"

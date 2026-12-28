@@ -61,7 +61,7 @@ class GoalProgressWidget : GlanceAppWidget() {
             ?.preferencesStore
             ?.appearanceSettings
             ?.first()
-        val dynamic = appearance?.dynamicColor != false &&
+        val dynamic = appearance?.dynamicColor == true &&
             android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
         provideContent {
             if (dynamic) {

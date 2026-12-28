@@ -17,6 +17,7 @@ import com.example.money.domain.backup.BackupNoteLine
 import com.example.money.domain.backup.BackupPersonalDebtPreferences
 import com.example.money.domain.backup.BackupPreferences
 import com.example.money.domain.backup.BackupPrivacyPreferences
+import com.example.money.domain.backup.BackupTransfer
 import com.example.money.domain.backup.BackupRecordCounts
 import com.example.money.domain.backup.BackupUserPreferences
 import com.example.money.domain.backup.BackupVoicePreferences
@@ -104,9 +105,11 @@ object IosBackupBundleAdapter {
         val debtors = mutableListOf<BackupDebtor>()
         val debtPayments = mutableListOf<BackupDebtPayment>()
         val debtAdvances = mutableListOf<BackupDebtAdvance>()
+        val transfers = mutableListOf<BackupTransfer>()
         val seenDebtorIds = mutableSetOf<String>()
         val seenPaymentIds = mutableSetOf<String>()
         val seenAdvanceIds = mutableSetOf<String>()
+        val seenTransferIds = mutableSetOf<String>()
 
         root.optJSONArray("debtors")?.forEachObject { debtorJson ->
             if (debtorJson.hasActiveDeletedAt()) return@forEachObject
@@ -144,15 +147,34 @@ object IosBackupBundleAdapter {
             debtorJson.optJSONArray("paymentHistory")?.forEachObject { payJson ->
                 val payId = payJson.optString("id").trim().ifBlank { UUID.randomUUID().toString() }
                 if (!seenPaymentIds.add(payId)) return@forEachObject
+                val payAmountCents = payJson.optLong("amountCents", 0L).coerceAtLeast(0L)
+                val paidAt = payJson.optIsoOrEpochMillis("paidAt") ?: exportedAt
                 debtPayments += BackupDebtPayment(
                     syncId = payId,
                     debtorSyncId = debtorSyncId,
-                    amountCents = payJson.optLong("amountCents", 0L).coerceAtLeast(0L),
+                    amountCents = payAmountCents,
                     currency = normalizeCurrency(payJson.optString("currency"), currency),
-                    paidAtEpochMillis = payJson.optIsoOrEpochMillis("paidAt") ?: exportedAt,
+                    paidAtEpochMillis = paidAt,
                     affectsBalance = false,
                     mode = mode,
                 )
+                val payNote = payJson.optString("note").trim()
+                if (payNote.isNotEmpty()) {
+                    val noteTransferId = "ios-pay-note-$payId"
+                    if (seenTransferIds.add(noteTransferId)) {
+                        transfers += BackupTransfer(
+                            syncId = noteTransferId,
+                            amount = payAmountCents / 100.0,
+                            dateEpochMillis = paidAt,
+                            isConfirmed = true,
+                            goalSyncId = null,
+                            debtorSyncId = debtorSyncId,
+                            debtPaymentSyncId = payId,
+                            note = payNote,
+                            mode = mode,
+                        )
+                    }
+                }
             }
 
             debtorJson.optJSONArray("advances")?.forEachObject { advJson ->
@@ -178,19 +200,38 @@ object IosBackupBundleAdapter {
             if (goalJson.hasActiveDeletedAt()) return@forEachObject
             val goalSyncId = goalJson.optString("id").trim().ifBlank { UUID.randomUUID().toString() }
             if (!seenGoalIds.add(goalSyncId)) return@forEachObject
+            val goalMode = normalizeMode(goalJson.optString("mode"))
+            val goalUpdatedAt = goalJson.optIsoOrEpochMillis("updatedAt") ?: exportedAt
             goals += BackupGoal(
                 syncId = goalSyncId,
                 name = goalJson.optString("name").trim().ifBlank { "Goal" },
                 targetAmountCents = goalJson.optLong("targetAmountCents", 0L).coerceAtLeast(0L),
                 currentAmountCents = goalJson.optLong("currentAmountCents", 0L).coerceAtLeast(0L),
                 currency = normalizeCurrency(goalJson.optString("currency"), defaultCurrency),
-                updatedAtEpochMillis = goalJson.optIsoOrEpochMillis("updatedAt") ?: exportedAt,
+                updatedAtEpochMillis = goalUpdatedAt,
                 deadlineEpochMillis = goalJson.optIsoOrEpochMillis("deadline"),
                 kind = goalJson.optString("kind").ifBlank { "MONEY" },
-                mode = normalizeMode(goalJson.optString("mode")),
+                mode = goalMode,
                 logicalClock = 0L,
                 originDeviceId = "",
             )
+            goalJson.optJSONArray("contributions")?.forEachObject { contribJson ->
+                val contribId = contribJson.optString("id").trim().ifBlank { UUID.randomUUID().toString() }
+                if (!seenTransferIds.add(contribId)) return@forEachObject
+                val contribAmountCents = contribJson.optLong("amountCents", 0L).coerceAtLeast(0L)
+                val contribDate = contribJson.optIsoOrEpochMillis("date") ?: goalUpdatedAt
+                transfers += BackupTransfer(
+                    syncId = contribId,
+                    amount = contribAmountCents / 100.0,
+                    dateEpochMillis = contribDate,
+                    isConfirmed = true,
+                    goalSyncId = goalSyncId,
+                    debtorSyncId = null,
+                    debtPaymentSyncId = null,
+                    note = contribJson.optString("note"),
+                    mode = goalMode,
+                )
+            }
         }
 
         val notes = mutableListOf<BackupNote>()
@@ -213,6 +254,7 @@ object IosBackupBundleAdapter {
                 createdAtEpochMillis = createdAt,
                 updatedAtEpochMillis = updatedAt,
                 mode = normalizeMode(noteJson.optString("mode")),
+                pinned = noteJson.optBoolean("pinned", false),
             )
 
             noteJson.optJSONArray("lines")?.forEachObject { lineJson ->
@@ -244,7 +286,7 @@ object IosBackupBundleAdapter {
                 goals = goals,
                 debtors = debtors,
                 debtPayments = debtPayments,
-                transfers = emptyList(),
+                transfers = transfers,
                 expenses = emptyList(),
                 luckDiaryEntries = emptyList(),
                 preferences = preferences,
@@ -387,14 +429,21 @@ object IosBackupBundleAdapter {
     private fun normalizeMode(value: String): String =
         if (value.equals("PROFESSIONAL", ignoreCase = true)) "PROFESSIONAL" else "PERSONAL"
 
-    private fun normalizeStatus(value: String): String =
-        if (value.equals("SETTLED", ignoreCase = true)) "SETTLED" else "ACTIVE"
+    private fun normalizeStatus(value: String): String = when (value.trim().uppercase()) {
+        "SETTLED", "COMPLETED", "PAID" -> "COMPLETED"
+        else -> "ACTIVE"
+    }
 
     private fun normalizeDebtType(value: String): String =
         if (value.equals("DEBTOR", ignoreCase = true)) "DEBTOR" else "CREDITOR"
 
     private fun normalizeLoanCategory(value: String): String = when (value.trim().uppercase()) {
-        "PERSONAL", "BUSINESS", "FAMILY", "BANK", "OTHER" -> value.trim().uppercase()
-        else -> "PERSONAL"
+        "CREDIT_CARD", "BANK" -> "CREDIT_CARD"
+        "CONSUMER", "PERSONAL" -> "CONSUMER"
+        "AUTO" -> "AUTO"
+        "MORTGAGE" -> "MORTGAGE"
+        "EDUCATION" -> "EDUCATION"
+        "BUSINESS", "FAMILY", "OTHER" -> "OTHER"
+        else -> "OTHER"
     }
 }

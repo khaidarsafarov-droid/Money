@@ -4,7 +4,7 @@
     <string name="debt_history_balance">Боқимонда</string>
     <string name="debt_history_progress">%1$s аз %2$s</string>
     <string name="home_screen_title">Молия</string>
-    <string name="app_name">Қарзҳо</string>
+    <string name="app_name">Daftar</string>
 
     <!-- App language -->
     <string name="app_language_menu">Забони барнома</string>
@@ -24,7 +24,7 @@
     <string name="appearance_dynamic_color">Рангҳои динамикӣ (обои)</string>
     <string name="appearance_dynamic_color_hint">Рангҳо дар Android 12 ва навтар ба расми экран мутобиқ мешаванд.</string>
     <string name="appearance_dynamic_color_unavailable">Рангҳои динамикӣ дар Android 12 ва навтар дастрасанд.</string>
-    <string name="appearance_brand_fallback_hint">Вақте рангҳои динамикӣ хомӯшанд, ранги сабзи расмии Money истифода мешавад.</string>
+    <string name="appearance_brand_fallback_hint">Вақте рангҳои динамикӣ хомӯшанд, ранги сабзи расмии Daftar истифода мешавад.</string>
     <string name="appearance_write_error">Танзимоти намуди зоҳириро захира карда нашуд.</string>
 
     <!-- Actions -->
@@ -731,7 +731,7 @@
     <string name="mode_personal_short">Шахсӣ</string>
     <string name="mode_professional_short">Тиҷорат</string>
     <string name="more_group_mode">Реҷа</string>
-    <string name="more_mode_title">Тиҷорат</string>
+    <string name="more_mode_title">Реҷаи кор</string>
     <string name="more_mode_hint">Қарзҳои шахсӣ ва қарзҳои муштариён алоҳида нигоҳ дошта мешаванд.</string>
     <string name="debts_clients_title">Қарзҳои муштариён</string>
     <string name="debt_add_title_client">Қарзи нави муштарӣ</string>
@@ -796,7 +796,7 @@
     <string name="debt_import_name">Ном</string>
     <string name="debt_import_amount">Маблағ</string>
     <string name="debt_import_date">Сана</string>
-    <string name="home_brand">Money</string>
+    <string name="home_brand">Daftar</string>
     <string name="home_balance_label">Тавозун</string>
     <string name="home_returned_month">+%1$s дар як моҳ</string>
     <string name="home_status_overdue">Муҳлат гузашт · %1$d · %2$s</string>
@@ -909,8 +909,8 @@
     <string name="income_resource_fiverr_desc">Фармоишҳои хурд ва микрохизматрасониҳо</string>
     <string name="income_resource_prolific_desc">Таҳқиқот ва пурсишҳои пулакӣ</string>
     <string name="income_resource_kwork_desc">Биржаи русзабони супоришҳои хурд</string>
-    <string name="premium_settings_title">Money Premium</string>
-    <string name="premium_banner_title">Money Premium</string>
+    <string name="premium_settings_title">Daftar Premium</string>
+    <string name="premium_banner_title">Daftar Premium</string>
     <string name="premium_banner_body">Муштариёни бештар, содирот ва асбобҳои минтақавӣ барои тиҷорат.</string>
     <string name="premium_status_active">Premium фаъол аст</string>
     <string name="premium_status_free">Ҳоло реҷаи ройгон истифода мешавад</string>
@@ -938,7 +938,7 @@
     <string name="premium_sync_toggle">Ҳамқадамсозии маҳаллии дастгоҳҳо</string>
     <string name="premium_voice_toggle">Ҳисоботҳои овозӣ</string>
     <string name="paywall_close">Пӯшидан</string>
-    <string name="paywall_title_default">Money Premium</string>
+    <string name="paywall_title_default">Daftar Premium</string>
     <string name="paywall_title_clients">Муштариёни бештар</string>
     <string name="paywall_title_export">Содироти бемаҳдуд</string>
     <string name="paywall_title_goals">Ҳадафҳои бештар</string>
@@ -947,6 +947,9 @@
     <string name="paywall_subtitle_default">Асбобҳои тиҷоратро бидуни аз даст додани дастрасӣ ба маълумоти худ кушоед.</string>
     <string name="paywall_subtitle_clients">То 5 муштарӣ ё қарзи тиҷоратӣ ройгон аст. Барои бештар Premium лозим аст.</string>
     <string name="paywall_subtitle_export">2 содироти аввали PDF ё Excel ройгонанд. TXT ҳамеша ройгон аст.</string>
+    <string name="paywall_subtitle_goals">Дар реҷаи ройгон то 3 ҳадаф дастрас аст. Бо Premium бе маҳдудият ҳадаф созед.</string>
+    <string name="paywall_subtitle_notes">Дар реҷаи ройгон шумораи ёддоштҳо маҳдуд аст. Premium маҳдудиятро мебардорад.</string>
+    <string name="paywall_subtitle_receipt">Санадҳои санҷишӣ созед ва таърихро бе маҳдудият содир намоед.</string>
     <string name="paywall_benefit_clients">Муштариён, ҳадафҳо ва ёддоштҳои бемаҳдуд</string>
     <string name="paywall_benefit_export">PDF, Excel ва санадҳои муқоисавӣ бе маҳдудият</string>
     <string name="paywall_benefit_regional">Қурбҳои TJS/USD/RUB, қолабҳо ва ҳадди насия</string>
@@ -960,11 +963,14 @@
     <string name="paywall_pending">Харид интизори тасдиқ аст</string>
     <string name="paywall_canceled">Харид бекор шуд</string>
     <string name="paywall_error">Харидро анҷом додан нашуд. Шабакаро санҷед ва такрор кунед.</string>
+    <string name="paywall_auto_renew_note">Обуна ба таври худкор тамдид мешавад, агар ҳадди ақал 24 соат пеш аз анҷоми давра дар Google Play бекор нашавад. Тарифи «Барои ҳамеша» як маротиба пардохт мешавад.</string>
+    <string name="paywall_privacy_policy">Сиёсати махфият</string>
+    <string name="paywall_terms_of_use">Шартҳои истифода</string>
     <string name="receipt_share_title">Санади муқоисавӣ</string>
     <string name="receipt_share_subject">Санади муқоисавӣ: %1$s</string>
     <string name="receipt_title">Санади муқоисавӣ</string>
     <string name="receipt_balance">Боқимонда: %1$s</string>
-    <string name="receipt_free_footer">Дар Money сохта шудааст</string>
+    <string name="receipt_free_footer">Дар Daftar сохта шудааст</string>
     <string name="reminder_templates_title">Қолабҳои ёдоварӣ</string>
     <string name="reminder_tone_soft">Нарм / Дӯстона</string>
     <string name="reminder_tone_shop">Мағоза / Муштарии доимӣ</string>

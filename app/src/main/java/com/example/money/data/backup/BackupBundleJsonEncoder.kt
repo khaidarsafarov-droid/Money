@@ -142,6 +142,7 @@ private fun encodeNote(note: BackupNote): JSONObject =
         put(BackupBundleKeys.KEY_CREATED_AT, note.createdAtEpochMillis)
         put(BackupBundleKeys.KEY_UPDATED_AT, note.updatedAtEpochMillis)
         putMode(note.mode)
+        if (note.pinned) put(BackupBundleKeys.KEY_PINNED, true)
     }
 
 private fun encodeNoteLine(line: BackupNoteLine): JSONObject =

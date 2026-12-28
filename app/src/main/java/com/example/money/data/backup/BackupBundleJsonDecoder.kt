@@ -94,6 +94,7 @@ internal fun decodeNote(json: JSONObject): BackupNote =
         createdAtEpochMillis = json.getLong(BackupBundleKeys.KEY_CREATED_AT),
         updatedAtEpochMillis = json.getLong(BackupBundleKeys.KEY_UPDATED_AT),
         mode = json.optMode(),
+        pinned = json.optBoolean(BackupBundleKeys.KEY_PINNED, false),
     )
 
 internal fun decodeNoteLine(json: JSONObject): BackupNoteLine =

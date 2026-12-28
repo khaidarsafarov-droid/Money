@@ -5,7 +5,7 @@
     <string name="debt_history_balance">Balance</string>
     <string name="debt_history_progress">%1$s of %2$s</string>
     <string name="home_screen_title">Finance</string>
-    <string name="app_name">Money</string>
+    <string name="app_name">Daftar</string>
 
     <!-- App language -->
     <string name="app_language_menu">Interface language</string>
@@ -25,7 +25,7 @@
     <string name="appearance_dynamic_color">Dynamic colors (wallpaper)</string>
     <string name="appearance_dynamic_color_hint">Colors follow the wallpaper on Android 12 and later.</string>
     <string name="appearance_dynamic_color_unavailable">Dynamic colors are available on Android 12 and later.</string>
-    <string name="appearance_brand_fallback_hint">When dynamic colors are off, Money uses its green brand palette.</string>
+    <string name="appearance_brand_fallback_hint">When dynamic colors are off, Daftar uses its green brand palette.</string>
     <string name="appearance_write_error">Could not save appearance settings.</string>
 
     <!-- Actions -->
@@ -710,7 +710,7 @@
     <string name="mode_personal_short">Personal</string>
     <string name="mode_professional_short">Business</string>
     <string name="more_group_mode">Mode</string>
-    <string name="more_mode_title">Business</string>
+    <string name="more_mode_title">Work mode</string>
     <string name="more_mode_hint">Personal debts and client debts stay separate.</string>
     <string name="debts_clients_title">Client debts</string>
     <string name="debt_add_title_client">New client debt</string>
@@ -775,7 +775,7 @@
     <string name="debt_import_name">Name</string>
     <string name="debt_import_amount">Amount</string>
     <string name="debt_import_date">Date</string>
-    <string name="home_brand">Money</string>
+    <string name="home_brand">Daftar</string>
     <string name="home_balance_label">Balance</string>
     <string name="home_returned_month">+%1$s this month</string>
     <string name="home_status_overdue">Overdue · %1$d · %2$s</string>
@@ -888,8 +888,8 @@
     <string name="income_resource_fiverr_desc">Small gigs and micro-services</string>
     <string name="income_resource_prolific_desc">Paid research studies and surveys</string>
     <string name="income_resource_kwork_desc">Russian-language micro-task marketplace</string>
-    <string name="premium_settings_title">Money Premium</string>
-    <string name="premium_banner_title">Money Premium</string>
+    <string name="premium_settings_title">Daftar Premium</string>
+    <string name="premium_banner_title">Daftar Premium</string>
     <string name="premium_banner_body">More clients, export, and regional tools for business.</string>
     <string name="premium_status_active">Premium is active</string>
     <string name="premium_status_free">Free mode is currently in use</string>
@@ -917,7 +917,7 @@
     <string name="premium_sync_toggle">Local device sync</string>
     <string name="premium_voice_toggle">Voice reports</string>
     <string name="paywall_close">Close</string>
-    <string name="paywall_title_default">Money Premium</string>
+    <string name="paywall_title_default">Daftar Premium</string>
     <string name="paywall_title_clients">More clients</string>
     <string name="paywall_title_export">Unlimited export</string>
     <string name="paywall_title_goals">More goals</string>
@@ -926,6 +926,9 @@
     <string name="paywall_subtitle_default">Unlock business tools without losing access to your data.</string>
     <string name="paywall_subtitle_clients">5 clients or business debts are free. Premium is needed after that.</string>
     <string name="paywall_subtitle_export">The first 2 PDF or Excel exports are free. TXT stays free.</string>
+    <string name="paywall_subtitle_goals">Up to 3 goals are free. Upgrade to Premium for unlimited savings goals.</string>
+    <string name="paywall_subtitle_notes">Free mode has a note limit. Upgrade to Premium for unlimited notes.</string>
+    <string name="paywall_subtitle_receipt">Create branded debt statements and export history without limits.</string>
     <string name="paywall_benefit_clients">Unlimited clients, goals, and notes</string>
     <string name="paywall_benefit_export">Unlimited PDF, Excel, and receipts</string>
     <string name="paywall_benefit_regional">TJS/USD/RUB rates, templates, and credit limits</string>
@@ -939,11 +942,14 @@
     <string name="paywall_pending">Purchase is pending confirmation</string>
     <string name="paywall_canceled">Purchase canceled</string>
     <string name="paywall_error">Could not complete the purchase. Check the network and try again.</string>
+    <string name="paywall_auto_renew_note">Subscriptions renew automatically unless canceled in Google Play at least 24 hours before the end of the current period. Lifetime is a one-time purchase.</string>
+    <string name="paywall_privacy_policy">Privacy Policy</string>
+    <string name="paywall_terms_of_use">Terms of Use</string>
     <string name="receipt_share_title">Reconciliation receipt</string>
     <string name="receipt_share_subject">Reconciliation receipt: %1$s</string>
     <string name="receipt_title">Reconciliation receipt</string>
     <string name="receipt_balance">Balance: %1$s</string>
-    <string name="receipt_free_footer">Created in Money</string>
+    <string name="receipt_free_footer">Created in Daftar</string>
     <string name="reminder_templates_title">Reminder templates</string>
     <string name="reminder_tone_soft">Soft / Friendly</string>
     <string name="reminder_tone_shop">Shop / Regular customer</string>

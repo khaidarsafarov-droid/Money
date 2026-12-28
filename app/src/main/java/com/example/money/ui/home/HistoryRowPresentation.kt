@@ -65,7 +65,11 @@ internal fun historyEventAmount(
             event.debtor.currency,
             hide = hideAmounts,
         ),
-        kind = HistoryTransactionKind.DEBT,
+        kind = if (event.debtor.debtType == DebtType.DEBTOR) {
+            HistoryTransactionKind.DEBT_BORROWED
+        } else {
+            HistoryTransactionKind.DEBT
+        },
     )
     is AppHistoryEvent.GoalNoteEvent -> HistoryAmountPresentation(
         text = null,

@@ -12,7 +12,7 @@ import java.util.TimeZone
 
 internal object ReadableBackupHumanText {
     fun render(bundle: BackupBundle): String = buildString {
-        appendLine("Финансовый Контроль")
+        appendLine("Daftar")
         appendLine("Резервная копия")
         appendLine("Создана: ${formatDateTime(bundle.manifest.createdAtEpochMillis)}")
         appendLine("Версия приложения: ${bundle.manifest.appVersionName}")

@@ -334,7 +334,7 @@ internal fun PhoneHomeLayout(
                     start = listPadding.calculateStartPadding(layoutDirection),
                     top = listPadding.calculateTopPadding(),
                     end = listPadding.calculateEndPadding(layoutDirection),
-                    bottom = listPadding.calculateBottomPadding() + 96.dp,
+                    bottom = listPadding.calculateBottomPadding() + 120.dp,
                 ),
             ) {
                 if (page == HomeTab.Home) {

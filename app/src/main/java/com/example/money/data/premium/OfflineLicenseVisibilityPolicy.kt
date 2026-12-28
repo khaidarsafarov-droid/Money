@@ -30,21 +30,30 @@ object OfflineLicenseVisibilityPolicy {
     }
 
     /**
-     * SIM country, network country and the default locale country, in that order.
+     * SIM country and network country only (never Locale.getDefault().country,
+     * because users in countries like Tajikistan often use ru_RU system locale).
      * Blank values are dropped. Reading telephony never requires a runtime
      * permission for these fields, but any failure is swallowed safely.
      */
     fun detectDeviceCountryCodes(context: Context): List<String> {
-        val codes = mutableListOf<String>()
+        var sim: String? = null
+        var network: String? = null
         runCatching {
             val telephony = context.applicationContext
                 .getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-            telephony?.simCountryIso?.let(codes::add)
-            telephony?.networkCountryIso?.let(codes::add)
+            sim = telephony?.simCountryIso
+            network = telephony?.networkCountryIso
         }
-        runCatching { Locale.getDefault().country?.let(codes::add) }
-        return codes.map(::normalize).filter { it.isNotEmpty() }.distinct()
+        return collectTelephonyCountryCodes(simCountryIso = sim, networkCountryIso = network)
     }
+
+    internal fun collectTelephonyCountryCodes(
+        simCountryIso: String?,
+        networkCountryIso: String?,
+    ): List<String> = listOf(simCountryIso, networkCountryIso)
+        .map(::normalize)
+        .filter { it.isNotEmpty() }
+        .distinct()
 
     private fun normalize(code: String?): String =
         code?.trim()?.uppercase(Locale.ROOT).orEmpty()

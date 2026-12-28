@@ -51,6 +51,10 @@ class HistoryRowPresentationTest {
         assertEquals(HistoryTransactionKind.DEBT, amount.kind)
         assertEquals(Formatters.currencyFromCents(547_290_0, "USD"), amount.text)
         assertTrue(!amount.text.isNullOrBlank())
+
+        val borrowed = debtor.copy(debtType = DebtType.DEBTOR)
+        val borrowedAmount = historyEventAmount(AppHistoryEvent.DebtOpenedEvent(borrowed), hideAmounts = false)
+        assertEquals(HistoryTransactionKind.DEBT_BORROWED, borrowedAmount.kind)
     }
 
     @Test

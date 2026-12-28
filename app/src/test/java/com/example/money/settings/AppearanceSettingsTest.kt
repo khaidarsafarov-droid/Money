@@ -25,10 +25,10 @@ class AppearanceSettingsTest {
     }
 
     @Test
-    fun defaultsEnableDynamicColorAndSystemTheme() {
+    fun defaultsUseBrandPaletteAndSystemTheme() {
         val settings = AppearanceSettings()
         assertEquals(ThemeMode.SYSTEM, settings.themeMode)
-        assertTrue(settings.dynamicColor)
+        assertFalse(settings.dynamicColor)
     }
 
     @Test

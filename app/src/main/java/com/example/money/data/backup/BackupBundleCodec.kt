@@ -145,6 +145,7 @@ class BackupBundleCodec(
             goalActions = bundle.goalActions.sortedBy { it.syncId },
             notes = bundle.notes.sortedBy { it.syncId },
             noteLines = bundle.noteLines.sortedBy { it.syncId },
+            clients = bundle.clients.sortedBy { it.syncId },
             debtAdvances = bundle.debtAdvances.sortedBy { it.syncId },
         )
         validateBundle(sorted)

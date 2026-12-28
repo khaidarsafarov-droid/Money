@@ -4,7 +4,7 @@
     <string name="debt_history_balance">Остаток</string>
     <string name="debt_history_progress">%1$s из %2$s</string>
     <string name="home_screen_title">Финансы</string>
-    <string name="app_name">Долги</string>
+    <string name="app_name">Daftar</string>
 
     <!-- App language -->
     <string name="app_language_menu">Язык интерфейса</string>
@@ -24,7 +24,7 @@
     <string name="appearance_dynamic_color">Динамические цвета (обои)</string>
     <string name="appearance_dynamic_color_hint">Цвета подстраиваются под обои на Android 12 и новее.</string>
     <string name="appearance_dynamic_color_unavailable">Динамические цвета доступны на Android 12 и новее.</string>
-    <string name="appearance_brand_fallback_hint">Если динамические цвета выключены, используется фирменная зелёная палитра Money.</string>
+    <string name="appearance_brand_fallback_hint">Если динамические цвета выключены, используется фирменная зелёная палитра Daftar.</string>
     <string name="appearance_write_error">Не удалось сохранить настройки внешнего вида.</string>
 
     <!-- Actions -->
@@ -709,7 +709,7 @@
     <string name="mode_personal_short">Персональный</string>
     <string name="mode_professional_short">Бизнес</string>
     <string name="more_group_mode">Режим</string>
-    <string name="more_mode_title">Бизнес</string>
+    <string name="more_mode_title">Режим работы</string>
     <string name="more_mode_hint">Персональные долги и долги клиентов хранятся отдельно.</string>
     <string name="debts_clients_title">Долги клиентов</string>
     <string name="debt_add_title_client">Новый долг клиента</string>
@@ -782,7 +782,7 @@
     <string name="debt_import_name">Имя</string>
     <string name="debt_import_amount">Сумма</string>
     <string name="debt_import_date">Дата</string>
-    <string name="home_brand">Money</string>
+    <string name="home_brand">Daftar</string>
     <string name="home_balance_label">Баланс</string>
     <string name="home_returned_month">+%1$s за месяц</string>
     <string name="home_status_overdue">Просрочено · %1$d · %2$s</string>
@@ -895,8 +895,8 @@
     <string name="income_resource_fiverr_desc">Небольшие заказы и микроуслуги</string>
     <string name="income_resource_prolific_desc">Оплачиваемые исследования и опросы</string>
     <string name="income_resource_kwork_desc">Русскоязычная биржа микрозадач</string>
-    <string name="premium_settings_title">Money Premium</string>
-    <string name="premium_banner_title">Money Premium</string>
+    <string name="premium_settings_title">Daftar Premium</string>
+    <string name="premium_banner_title">Daftar Premium</string>
     <string name="premium_banner_body">Больше клиентов, экспорт и региональные инструменты для бизнеса.</string>
     <string name="premium_status_active">Premium активен</string>
     <string name="premium_status_free">Сейчас используется бесплатный режим</string>
@@ -924,7 +924,7 @@
     <string name="premium_sync_toggle">Локальная синхронизация устройств</string>
     <string name="premium_voice_toggle">Голосовые отчёты</string>
     <string name="paywall_close">Закрыть</string>
-    <string name="paywall_title_default">Money Premium</string>
+    <string name="paywall_title_default">Daftar Premium</string>
     <string name="paywall_title_clients">Больше клиентов</string>
     <string name="paywall_title_export">Безлимитный экспорт</string>
     <string name="paywall_title_goals">Больше целей</string>
@@ -933,6 +933,9 @@
     <string name="paywall_subtitle_default">Откройте инструменты для бизнеса, не теряя доступ к своим данным.</string>
     <string name="paywall_subtitle_clients">Бесплатно доступны 5 клиентов или бизнес-долгов. Дальше нужен Premium.</string>
     <string name="paywall_subtitle_export">Первые 2 экспорта PDF или Excel бесплатны. TXT всегда бесплатен.</string>
+    <string name="paywall_subtitle_goals">В бесплатной версии доступно до 3 целей. С Premium создавайте сколько угодно целей.</string>
+    <string name="paywall_subtitle_notes">В бесплатной версии доступно ограниченное число заметок. Premium снимает ограничения.</string>
+    <string name="paywall_subtitle_receipt">Оформляйте брендированные акты сверки и экспортируйте историю без ограничений.</string>
     <string name="paywall_benefit_clients">Безлимитные клиенты, цели и заметки</string>
     <string name="paywall_benefit_export">PDF, Excel и акты сверки без лимита</string>
     <string name="paywall_benefit_regional">Курсы TJS/USD/RUB, шаблоны и лимит насия</string>
@@ -946,11 +949,14 @@
     <string name="paywall_pending">Покупка ожидает подтверждения</string>
     <string name="paywall_canceled">Покупка отменена</string>
     <string name="paywall_error">Не удалось завершить покупку. Проверьте сеть и повторите.</string>
+    <string name="paywall_auto_renew_note">Подписка продлевается автоматически, если не отменить её в Google Play минимум за 24 часа до окончания периода. Тариф «Навсегда» оплачивается один раз.</string>
+    <string name="paywall_privacy_policy">Политика конфиденциальности</string>
+    <string name="paywall_terms_of_use">Условия использования</string>
     <string name="receipt_share_title">Акт сверки</string>
     <string name="receipt_share_subject">Акт сверки: %1$s</string>
     <string name="receipt_title">Акт сверки</string>
     <string name="receipt_balance">Остаток: %1$s</string>
-    <string name="receipt_free_footer">Создано в Money</string>
+    <string name="receipt_free_footer">Создано в Daftar</string>
     <string name="reminder_templates_title">Шаблоны напоминания</string>
     <string name="reminder_tone_soft">Мягкий / Дружеский</string>
     <string name="reminder_tone_shop">Магазин / Постоянный клиент</string>
