@@ -177,8 +177,7 @@ class MoneyApplication : Application() {
         applicationScope.launch {
             preferencesStore.peerSyncEnabled.collect { enabled ->
                 try {
-                    val premium = container.premiumFeatureGate.isPremium()
-                    if (enabled && premium) {
+                    if (enabled) {
                         syncService.start()
                     } else {
                         syncService.stop()

@@ -92,6 +92,10 @@ class AppContainer(
         com.example.money.data.premium.EntitlementStore(application)
     }
 
+    val adInterstitialController: com.example.money.ads.AdInterstitialController by lazy {
+        com.example.money.ads.AdInterstitialController(application)
+    }
+
     val premiumFeatureGate: com.example.money.domain.premium.PremiumFeatureGate by lazy {
         com.example.money.domain.premium.PremiumFeatureGate(
             entitlementProvider = { entitlementStore.current() },

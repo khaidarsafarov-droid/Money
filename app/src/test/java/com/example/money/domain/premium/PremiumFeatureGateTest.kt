@@ -3,93 +3,95 @@ package com.example.money.domain.premium
 import com.example.money.settings.AppMode
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PremiumFeatureGateTest {
 
     @Test
-    fun personalModeNeverBlocksBusinessLimits() = runTest {
-        val gate = freeGate()
-        assertEquals(
-            AccessDecision.Allowed,
-            gate.canCreateBusinessClient(AppMode.PERSONAL, isNewClient = true, activeClientCount = 20),
-        )
-        assertEquals(
-            AccessDecision.Allowed,
-            gate.canCreateBusinessDebt(AppMode.PERSONAL, isNewDistinctDebt = true, activeBusinessDebtCount = 20),
-        )
-        assertTrue(gate.personalModeAlwaysFree(AppMode.PERSONAL))
-    }
-
-    @Test
-    fun freeBusinessLimitsBlockSixthClientAndDebt() = runTest {
-        val gate = freeGate()
-        assertEquals(
-            AccessDecision.Allowed,
-            gate.canCreateBusinessClient(AppMode.PROFESSIONAL, true, 4),
-        )
-        assertTrue(
-            gate.canCreateBusinessClient(AppMode.PROFESSIONAL, true, 5)
-                is AccessDecision.RequiresPremium,
-        )
-        assertTrue(
-            gate.canCreateBusinessDebt(AppMode.PROFESSIONAL, true, 5)
-                is AccessDecision.RequiresPremium,
-        )
-        assertEquals(
-            AccessDecision.Allowed,
-            gate.canCreateBusinessClient(AppMode.PROFESSIONAL, isNewClient = false, activeClientCount = 9),
-        )
-    }
-
-    @Test
-    fun premiumUnlocksLimitsAndFreeQuotasAreEnforced() = runTest {
-        val premium = premiumGate()
-        assertEquals(AccessDecision.Allowed, premium.canCreateGoal(true, 8))
-        assertEquals(AccessDecision.Allowed, premium.canCreateNote(10))
-        assertEquals(AccessDecision.Allowed, premium.canExportPdfOrXlsx(9))
-        assertEquals(AccessDecision.Allowed, premium.canShareReceipt(9))
-
+    fun allAppFeaturesAreUnlockedForFreeUsers() = runTest {
         val free = freeGate()
-        assertTrue(free.canCreateGoal(true, 2) is AccessDecision.RequiresPremium)
-        assertEquals(AccessDecision.Allowed, free.canCreateGoal(false, 8))
-        assertTrue(free.canCreateNote(3) is AccessDecision.RequiresPremium)
-        assertEquals(AccessDecision.Allowed, free.canExportPdfOrXlsx(1))
-        assertTrue(free.canExportPdfOrXlsx(2) is AccessDecision.RequiresPremium)
+        assertFalse(free.isAdFree())
+
+        assertEquals(
+            AccessDecision.Allowed,
+            free.canCreateBusinessClient(AppMode.PERSONAL, isNewClient = true, activeClientCount = 50),
+        )
+        assertEquals(
+            AccessDecision.Allowed,
+            free.canCreateBusinessClient(AppMode.PROFESSIONAL, isNewClient = true, activeClientCount = 50),
+        )
+        assertEquals(
+            AccessDecision.Allowed,
+            free.canCreateBusinessDebt(AppMode.PROFESSIONAL, isNewDistinctDebt = true, activeBusinessDebtCount = 50),
+        )
+        assertEquals(AccessDecision.Allowed, free.canCreateGoal(isNewGoal = true, activeGoalCount = 20))
+        assertEquals(AccessDecision.Allowed, free.canCreateNote(activeNoteCount = 20))
+        assertEquals(AccessDecision.Allowed, free.canExportPdfOrXlsx(usedFreeExports = 100))
         assertEquals(AccessDecision.Allowed, free.canExportTxt())
-        assertTrue(free.canBulkImport(AppMode.PROFESSIONAL) is AccessDecision.RequiresPremium)
-        assertTrue(free.canEnableAutoMessenger(true) is AccessDecision.RequiresPremium)
-        assertEquals(AccessDecision.Allowed, free.canEnableAutoMessenger(false))
-        assertTrue(free.canEnableCalendarAutoSync(true) is AccessDecision.RequiresPremium)
-        assertTrue(free.canEnableWidgetHideAmounts(true) is AccessDecision.RequiresPremium)
-        assertTrue(free.canEnableAppLock(true) is AccessDecision.RequiresPremium)
-        assertTrue(free.canUsePoliteTemplates() is AccessDecision.RequiresPremium)
-        assertTrue(free.canSetCreditLimit() is AccessDecision.RequiresPremium)
-        assertTrue(free.canUseMultiCurrency() is AccessDecision.RequiresPremium)
-        assertTrue(free.canEnablePeerSync(true) is AccessDecision.RequiresPremium)
-        assertEquals(AccessDecision.Allowed, free.canEnablePeerSync(false))
-        assertTrue(free.canEnableVoiceReports(true) is AccessDecision.RequiresPremium)
-        assertEquals(AccessDecision.Allowed, free.canEnableVoiceReports(false))
+        assertEquals(AccessDecision.Allowed, free.canShareReceipt(usedFreeReceipts = 100))
+        assertEquals(AccessDecision.Allowed, free.canBulkImport(AppMode.PROFESSIONAL))
+        assertEquals(AccessDecision.Allowed, free.canEnableAutoMessenger(turningOn = true))
+        assertEquals(AccessDecision.Allowed, free.canEnableCalendarAutoSync(turningOn = true))
+        assertEquals(AccessDecision.Allowed, free.canEnableWidgetHideAmounts(turningOn = true))
+        assertEquals(AccessDecision.Allowed, free.canEnableAppLock(turningOn = true))
+        assertEquals(AccessDecision.Allowed, free.canUsePoliteTemplates())
+        assertEquals(AccessDecision.Allowed, free.canSetCreditLimit())
+        assertEquals(AccessDecision.Allowed, free.canUseMultiCurrency())
+        assertEquals(AccessDecision.Allowed, free.canEnablePeerSync(turningOn = true))
+        assertEquals(AccessDecision.Allowed, free.canEnableVoiceReports(turningOn = true))
+        assertEquals(AccessDecision.Allowed, free.canRestoreBackup())
+        assertEquals(AccessDecision.Allowed, free.canEditExisting())
+        assertEquals(AccessDecision.Allowed, free.canRepayExisting())
+        assertTrue(free.personalModeAlwaysFree(AppMode.PERSONAL))
+
+        for (feature in PremiumFeature.entries) {
+            assertEquals(AccessDecision.Allowed, free.decideFeature(feature, PaywallSource.SETTINGS))
+        }
     }
 
     @Test
-    fun restoreEditAndRepayAreNeverBlocked() = runTest {
-        val gate = freeGate()
-        assertEquals(AccessDecision.Allowed, gate.canRestoreBackup())
-        assertEquals(AccessDecision.Allowed, gate.canEditExisting())
-        assertEquals(AccessDecision.Allowed, gate.canRepayExisting())
+    fun oneTimeRemoveAdsAndLegacySubscriptionsGrantAdFree() = runTest {
+        val now = 1_750_000_000_000L
+        val lifetimeGate = PremiumFeatureGate(
+            entitlementProvider = {
+                EntitlementState(
+                    isPremium = true,
+                    activePlan = SubscriptionPlan.LIFETIME,
+                    source = EntitlementSource.GOOGLE_PLAY,
+                )
+            },
+            clock = { now },
+        )
+        assertTrue(lifetimeGate.isAdFree())
+
+        val legacyMonthlyGate = PremiumFeatureGate(
+            entitlementProvider = {
+                EntitlementState(
+                    isPremium = true,
+                    activePlan = SubscriptionPlan.MONTHLY,
+                    source = EntitlementSource.GOOGLE_PLAY,
+                    expiresAtEpochMillis = now + 86_400_000L,
+                )
+            },
+            clock = { now },
+        )
+        assertTrue(legacyMonthlyGate.isAdFree())
+
+        val legacyYearlyGate = PremiumFeatureGate(
+            entitlementProvider = {
+                EntitlementState(
+                    isPremium = true,
+                    activePlan = SubscriptionPlan.YEARLY,
+                    source = EntitlementSource.GOOGLE_PLAY,
+                    expiresAtEpochMillis = now + 86_400_000L,
+                )
+            },
+            clock = { now },
+        )
+        assertTrue(legacyYearlyGate.isAdFree())
     }
 
     private fun freeGate() = PremiumFeatureGate(entitlementProvider = { EntitlementState() })
-
-    private fun premiumGate() = PremiumFeatureGate(
-        entitlementProvider = {
-            EntitlementState(
-                isPremium = true,
-                activePlan = SubscriptionPlan.LIFETIME,
-                source = EntitlementSource.OFFLINE_LICENSE,
-            )
-        },
-    )
 }

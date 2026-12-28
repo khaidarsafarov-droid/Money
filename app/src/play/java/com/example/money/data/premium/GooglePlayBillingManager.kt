@@ -72,8 +72,6 @@ class GooglePlayBillingManager(
             return
         }
         val loaded = mutableListOf<BillingProduct>()
-        loaded += query(SubscriptionPlan.MONTHLY, BillingClient.ProductType.SUBS)
-        loaded += query(SubscriptionPlan.YEARLY, BillingClient.ProductType.SUBS)
         loaded += query(SubscriptionPlan.LIFETIME, BillingClient.ProductType.INAPP)
         _products.value = if (loaded.isEmpty()) FallbackBillingCatalog.products() else loaded
     }
@@ -228,7 +226,7 @@ class GooglePlayBillingManager(
         } else {
             details.formattedOneTimePrice()
         } ?: FallbackBillingCatalog.products().first { it.plan == plan }.formattedPrice
-        return listOf(BillingProduct(plan, details.title, price, selectedOffer?.offerToken))
+        return listOf(BillingProduct(plan, details.title, price, selectedOffer?.offerToken, isLivePrice = true))
     }
 
     private suspend fun queryPurchases(type: String): QueryPurchasesOutcome {

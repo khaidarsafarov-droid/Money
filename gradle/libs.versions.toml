@@ -32,6 +32,8 @@ biometric = "1.1.0"
 securityCrypto = "1.1.0-alpha06"
 bouncycastle = "1.78.1"
 rustorePay = "11.3.0"
+playServicesAds = "24.9.0"
+yandexMobileAds = "7.18.8"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -84,6 +86,8 @@ androidx-biometric = { group = "androidx.biometric", name = "biometric", version
 androidx-security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "securityCrypto" }
 bouncycastle-bcprov = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
 rustore-pay = { group = "ru.rustore.sdk", name = "pay", version.ref = "rustorePay" }
+play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
+yandex-mobile-ads = { group = "com.yandex.android", name = "mobileads", version.ref = "yandexMobileAds" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

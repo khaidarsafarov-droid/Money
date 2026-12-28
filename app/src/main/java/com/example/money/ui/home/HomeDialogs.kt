@@ -1,5 +1,7 @@
 package com.example.money.ui.home
 
+import com.example.money.util.findActivity
+
 import android.content.Context
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -74,6 +76,8 @@ internal fun HomeDialogs(
     advisorMessages: List<AdvisorChatMessage>,
     currencyRegion: CurrencyRegion,
     celebrationDebtor: Debtor?,
+    isAdFree: Boolean = false,
+    isOnboardingCompleted: Boolean = true,
     pendingCalendarClose: Debtor?,
     addHighlight: AddAction,
     addSheetActions: List<AddAction>,
@@ -201,6 +205,12 @@ internal fun HomeDialogs(
                 onNoteDebtDraftConsumed()
                 if (dateDue > 0L) onDebtWithDueDateSaved()
                 scope.launch { showMessage(context.getString(R.string.msg_debtor_added)) }
+                app.container.adInterstitialController.onCompletedAction(
+                    activity = context.findActivity(),
+                    isAdFree = isAdFree,
+                    isOnboardingCompleted = isOnboardingCompleted,
+                    isEditing = false,
+                )
             },
         )
     }
@@ -295,7 +305,15 @@ internal fun HomeDialogs(
         } else {
             DebtCelebrationDialog(
                 debtor = debtor,
-                onDismiss = debtorsViewModel::dismissCelebration,
+                onDismiss = {
+                    debtorsViewModel.dismissCelebration()
+                    app.container.adInterstitialController.onCompletedAction(
+                        activity = context.findActivity(),
+                        isAdFree = isAdFree,
+                        isOnboardingCompleted = isOnboardingCompleted,
+                        isEditing = false,
+                    )
+                },
             )
         }
     }

@@ -988,4 +988,17 @@
     <string name="debt_extra_hint_days">+%1$s қарзро %2$d рӯз пештар мебандад.</string>
     <string name="debt_extra_hint_interest">+%1$s тақрибан %2$s фоизро сарфа мекунад ва қарзро %3$d рӯз пештар мебандад.</string>
     <string name="premium_lock_use_biometric">Кушодан бо биометрия</string>
+    <string name="remove_ads_title">Нест кардани реклама</string>
+    <string name="remove_ads_subtitle">Ҳамаи имкониятҳои Daftar комилан ройгонанд. Хариди якдафъаина тамоми рекламаро барои ҳамеша нест мекунад.</string>
+    <string name="remove_ads_benefit_no_banners">Бе баннерҳои поёнӣ дар экранҳо</string>
+    <string name="remove_ads_benefit_no_interstitials">Бе рекламаи пурэкрана пас аз амалҳо</string>
+    <string name="remove_ads_benefit_one_time">Пардохти якдафъаина барои ҳамеша — бе обуна</string>
+    <string name="remove_ads_buy_with_price">Нест кардани реклама — %1$s</string>
+    <string name="remove_ads_loading_price">Нарх аз мағоза бор мешавад…</string>
+    <string name="remove_ads_price_unavailable">Нарх аз мағоза бор нашуд. Интернетро санҷед ва дубора кӯшиш кунед.</string>
+    <string name="remove_ads_retry">Дубора кӯшиш кардан</string>
+    <string name="remove_ads_status_active">Реклама барои ҳамеша хомӯш аст</string>
+    <string name="remove_ads_status_free">Ҳамаи имкониятҳо ройгонанд. Дар барнома рекламаи сабук нишон дода мешавад.</string>
+    <string name="remove_ads_banner_body_active">Реклама хомӯш аст. Танзимоти қурб, қулф ва санадҳо.</string>
+    <string name="remove_ads_one_time_note">Хариди якдафъаина бе тамдиди худкор. Ҳамаи имкониятҳои барнома аллакай ройгон кушодаанд.</string>
 </resources>

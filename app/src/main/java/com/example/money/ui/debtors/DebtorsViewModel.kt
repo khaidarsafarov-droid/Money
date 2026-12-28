@@ -503,8 +503,6 @@ class DebtorsViewModel(
     }
 
     private suspend fun maybeWarnCreditLimit(clientName: String, projectedDebtCents: Long) {
-        val gate = premiumFeatureGate ?: return
-        if (!gate.isPremium()) return
         val repo = clientRepository ?: return
         val client = repo.observeClients(clientName).first()
             .firstOrNull { it.name.equals(clientName, ignoreCase = true) }

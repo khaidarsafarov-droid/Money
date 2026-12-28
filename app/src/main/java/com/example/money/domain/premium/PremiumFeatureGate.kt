@@ -3,8 +3,11 @@ package com.example.money.domain.premium
 import com.example.money.settings.AppMode
 
 /**
- * Pure entitlement checks. Personal mode, repayments, editing existing records,
- * and backup restore are never blocked.
+ * Entitlement & feature access gate.
+ *
+ * All Daftar features are 100% free for every user (unlimited debts, clients, goals, notes,
+ * PDF/CSV/Excel/JSON export, reminders, widgets, backups, themes, receipt branding, multi-currency,
+ * app lock, P2P sync, voice reports). Paid entitlement ([isAdFree]) only removes ads.
  */
 class PremiumFeatureGate(
     private val entitlementProvider: suspend () -> EntitlementState,
@@ -12,117 +15,58 @@ class PremiumFeatureGate(
 ) {
     suspend fun snapshot(): EntitlementState = entitlementProvider()
 
-    suspend fun isPremium(): Boolean = snapshot().isEffectivelyPremium(clock())
+    /** True when the user owns the one-time "Remove Ads" purchase or an active legacy plan. */
+    suspend fun isAdFree(): Boolean = snapshot().isAdFree(clock())
+
+    /** Alias retained for entitlement reconciliation & legacy callers; reflects ad-free status. */
+    suspend fun isPremium(): Boolean = isAdFree()
 
     suspend fun decideFeature(feature: PremiumFeature, source: PaywallSource): AccessDecision =
-        if (isPremium()) AccessDecision.Allowed else AccessDecision.RequiresPremium(feature, source)
+        AccessDecision.Allowed
 
     suspend fun canCreateBusinessClient(
         appMode: AppMode,
         isNewClient: Boolean,
         activeClientCount: Int,
-    ): AccessDecision {
-        if (appMode != AppMode.PROFESSIONAL || !isNewClient) return AccessDecision.Allowed
-        if (isPremium() || activeClientCount < PremiumLimits.FREE_BUSINESS_CLIENTS) {
-            return AccessDecision.Allowed
-        }
-        return AccessDecision.RequiresPremium(
-            PremiumFeature.UNLIMITED_BUSINESS_CLIENTS,
-            PaywallSource.BUSINESS_CLIENTS,
-        )
-    }
+    ): AccessDecision = AccessDecision.Allowed
 
     suspend fun canCreateBusinessDebt(
         appMode: AppMode,
         isNewDistinctDebt: Boolean,
         activeBusinessDebtCount: Int,
-    ): AccessDecision {
-        if (appMode != AppMode.PROFESSIONAL || !isNewDistinctDebt) return AccessDecision.Allowed
-        if (isPremium() || activeBusinessDebtCount < PremiumLimits.FREE_BUSINESS_DEBTS) {
-            return AccessDecision.Allowed
-        }
-        return AccessDecision.RequiresPremium(
-            PremiumFeature.UNLIMITED_BUSINESS_CLIENTS,
-            PaywallSource.BUSINESS_DEBTS,
-        )
-    }
+    ): AccessDecision = AccessDecision.Allowed
 
-    suspend fun canBulkImport(appMode: AppMode): AccessDecision {
-        if (appMode != AppMode.PROFESSIONAL) return AccessDecision.Allowed
-        return decideFeature(PremiumFeature.BULK_DEBT_IMPORT, PaywallSource.BULK_IMPORT)
-    }
+    suspend fun canBulkImport(appMode: AppMode): AccessDecision = AccessDecision.Allowed
 
-    suspend fun canExportPdfOrXlsx(usedFreeExports: Int): AccessDecision {
-        if (isPremium() || usedFreeExports < PremiumLimits.FREE_PDF_XLSX_EXPORTS) {
-            return AccessDecision.Allowed
-        }
-        return AccessDecision.RequiresPremium(
-            PremiumFeature.UNLIMITED_PDF_XLSX_EXPORT,
-            PaywallSource.PDF_XLSX_EXPORT,
-        )
-    }
+    suspend fun canExportPdfOrXlsx(usedFreeExports: Int): AccessDecision = AccessDecision.Allowed
 
     fun canExportTxt(): AccessDecision = AccessDecision.Allowed
 
-    suspend fun canEnableAutoMessenger(turningOn: Boolean): AccessDecision {
-        if (!turningOn) return AccessDecision.Allowed
-        return decideFeature(PremiumFeature.AUTO_MESSENGER_REMINDERS, PaywallSource.AUTO_MESSENGER)
-    }
+    suspend fun canEnableAutoMessenger(turningOn: Boolean): AccessDecision = AccessDecision.Allowed
 
-    suspend fun canEnableCalendarAutoSync(turningOn: Boolean): AccessDecision {
-        if (!turningOn) return AccessDecision.Allowed
-        return decideFeature(PremiumFeature.CALENDAR_AUTO_SYNC, PaywallSource.CALENDAR_AUTO_SYNC)
-    }
+    suspend fun canEnableCalendarAutoSync(turningOn: Boolean): AccessDecision = AccessDecision.Allowed
 
-    suspend fun canCreateGoal(isNewGoal: Boolean, activeGoalCount: Int): AccessDecision {
-        if (!isNewGoal) return AccessDecision.Allowed
-        if (isPremium() || activeGoalCount < PremiumLimits.FREE_GOALS) return AccessDecision.Allowed
-        return AccessDecision.RequiresPremium(PremiumFeature.UNLIMITED_GOALS, PaywallSource.GOALS)
-    }
+    suspend fun canCreateGoal(isNewGoal: Boolean, activeGoalCount: Int): AccessDecision =
+        AccessDecision.Allowed
 
-    suspend fun canCreateNote(activeNoteCount: Int): AccessDecision {
-        if (isPremium() || activeNoteCount < PremiumLimits.FREE_NOTES) return AccessDecision.Allowed
-        return AccessDecision.RequiresPremium(PremiumFeature.UNLIMITED_NOTES, PaywallSource.NOTES)
-    }
+    suspend fun canCreateNote(activeNoteCount: Int): AccessDecision = AccessDecision.Allowed
 
-    suspend fun canShareReceipt(usedFreeReceipts: Int): AccessDecision {
-        if (isPremium() || usedFreeReceipts < PremiumLimits.FREE_RECEIPTS) {
-            return AccessDecision.Allowed
-        }
-        return AccessDecision.RequiresPremium(
-            PremiumFeature.UNLIMITED_RECONCILIATION_RECEIPT,
-            PaywallSource.RECEIPT,
-        )
-    }
+    suspend fun canShareReceipt(usedFreeReceipts: Int): AccessDecision = AccessDecision.Allowed
 
-    suspend fun canEnableWidgetHideAmounts(turningOn: Boolean): AccessDecision {
-        if (!turningOn) return AccessDecision.Allowed
-        return decideFeature(PremiumFeature.WIDGET_HIDE_AMOUNTS, PaywallSource.WIDGET_HIDE_AMOUNTS)
-    }
+    suspend fun canEnableWidgetHideAmounts(turningOn: Boolean): AccessDecision =
+        AccessDecision.Allowed
 
-    suspend fun canEnablePeerSync(turningOn: Boolean): AccessDecision {
-        if (!turningOn) return AccessDecision.Allowed
-        return decideFeature(PremiumFeature.P2P_SYNC, PaywallSource.P2P_SYNC)
-    }
+    suspend fun canEnablePeerSync(turningOn: Boolean): AccessDecision = AccessDecision.Allowed
 
-    suspend fun canEnableVoiceReports(turningOn: Boolean): AccessDecision {
-        if (!turningOn) return AccessDecision.Allowed
-        return decideFeature(PremiumFeature.VOICE_REPORTS, PaywallSource.VOICE_REPORTS)
-    }
+    suspend fun canEnableVoiceReports(turningOn: Boolean): AccessDecision = AccessDecision.Allowed
 
-    suspend fun canEnableAppLock(turningOn: Boolean): AccessDecision {
-        if (!turningOn) return AccessDecision.Allowed
-        return decideFeature(PremiumFeature.APP_BIOMETRIC_LOCK, PaywallSource.APP_LOCK)
-    }
+    suspend fun canEnableAppLock(turningOn: Boolean): AccessDecision = AccessDecision.Allowed
 
-    suspend fun canUseMultiCurrency(): AccessDecision =
-        decideFeature(PremiumFeature.OFFLINE_MULTI_CURRENCY, PaywallSource.MULTI_CURRENCY)
+    suspend fun canUseMultiCurrency(): AccessDecision = AccessDecision.Allowed
 
-    suspend fun canUsePoliteTemplates(): AccessDecision =
-        decideFeature(PremiumFeature.POLITE_REMINDER_TEMPLATES, PaywallSource.POLITE_TEMPLATES)
+    suspend fun canUsePoliteTemplates(): AccessDecision = AccessDecision.Allowed
 
-    suspend fun canSetCreditLimit(): AccessDecision =
-        decideFeature(PremiumFeature.CLIENT_CREDIT_LIMIT, PaywallSource.CREDIT_LIMIT)
+    suspend fun canSetCreditLimit(): AccessDecision = AccessDecision.Allowed
 
     fun canRestoreBackup(): AccessDecision = AccessDecision.Allowed
 
@@ -133,19 +77,12 @@ class PremiumFeatureGate(
     fun personalModeAlwaysFree(appMode: AppMode): Boolean = appMode == AppMode.PERSONAL
 }
 
+fun EntitlementState.isAdFree(nowEpochMillis: Long): Boolean =
+    isEffectivelyPremium(nowEpochMillis)
+
 fun EntitlementState.isEffectivelyPremium(nowEpochMillis: Long): Boolean {
-    if (!integrityOk || !isPremium || source == EntitlementSource.NONE) return false
-    return when (source) {
-        EntitlementSource.OFFLINE_LICENSE -> {
-            expiresAtEpochMillis == null || nowEpochMillis <= expiresAtEpochMillis
-        }
-        EntitlementSource.GOOGLE_PLAY, EntitlementSource.RUSTORE -> {
-            if (activePlan?.isSubscription != true) return true
-            val expiry = expiresAtEpochMillis
-            if (expiry != null && nowEpochMillis <= expiry) return true
-            lastVerifiedAtEpochMillis > 0L &&
-                nowEpochMillis - lastVerifiedAtEpochMillis <= PremiumLimits.OFFLINE_GRACE_MS
-        }
-        EntitlementSource.NONE -> false
-    }
+    if (!integrityOk || !isPremium) return false
+    if (activePlan == SubscriptionPlan.LIFETIME) return true
+    val expires = expiresAtEpochMillis ?: return true
+    return nowEpochMillis <= expires + PremiumLimits.OFFLINE_GRACE_MS
 }

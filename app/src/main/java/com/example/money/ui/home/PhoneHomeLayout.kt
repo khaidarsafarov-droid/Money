@@ -142,6 +142,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PhoneHomeLayout(
+    isAdFree: Boolean = false,
     snackbarHostState: SnackbarHostState,
     nestedScrollConnection: androidx.compose.ui.input.nestedscroll.NestedScrollConnection,
     topBar: @Composable () -> Unit,
@@ -260,22 +261,25 @@ internal fun PhoneHomeLayout(
             topBar = topBar,
             floatingActionButton = floatingActionButton,
             bottomBar = {
-                val dockTab = when (HomeTab.entries[selectedTab]) {
-                    HomeTab.Home -> PhoneDockTab.Home
-                    HomeTab.Debts -> PhoneDockTab.Debts
-                    HomeTab.Goals -> PhoneDockTab.Goals
-                    HomeTab.Notes, HomeTab.More -> PhoneDockTab.More
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    com.example.money.ads.AdBannerBar(isAdFree = isAdFree)
+                    val dockTab = when (HomeTab.entries[selectedTab]) {
+                        HomeTab.Home -> PhoneDockTab.Home
+                        HomeTab.Debts -> PhoneDockTab.Debts
+                        HomeTab.Goals -> PhoneDockTab.Goals
+                        HomeTab.Notes, HomeTab.More -> PhoneDockTab.More
+                    }
+                    PhoneDockBar(
+                        selected = dockTab,
+                        onHome = {
+                            onTabSelected(HomeTab.Home.ordinal)
+                            scope.launch { homeListState.animateScrollToItem(0) }
+                        },
+                        onDebts = { onTabSelected(HomeTab.Debts.ordinal) },
+                        onGoals = { onTabSelected(HomeTab.Goals.ordinal) },
+                        onMore = { onTabSelected(HomeTab.More.ordinal) },
+                    )
                 }
-                PhoneDockBar(
-                    selected = dockTab,
-                    onHome = {
-                        onTabSelected(HomeTab.Home.ordinal)
-                        scope.launch { homeListState.animateScrollToItem(0) }
-                    },
-                    onDebts = { onTabSelected(HomeTab.Debts.ordinal) },
-                    onGoals = { onTabSelected(HomeTab.Goals.ordinal) },
-                    onMore = { onTabSelected(HomeTab.More.ordinal) },
-                )
             },
         ) { innerPadding ->
             val motionEnabled = systemMotionEnabled(LocalContext.current)

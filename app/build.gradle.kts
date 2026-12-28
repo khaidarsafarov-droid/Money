@@ -1,3 +1,46 @@
+import java.util.Properties
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.isFile) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+fun resolveAdConfig(envKey: String, gradlePropKey: String, defaultValue: String): String =
+    providers.environmentVariable(envKey).orNull?.takeIf { it.isNotBlank() }
+        ?: providers.gradleProperty(gradlePropKey).orNull?.takeIf { it.isNotBlank() }
+        ?: providers.gradleProperty(envKey).orNull?.takeIf { it.isNotBlank() }
+        ?: localProperties.getProperty(gradlePropKey)?.takeIf { it.isNotBlank() }
+        ?: localProperties.getProperty(envKey)?.takeIf { it.isNotBlank() }
+        ?: defaultValue
+
+val admobAppId = resolveAdConfig(
+    envKey = "ADMOB_APP_ID",
+    gradlePropKey = "money.admobAppId",
+    defaultValue = "ca-app-pub-3940256099942544~3347511713",
+)
+val admobBannerId = resolveAdConfig(
+    envKey = "ADMOB_BANNER_ID",
+    gradlePropKey = "money.admobBannerId",
+    defaultValue = "ca-app-pub-3940256099942544/6300978111",
+)
+val admobInterstitialId = resolveAdConfig(
+    envKey = "ADMOB_INTERSTITIAL_ID",
+    gradlePropKey = "money.admobInterstitialId",
+    defaultValue = "ca-app-pub-3940256099942544/1033173712",
+)
+val yandexBannerId = resolveAdConfig(
+    envKey = "YANDEX_BANNER_ID",
+    gradlePropKey = "money.yandexBannerId",
+    defaultValue = "demo-banner-yandex",
+)
+val yandexInterstitialId = resolveAdConfig(
+    envKey = "YANDEX_INTERSTITIAL_ID",
+    gradlePropKey = "money.yandexInterstitialId",
+    defaultValue = "demo-interstitial-yandex",
+)
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -57,7 +100,13 @@ android {
         buildConfigField("String", "RUSTORE_DEEPLINK_SCHEME", "\"money-rustore\"")
         buildConfigField("boolean", "LICENSE_PUBLIC_KEY_PRODUCTION", licensePublicKeyConfigured.toString())
         manifestPlaceholders["rustoreConsoleAppId"] = ""
+        buildConfigField("String", "ADMOB_APP_ID", quotedBuildConfig(admobAppId))
+        buildConfigField("String", "ADMOB_BANNER_ID", quotedBuildConfig(admobBannerId))
+        buildConfigField("String", "ADMOB_INTERSTITIAL_ID", quotedBuildConfig(admobInterstitialId))
+        buildConfigField("String", "YANDEX_BANNER_ID", quotedBuildConfig(yandexBannerId))
+        buildConfigField("String", "YANDEX_INTERSTITIAL_ID", quotedBuildConfig(yandexInterstitialId))
         manifestPlaceholders["rustorePayScheme"] = "money-rustore"
+        manifestPlaceholders["admobAppId"] = admobAppId
     }
 
     flavorDimensions += "store"
@@ -201,6 +250,8 @@ dependencies {
     implementation(libs.bouncycastle.bcprov)
     "playImplementation"(libs.billing.ktx)
     "rustoreImplementation"(libs.rustore.pay)
+    implementation(libs.play.services.ads)
+    implementation(libs.yandex.mobile.ads)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)

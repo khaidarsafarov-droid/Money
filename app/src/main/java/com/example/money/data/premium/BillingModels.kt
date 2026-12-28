@@ -13,6 +13,7 @@ data class BillingProduct(
     val title: String,
     val formattedPrice: String,
     val offerToken: String? = null,
+    val isLivePrice: Boolean = false,
 )
 
 sealed class BillingEvent {

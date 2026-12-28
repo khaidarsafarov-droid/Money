@@ -98,6 +98,7 @@ fun TabletHomeLayout(
     selection: HomeListSelection,
     onSelectionChange: (HomeListSelection) -> Unit,
     syncState: SyncConnectionState,
+    isAdFree: Boolean = false,
     snackbarHostState: SnackbarHostState,
     topBar: @Composable () -> Unit,
     floatingActionButton: @Composable () -> Unit,
@@ -192,6 +193,9 @@ fun TabletHomeLayout(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = topBar,
         floatingActionButton = floatingActionButton,
+        bottomBar = {
+            com.example.money.ads.AdBannerBar(isAdFree = isAdFree)
+        },
     ) { innerPadding ->
         val layoutDirection = LocalLayoutDirection.current
         val safeTop = innerPadding.calculateTopPadding()

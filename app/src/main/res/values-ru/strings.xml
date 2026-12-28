@@ -974,4 +974,17 @@
     <string name="debt_extra_hint_days">+%1$s закроет долг на %2$d дн. раньше.</string>
     <string name="debt_extra_hint_interest">+%1$s сэкономит ~%2$s на процентах и закроет долг на %3$d дн. раньше.</string>
     <string name="premium_lock_use_biometric">Разблокировать биометрией</string>
+    <string name="remove_ads_title">Убрать рекламу</string>
+    <string name="remove_ads_subtitle">Все функции Daftar полностью бесплатны. Разовая покупка навсегда уберёт всю рекламу в приложении.</string>
+    <string name="remove_ads_benefit_no_banners">Никаких нижних баннеров на экранах</string>
+    <string name="remove_ads_benefit_no_interstitials">Никакой полноэкранной рекламы после действий</string>
+    <string name="remove_ads_benefit_one_time">Разовая оплата навсегда — без подписок</string>
+    <string name="remove_ads_buy_with_price">Убрать рекламу — %1$s</string>
+    <string name="remove_ads_loading_price">Загружаем цену из магазина…</string>
+    <string name="remove_ads_price_unavailable">Не удалось загрузить цену из магазина. Проверьте интернет и попробуйте снова.</string>
+    <string name="remove_ads_retry">Повторить</string>
+    <string name="remove_ads_status_active">Реклама отключена навсегда</string>
+    <string name="remove_ads_status_free">Все функции бесплатны. В приложении показывается ненавязчивая реклама.</string>
+    <string name="remove_ads_banner_body_active">Реклама отключена. Настройки курсов, блокировки и чеков.</string>
+    <string name="remove_ads_one_time_note">Разовая покупка без автопродления. Все функции приложения уже открыты бесплатно.</string>
 </resources>

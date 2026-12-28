@@ -967,4 +967,17 @@
     <string name="debt_extra_hint_days">+%1$s closes the debt %2$d days earlier.</string>
     <string name="debt_extra_hint_interest">+%1$s saves ~%2$s in interest and closes the debt %3$d days earlier.</string>
     <string name="premium_lock_use_biometric">Unlock with biometrics</string>
+    <string name="remove_ads_title">Remove Ads</string>
+    <string name="remove_ads_subtitle">All Daftar features are completely free. A one-time purchase removes all ads forever.</string>
+    <string name="remove_ads_benefit_no_banners">No bottom banner ads</string>
+    <string name="remove_ads_benefit_no_interstitials">No full-screen interstitial ads</string>
+    <string name="remove_ads_benefit_one_time">One-time purchase forever — no subscription</string>
+    <string name="remove_ads_buy_with_price">Remove Ads — %1$s</string>
+    <string name="remove_ads_loading_price">Loading price from store…</string>
+    <string name="remove_ads_price_unavailable">Could not load store price. Check your connection and try again.</string>
+    <string name="remove_ads_retry">Retry</string>
+    <string name="remove_ads_status_active">Ads removed forever</string>
+    <string name="remove_ads_status_free">All features are free. Light ads help support the app.</string>
+    <string name="remove_ads_banner_body_active">Ads removed. FX rates, app lock, and receipt settings.</string>
+    <string name="remove_ads_one_time_note">One-time purchase with no auto-renewal. All app features are already free.</string>
 </resources>

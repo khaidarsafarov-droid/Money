@@ -1,5 +1,7 @@
 package com.example.money.ui.home
 
+import com.example.money.domain.premium.isAdFree
+
 import com.example.money.settings.WelcomePreferences
 
 import android.content.Intent
@@ -296,6 +298,17 @@ fun HomeScreen(
     val personalBranchSettings by debtorsViewModel.personalBranchSettings.collectAsStateWithLifecycle()
 
     val celebrationDebtor by debtorsViewModel.celebrationDebtor.collectAsStateWithLifecycle()
+    val entitlement by app.container.entitlementStore.state.collectAsStateWithLifecycle(
+        initialValue = com.example.money.domain.premium.EntitlementState(),
+    )
+    val isAdFree = entitlement.isAdFree(System.currentTimeMillis())
+    LaunchedEffect(isAdFree) {
+        if (isAdFree) {
+            app.container.adInterstitialController.clearLoadedAds()
+        } else {
+            app.container.adInterstitialController.preloadIfNeeded(isAdFree = false)
+        }
+    }
     var previousCompletedGoals by remember { mutableStateOf<Set<Long>?>(null) }
     var celebratedGoalIds by remember { mutableStateOf(emptySet<Long>()) }
     val completedGoalIds = goals.filter { it.isCompleted }.map { it.id }.toSet()
@@ -344,17 +357,7 @@ fun HomeScreen(
     }
     val shareDebtHistory: (Debtor) -> Unit = { debtor ->
         scope.launch {
-            val store = app.container.entitlementStore
-            val gate = app.container.premiumFeatureGate
-            val used = store.current().freePdfXlsxExportsUsed
-            when (gate.canExportPdfOrXlsx(used)) {
-                is com.example.money.domain.premium.AccessDecision.RequiresPremium ->
-                    onOpenPaywall(com.example.money.domain.premium.PaywallSource.PDF_XLSX_EXPORT)
-                else -> {
-                    if (!gate.isPremium()) store.incrementPdfXlsxExports()
-                    runCatching { DebtHistoryShare.sharePersonHistory(context, allDebtors, debtor) }
-                }
-            }
+            runCatching { DebtHistoryShare.sharePersonHistory(context, allDebtors, debtor) }
         }
     }
     androidx.compose.runtime.LaunchedEffect(debtorsViewModel, goalViewModel, noteViewModel) {
@@ -643,6 +646,7 @@ fun HomeScreen(
         MoneySharedHost {
         if (isTablet) {
             TabletHomeLayout(
+                isAdFree = isAdFree,
                 nestedScrollConnection = scrollBehavior.nestedScrollConnection,
                 section = tabletSection,
                 onSectionChange = { section ->
@@ -790,6 +794,7 @@ fun HomeScreen(
             )
         } else {
             PhoneHomeLayout(
+                isAdFree = isAdFree,
                 snackbarHostState = snackbarHostState,
                 nestedScrollConnection = scrollBehavior.nestedScrollConnection,
                 topBar = topBar,
@@ -1090,6 +1095,8 @@ fun HomeScreen(
         advisorMessages = advisorMessages,
         currencyRegion = currencyRegion,
         celebrationDebtor = celebrationDebtor,
+        isAdFree = isAdFree,
+        isOnboardingCompleted = userProfile.onboardingCompleted,
         pendingCalendarClose = pendingCalendarClose,
         addHighlight = addHighlight,
         addSheetActions = addSheetActions,

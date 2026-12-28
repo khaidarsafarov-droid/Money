@@ -61,7 +61,7 @@ class RuStoreBillingManager(
         val loaded = runCatching {
             RuStorePayClient.instance.getProductInteractor()
                 .getProducts(
-                    SubscriptionPlan.entries.map { ProductId(it.productId) },
+                    listOf(ProductId(SubscriptionPlan.LIFETIME.productId)),
                 )
                 .await()
                 .mapNotNull { product ->
@@ -70,6 +70,7 @@ class RuStoreBillingManager(
                         plan = plan,
                         title = product.title.value,
                         formattedPrice = product.amountLabel.value,
+                        isLivePrice = true,
                     )
                 }
         }.getOrDefault(emptyList())
