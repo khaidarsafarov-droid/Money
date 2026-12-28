@@ -15,31 +15,33 @@ fun resolveAdConfig(envKey: String, gradlePropKey: String, defaultValue: String)
         ?: localProperties.getProperty(envKey)?.takeIf { it.isNotBlank() }
         ?: defaultValue
 
-val admobAppId = resolveAdConfig(
-    envKey = "ADMOB_APP_ID",
-    gradlePropKey = "money.admobAppId",
-    defaultValue = "ca-app-pub-3940256099942544~3347511713",
-)
-val admobBannerId = resolveAdConfig(
-    envKey = "ADMOB_BANNER_ID",
-    gradlePropKey = "money.admobBannerId",
-    defaultValue = "ca-app-pub-3940256099942544/6300978111",
-)
-val admobInterstitialId = resolveAdConfig(
-    envKey = "ADMOB_INTERSTITIAL_ID",
-    gradlePropKey = "money.admobInterstitialId",
-    defaultValue = "ca-app-pub-3940256099942544/1033173712",
-)
-val yandexBannerId = resolveAdConfig(
-    envKey = "YANDEX_BANNER_ID",
-    gradlePropKey = "money.yandexBannerId",
-    defaultValue = "demo-banner-yandex",
-)
-val yandexInterstitialId = resolveAdConfig(
-    envKey = "YANDEX_INTERSTITIAL_ID",
-    gradlePropKey = "money.yandexInterstitialId",
-    defaultValue = "demo-interstitial-yandex",
-)
+// Official Google / Yandex test & demo ad IDs. Used by Debug builds so developer
+// testing never generates real ad traffic (which can trigger invalid-traffic bans).
+val testAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
+val testAdMobBannerId = "ca-app-pub-3940256099942544/6300978111"
+val testAdMobInterstitialId = "ca-app-pub-3940256099942544/1033173712"
+val demoYandexBannerId = "demo-banner-yandex"
+val demoYandexInterstitialId = "demo-interstitial-yandex"
+
+// Verified production ad IDs for Daftar Android (com.finhome.money). Used by Release builds.
+val prodAdMobAppId = "ca-app-pub-6297975421599032~9539771910"
+val prodAdMobBannerId = "ca-app-pub-6297975421599032/3027380638"
+val prodAdMobInterstitialId = "ca-app-pub-6297975421599032/2333246064"
+val prodYandexBannerId = "R-M-20757539-1"
+val prodYandexInterstitialId = "R-M-20757539-2"
+
+// Each ID can still be overridden explicitly via env var, Gradle property, or local.properties.
+val debugAdMobAppId = resolveAdConfig("ADMOB_APP_ID", "money.admobAppId", testAdMobAppId)
+val debugAdMobBannerId = resolveAdConfig("ADMOB_BANNER_ID", "money.admobBannerId", testAdMobBannerId)
+val debugAdMobInterstitialId = resolveAdConfig("ADMOB_INTERSTITIAL_ID", "money.admobInterstitialId", testAdMobInterstitialId)
+val debugYandexBannerId = resolveAdConfig("YANDEX_BANNER_ID", "money.yandexBannerId", demoYandexBannerId)
+val debugYandexInterstitialId = resolveAdConfig("YANDEX_INTERSTITIAL_ID", "money.yandexInterstitialId", demoYandexInterstitialId)
+
+val releaseAdMobAppId = resolveAdConfig("ADMOB_APP_ID", "money.admobAppId", prodAdMobAppId)
+val releaseAdMobBannerId = resolveAdConfig("ADMOB_BANNER_ID", "money.admobBannerId", prodAdMobBannerId)
+val releaseAdMobInterstitialId = resolveAdConfig("ADMOB_INTERSTITIAL_ID", "money.admobInterstitialId", prodAdMobInterstitialId)
+val releaseYandexBannerId = resolveAdConfig("YANDEX_BANNER_ID", "money.yandexBannerId", prodYandexBannerId)
+val releaseYandexInterstitialId = resolveAdConfig("YANDEX_INTERSTITIAL_ID", "money.yandexInterstitialId", prodYandexInterstitialId)
 
 plugins {
     alias(libs.plugins.android.application)
@@ -100,13 +102,7 @@ android {
         buildConfigField("String", "RUSTORE_DEEPLINK_SCHEME", "\"money-rustore\"")
         buildConfigField("boolean", "LICENSE_PUBLIC_KEY_PRODUCTION", licensePublicKeyConfigured.toString())
         manifestPlaceholders["rustoreConsoleAppId"] = ""
-        buildConfigField("String", "ADMOB_APP_ID", quotedBuildConfig(admobAppId))
-        buildConfigField("String", "ADMOB_BANNER_ID", quotedBuildConfig(admobBannerId))
-        buildConfigField("String", "ADMOB_INTERSTITIAL_ID", quotedBuildConfig(admobInterstitialId))
-        buildConfigField("String", "YANDEX_BANNER_ID", quotedBuildConfig(yandexBannerId))
-        buildConfigField("String", "YANDEX_INTERSTITIAL_ID", quotedBuildConfig(yandexInterstitialId))
         manifestPlaceholders["rustorePayScheme"] = "money-rustore"
-        manifestPlaceholders["admobAppId"] = admobAppId
     }
 
     flavorDimensions += "store"
@@ -149,9 +145,23 @@ android {
     buildTypes {
         debug {
             buildConfigField("String", "LICENSE_PUBLIC_KEY", quotedBuildConfig(debugLicensePublicKey))
+            // Debug: official test/demo ad IDs (overridable via env/Gradle/local.properties).
+            buildConfigField("String", "ADMOB_APP_ID", quotedBuildConfig(debugAdMobAppId))
+            buildConfigField("String", "ADMOB_BANNER_ID", quotedBuildConfig(debugAdMobBannerId))
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", quotedBuildConfig(debugAdMobInterstitialId))
+            buildConfigField("String", "YANDEX_BANNER_ID", quotedBuildConfig(debugYandexBannerId))
+            buildConfigField("String", "YANDEX_INTERSTITIAL_ID", quotedBuildConfig(debugYandexInterstitialId))
+            manifestPlaceholders["admobAppId"] = debugAdMobAppId
         }
         release {
             buildConfigField("String", "LICENSE_PUBLIC_KEY", quotedBuildConfig(licensePublicKey))
+            // Release: verified production ad IDs (overridable via env/Gradle/local.properties).
+            buildConfigField("String", "ADMOB_APP_ID", quotedBuildConfig(releaseAdMobAppId))
+            buildConfigField("String", "ADMOB_BANNER_ID", quotedBuildConfig(releaseAdMobBannerId))
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", quotedBuildConfig(releaseAdMobInterstitialId))
+            buildConfigField("String", "YANDEX_BANNER_ID", quotedBuildConfig(releaseYandexBannerId))
+            buildConfigField("String", "YANDEX_INTERSTITIAL_ID", quotedBuildConfig(releaseYandexInterstitialId))
+            manifestPlaceholders["admobAppId"] = releaseAdMobAppId
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
